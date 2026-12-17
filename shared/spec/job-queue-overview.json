@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-queue-overview.json",
+  "x-version": 1,
+  "title": "mg3 queue overview (gateway)",
+  "description": "The queue overview (docs/contracts/gateway.md Wire/state, HTTP 200, GET /v1/queue): live queue depth facts plus the execution-scheduler snapshot, including the INV-queue-13 bounded-session-continuation snapshot. INV-queue-13's machinery spans plan/commit/identity/snapshot; only the SNAPSHOT crosses this wire. The continuation plan, its commit and the continuation identity tuple (authenticated subject, repository, native session, runtime) are queue-internal, and the durable tool_followup/executed_runtime audit columns ride the job row (job.json), not this surface. The disabled continuation state must be observable here (INV-queue-13): mode `off` and config_state `not_loaded`/`invalid_or_unavailable` carry it. The file name rides the core `job-<topic>` inventory (CONVENTIONS.md naming); this is a core gateway surface, not a domain family.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/QueueOverview"
+    }
+  ],
+  "$defs": {
+    "QueueOverview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queue_depth",
+        "queued_depth",
+        "running_job_id",
+        "running_priority",
+        "avg_job_secs",
+        "avg_job_secs_known",
+        "queue_lock",
+        "jobs",
+        "cards",
+        "execution_scheduler"
+      ],
+      "description": "The HTTP 200 queue overview (gateway.md). Every key the contract example shows is present; nulls are explicit.",
+      "properties": {
+        "queue_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Overview depth: the queued and prepared rows, never a running one (a running job is running_job_id; gateway.md, 2026-11-13)."
+        },
+        "queued_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Queued depth: the queued and prepared rows, as queue_depth (gateway.md, 2026-11-13)."
+        },
+        "running_job_id": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9][A-Za-z0-9._-]{0,127})?$",
+          "description": "The running job's id (the job.json JobId grammar) or the empty string when no job runs. Contract-silent on the idle spelling: the contract example shows a job id only; the landed gateway writes \"\"."
+        },
+        "running_priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "description": "The running job's priority (the admitted value of the INV-queue-3 band 1-5, carried unchanged per INV-queue-4). Contract-silent on both the idle spelling and whether the overview shows the admitted or aged value: the landed gateway writes 0 when no job runs and renders the stored admitted priority."
+        },
+        "avg_job_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The contract example shows 45; what is averaged over which window is contract-silent. The landed gateway writes 0."
+        },
+        "avg_job_secs_known": {
+          "type": "boolean",
+          "description": "Whether avg_job_secs is a measured value (INV-queue-16 estimator, 2026-11-02): false means the gateway had no completed-job window to average and avg_job_secs is 0 by absence, not by measurement."
+        },
+        "queue_lock": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The contract example shows null. The non-null spelling and its meaning are contract-silent."
+        },
+        "jobs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/JobWindow"
+          },
+          "description": "Every queued job's advisory start window in queue order (INV-queue-16: display, never a scheduling axis). null when the gateway has no queued rows (the landed gateway renders its nil slice as null)."
+        },
+        "cards": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/CardWindow"
+          },
+          "description": "Every chain entry's advisory free window (INV-queue-16). null when none is known."
+        },
+        "execution_scheduler": {
+          "$ref": "#/$defs/ExecutionScheduler",
+          "description": "The execution-scheduler snapshot (gateway.md)."
+        }
+      }
+    },
+    "ExecutionScheduler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "continuation",
+        "stages"
+      ],
+      "description": "The execution_scheduler block of the queue overview (gateway.md).",
+      "properties": {
+        "continuation": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ContinuationSnapshot"
+            }
+          ],
+          "description": "The INV-queue-13 bounded-session-continuation snapshot. The contract example shows the object; the unwired spelling is contract-silent — the landed gateway renders null while the queue-side snapshot seam is unwired (its production default)."
+        },
+        "stages": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The contract example shows {} and defines no member shape — contract-silent (open slot, CONVENTIONS.md). The INV-queue-16 estimator's stage windows are the expected future content; nothing is normative here."
+        }
+      }
+    },
+    "ContinuationSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "config_state",
+        "burst_seconds",
+        "tool_gap_seconds",
+        "max_peer_wait_seconds",
+        "max_peer_bypasses",
+        "canary_repository_id",
+        "tool_followup_expected",
+        "grace_remaining_seconds",
+        "tracked_waiting_peers",
+        "continuation_dispatches",
+        "grace_waits"
+      ],
+      "description": "The continuation snapshot (INV-queue-13; gateway.md's execution_scheduler.continuation example). an internal design note open decision 1 (recovered ruling 2026-10-21) pins this struct normatively: mode, config_state, tool_followup_expected, grace_remaining_seconds, tracked_waiting_peers, continuation_dispatches, grace_waits; the remaining keys are the loaded policy knobs of the same example. The state is process-local (a control-process restart resets it to baseline) and seeds only from a completion event observed by the running control process (INV-queue-13).",
+      "properties": {
+        "mode": {
+          "$ref": "urn:mg3:spec:card.json#/$defs/ContinuationMode",
+          "description": "The loaded continuation mode (INV-queue-13; the closed mode set of the config block, INV-config-11)."
+        },
+        "config_state": {
+          "enum": [
+            "not_loaded",
+            "valid",
+            "invalid_or_unavailable"
+          ],
+          "description": "The continuation policy's config state (an internal design note snapshot ruling; config-registry.md's `config_state invalid_or_unavailable` in the queue snapshot). Missing or malformed config disables the preference (baseline order), never invents state — that disabled state is observable here (INV-queue-13)."
+        },
+        "burst_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The burst window from the FIRST accepted completion after cold prefill (INV-queue-13, config default 30s; later completions do not refresh it). The config block validates > 0 (INV-config-11); the snapshot reports the loaded value — the not-yet-loaded spelling is contract-silent and the landed seam renders 0."
+        },
+        "tool_gap_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The slot-scoped tool-gap grace after each accepted completion (INV-queue-13, config default 2s). The config block validates 0 < value <= burst_seconds (INV-config-11); the snapshot reports the loaded value — the not-yet-loaded spelling is contract-silent and the landed seam renders 0."
+        },
+        "max_peer_wait_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The per-peer admission-delay budget (INV-queue-13, config default 30s; it survives owner changes and bounds continuation-imposed admission delay only). The config block validates > 0 (INV-config-11); the snapshot reports the loaded value — the not-yet-loaded spelling is contract-silent and the landed seam renders 0."
+        },
+        "max_peer_bypasses": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Bypass credits per waiting peer (INV-queue-13, config default 1; each passed peer consumes one). 0 makes the policy inert: no reordering and no continuation_grace hold while peers wait (INV-config-11)."
+        },
+        "canary_repository_id": {
+          "type": "string",
+          "description": "The canary cohort — the field IS the cohort; a canary peer outside it is never delayed (INV-queue-13; example `q6-continuation-canary-v1`). Grammar contract-silent; the config block types the same value as a plain string (card.json), so no grammar is imposed here."
+        },
+        "tool_followup_expected": {
+          "type": "boolean",
+          "description": "Whether a tool_calls continuation expectation is live (an internal design note snapshot ruling). True only after an accepted, error-free, quiescent tool_calls completion of the job the queue last dispatched (INV-execution-11's signal, observed by the running control process); it authorizes the burst, nothing else."
+        },
+        "grace_remaining_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The remaining continuation grace (snapshot ruling): the earliest of the tool gap and the burst end minus now, only while a followup is expected, else 0."
+        },
+        "tracked_waiting_peers": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tracked waiting peers holding bypass/admission budgets (snapshot ruling; INV-queue-13 peer budgets are pruned when a job stops waiting)."
+        },
+        "continuation_dispatches": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Continuation dispatches made under the preference (snapshot ruling; INV-queue-13 counter)."
+        },
+        "grace_waits": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "continuation_grace holds taken on the slot (snapshot ruling; INV-queue-13 counter, slot-scoped like INV-queue-11)."
+        }
+      }
+    },
+    "Window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "earliest_secs",
+        "latest_secs"
+      ],
+      "description": "An INV-queue-16 advisory window. latest_secs is null whenever the latest bound is unknown (missing data or beyond the horizon) — never a fabricated point.",
+      "properties": {
+        "earliest_secs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "latest_secs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "JobWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "starts_in",
+        "kv_class",
+        "kv_class_source"
+      ],
+      "description": "One queued job's advisory start window (gateway receipts.go jobWindowView).",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "starts_in": {
+          "$ref": "#/$defs/Window"
+        },
+        "kv_class": {
+          "type": "string",
+          "description": "The job's KV class as the estimator sees it (e.g. cold, warm)."
+        },
+        "kv_class_source": {
+          "type": "string",
+          "description": "How the class was obtained; `inferred` names inference, never fact (U1)."
+        }
+      }
+    },
+    "CardWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "frees_in"
+      ],
+      "description": "One chain entry's advisory free window (gateway receipts.go cardWindowView).",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "description": "The chain entry (a registry card id or a remote slot)."
+        },
+        "frees_in": {
+          "$ref": "#/$defs/Window"
+        }
+      }
+    }
+  }
+}

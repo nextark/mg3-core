@@ -1,0 +1,12 @@
+# The schema (PRAGMA user_version) each control store is at in this tree.
+# One line per store: <file under the state dir> <version>.
+#
+# A store is never downgraded: a binary refuses a store newer than the schema
+# it reads. mg3-revert reads this file to refuse the revert of a commit that
+# would take a schema back below the live store's (installer/emergency/
+# mg3-revert, core/AGENTS.md "Undo"). A schema step moves the code constant
+# and its line here in one commit; each package's
+# TestSchemaVersionIsTheManifestsLine fails otherwise.
+queue.sqlite3 11
+arbiter.sqlite3 7
+generations.sqlite3 2

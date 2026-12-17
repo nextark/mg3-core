@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-result.json",
+  "x-version": 3,
+  "title": "mg3 D15 job.result completion event",
+  "description": "The D15 `job.result` completion event of the control<->execution typed stream (docs/contracts/execution.md Wire/state 'Completion signal'; the typed stream is core/wire, the Go package both binaries share, framed per core/wire stream.go). One message: the retained result envelope beside the INV-execution-11 continuation signal (tool_followup + executed_runtime — observation only: it creates no lease, no reordering and no second job) and the optional INV-execution-13 (D20) `timings` telemetry record. Three wire-boundary rules are schema rules here: `tool_followup: true` without `executed_runtime` is malformed and rejected (INV-execution-11), malformed timings is rejected the same way (INV-execution-13), and a CANCELLED result may carry NO retained payload while every other terminal requires one (INV-execution-2/3's cancel-abort amendment, core/wire Result.Validate). Where docs/contracts/execution.md's example and the typed wire disagree or stay silent, the field description records it; the schema follows the typed wire. The file name rides the core `job-<topic>` inventory (CONVENTIONS.md naming).",
+  "anyOf": [
+    { "$ref": "#/$defs/JobResult" }
+  ],
+  "$defs": {
+    "JobResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job_id", "at"],
+      "description": "The job.result event (execution.md; core/wire Result). `job_id` and `at` ride every event; `payload` rides every event except the payload-less cancelled terminal (see the payload property and the conditional below); the signal, terminal status and telemetry keys are conditional and omitted when absent (typed-wire omitempty).",
+      "properties": {
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The durable job the completion belongs to (execution.md example `job_id`; the job.json row identity)."
+        },
+        "payload": {
+          "type": ["object", "array", "string", "number", "boolean", "null"],
+          "description": "The retained result envelope: the generated content stripped of execution-only metadata, strict-JSON-encoded before persistence (INV-queue-2: a done receipt without a retained result is not a usable completion). THE LANDED WIRE RULE (core/wire Result.Validate, INV-execution-2/3's cancel-abort amendment): only the CANCELLED terminal may carry no retained payload (absent or null — the cooperative abort produced none), and its payload, when the abort raced a success, must still be valid JSON like any other; any other terminal requires a present, non-null payload (the conditional below). NAMING DIVERGENCE (recorded, not invented): docs/contracts/execution.md's Wire example renders this field as `result`; the typed stream both binaries share (core/wire Result) names it `payload`, and this schema follows the typed wire. An object payload's member set is contract-silent."
+        },
+        "tool_followup": {
+          "type": "boolean",
+          "description": "INV-execution-11: true only for an accepted, error-free, quiescent tool_calls completion whose final assistant message carries non-empty structured tool_calls with finish_reason `tool_calls`; anything else (error, stop, cancellation, malformed tool arguments) reports no expectation and the key is omitted — the queue authorizes no burst. Presence conditional (absence is the governed no-expectation case). Observation only."
+        },
+        "executed_runtime": {
+          "type": "string",
+          "minLength": 1,
+          "description": "INV-execution-11: the model_key of the backend that served the job — the runtime member of the INV-queue-13 continuation identity (authenticated subject, repository, native session, runtime), compared but never interpreted as a model (INV-config-5). Presence conditional (typed-wire omitempty); `tool_followup: true` without it is malformed and rejected at the wire boundary (enforced below)."
+        },
+        "executed_entry": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SE-9: the chain entry (a card id or a remote slot id, config/cards.json) whose slot actor ran the job — the DEVICE, which `executed_runtime` alone never names because one runtime key can be served by more than one entry (INV-execution-8: the remote-device-b slot serves the model-d binding (2026-11-24 model-d-residency: the model-retired card-b-q4 slot profile is retired)). Opaque, compared and recorded, never interpreted (INV-config-5); the queue records it on the job row beside executed_runtime. Presence conditional (typed-wire omitempty): an actor that serves no named entry omits it."
+        },
+        "status": {
+          "enum": ["done", "cancelled"],
+          "description": "The job's terminal status (INV-execution-3: the cancelled path reports `cancelled` after its quiescence proof). CONTRACT-SILENT: docs/contracts/execution.md's example carries no status field; the typed wire does, and reads an absent status as `done` (producers that predate the field keep a valid result). Errors never ride this event — they ride job.error. Closed set (core/wire Result.Validate). `cancelled` is the only terminal that may carry no retained payload (see payload and the conditional below)."
+        },
+        "timings": {
+          "$ref": "#/$defs/Timings",
+          "description": "The optional INV-execution-13 generation telemetry record, carried beside the retained payload. A completion MISSING timings is accepted and recorded as an unknown record (never rejected); MALFORMED timings is rejected at the wire boundary."
+        },
+        "at": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The clock anchor the execution side injected (typed-wire Result.At, fractional Unix seconds like the other stream events' `at`). CONTRACT-SILENT: docs/contracts/execution.md's example carries no such field; the typed wire carries it on every event."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "tool_followup": { "const": true } },
+            "required": ["tool_followup"],
+            "additionalProperties": true
+          },
+          "then": {
+            "required": ["executed_runtime"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "cancelled" } },
+            "required": ["status"],
+            "additionalProperties": true
+          },
+          "then": {
+            "additionalProperties": true
+          },
+          "else": {
+            "required": ["payload"],
+            "properties": {
+              "payload": { "type": ["object", "array", "string", "number", "boolean"] }
+            },
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    "Timings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prompt_tokens",
+        "cached_tokens",
+        "generated_tokens",
+        "ttft_ms",
+        "prefill_ms",
+        "decode_ms",
+        "decode_tps",
+        "prefill_tps",
+        "switch_ms",
+        "kv_class_at_start",
+        "model",
+        "card",
+        "started_at",
+        "finished_at"
+      ],
+      "description": "One telemetry record per accepted generation (INV-execution-13, D20). Every numeric is finite and non-negative; non-finite values are not representable on strict JSON. The cross-field rule cached_tokens <= prompt_tokens is not expressible in this keyword subset and is validated at the wire boundary (core/wire Timings.Validate), the same owner as the malformed-timings rejection. The key set is the contract's list exactly; the typed wire emits all of them on every record.",
+      "properties": {
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Prompt tokens of the generation."
+        },
+        "cached_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cached prompt tokens (a cached prompt token is a prompt token; the cached_tokens <= prompt_tokens rule rides core/wire, see above)."
+        },
+        "generated_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Generated tokens."
+        },
+        "ttft_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Time to first token, milliseconds."
+        },
+        "prefill_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Prefill duration, milliseconds."
+        },
+        "decode_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Decode duration, milliseconds."
+        },
+        "decode_tps": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Decode rate, tokens per second."
+        },
+        "prefill_tps": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Prefill rate, tokens per second."
+        },
+        "switch_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Model-switch cost observed for the generation, milliseconds."
+        },
+        "kv_class_at_start": {
+          "enum": ["warm", "parked", "cold", "unknown"],
+          "description": "The KV cache class observed when the generation started (INV-execution-13's closed set). `unknown` is the explicit unknown — a recorder that cannot classify reports unknown, never an empty value."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The opaque recorded identity of the backend that served the generation (like executed_runtime: compared/rolled up, never interpreted — INV-config-5; recorded telemetry, never a routing input)."
+        },
+        "card": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The opaque recorded card identity (the same rule as `model`)."
+        },
+        "started_at": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Generation start, fractional Unix seconds."
+        },
+        "finished_at": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Generation finish, fractional Unix seconds."
+        }
+      }
+    }
+  }
+}

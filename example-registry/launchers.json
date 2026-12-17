@@ -1,0 +1,5 @@
+{
+  "_comment": "Example registry — the launcher profile NAME set. The kernel reads only the registered profile NAMES (opaque identity keys, INV-config-5); the argv knobs and sampler load rules live in a deployment's own supervisor, never here. An ABSENT file registers no vocabulary (the wake route then never names a profile). Copy and edit to your device profiles.",
+  "profile-1": {},
+  "profile-2": {}
+}

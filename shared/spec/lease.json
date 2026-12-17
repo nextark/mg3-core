@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:lease.json",
+  "x-version": 1,
+  "title": "mg3 arbiter lease API",
+  "description": "Lease acquire/renew/release requests and responses (docs/contracts/arbiter.md Wire/state). The refusal state is the closed taxonomy of the contract's refusal-state table; callers act on the named state and never retry in a tight loop.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AcquireRequest"
+    },
+    {
+      "$ref": "#/$defs/RenewRequest"
+    },
+    {
+      "$ref": "#/$defs/ReleaseRequest"
+    },
+    {
+      "$ref": "#/$defs/GrantedResponse"
+    },
+    {
+      "$ref": "#/$defs/RefusedResponse"
+    },
+    {
+      "$ref": "#/$defs/RenewedResponse"
+    },
+    {
+      "$ref": "#/$defs/ReleasedResponse"
+    }
+  ],
+  "$defs": {
+    "LeaseId": {
+      "type": "string",
+      "pattern": "^(gpu-[A-Za-z0-9_-]{1,64}-[0-9a-f]{12}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+      "description": "Lease identity: the two mints the wire carries — UUID v4 (wire.MintLeaseID) or the retired arbiter reservation mint gpu-<client>-<12hex>. A bare name is never a lease identity."
+    },
+    "RefusalState": {
+      "type": "string",
+      "enum": [
+        "busy",
+        "holder_unproven",
+        "owner_unproven",
+        "host_ram_busy",
+        "deferred",
+        "fenced",
+        "queue_busy",
+        "stop_failed",
+        "insufficient_vram",
+        "resource_mismatch",
+        "client_mismatch"
+      ],
+      "description": "Closed refusal-state taxonomy (arbiter.md table + INV-arbiter-12's host_ram_busy). The table's parenthetical sub-buckets (busy higher-or-equal / short-TTL retry / higher_priority_waiter / resident_demand_pending / resident_demand_liveness_unproven; deferred flip_hysteresis; fenced drain_unproven) are qualifiers of these states and are contract-silent on the wire — no schema field carries them."
+    },
+    "YieldReason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Why yield was requested. Vocabulary contract-silent; attested values are `higher_priority_waiter` (arbiter.md renew example) and `host_ram_priority` (INV-arbiter-12)."
+    },
+    "AcquireRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "card",
+        "client",
+        "priority",
+        "ttl_secs"
+      ],
+      "description": "Lease acquire (arbiter.md). Required keys are those the contract governs on every acquire (action discrimination, exact card identity, the client rule, the priority the lease carries unchanged per INV-queue-4, and the bounded TTL per INV-arbiter-9). The example shows the optional keys; their presence is contract-silent and recorded per key.",
+      "properties": {
+        "action": {
+          "const": "acquire"
+        },
+        "card": {
+          "$ref": "urn:mg3:spec:card.json#/$defs/CardUUID",
+          "description": "Exact card identity (UUID/BDF pinned in config; never aliased — resource_mismatch)."
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Lease client class (example `coding`); vocabulary contract-silent (client_mismatch rejects a wrong rule)."
+        },
+        "priority": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/Priority"
+        },
+        "ttl_secs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Requested lease TTL; bounded by the card's min_ttl_secs/max_ttl_secs (INV-arbiter-9)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Free-text purpose (example `interactive coding`). Shown in the contract example; presence contract-silent."
+        },
+        "min_vram_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Request-side VRAM floor input; the effective floor is max(card vram_floor_mb, min_vram_mb) after stop-wait (INV-arbiter-6). Presence contract-silent."
+        },
+        "owner_pid": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Claimed owner process id (liveness is PID + start-ticks plus an explicit phase — INV-arbiter-1). Presence conditional: authority may ride owner_pid or a non-empty active_job_id (INV-arbiter-4); unbacked authority fences (holder_unproven)."
+        },
+        "active_job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "Non-empty active job backing the flip (INV-arbiter-4). Presence conditional, as owner_pid."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "DISCLOSED addition (the profile.state / profile.demand / runtime.wake precedent) — the MODEL/DEVICE axis declared at the source: the registered model key this request demands (the retired arbiter's target_unit, resident.py). Presence contract-silent and optional: an acquire naming the card's own configured resident that is loaded ADOPTS it (nothing loads, nothing stops — no VRAM floor, no flip; arbiter.py 'residency itself is not activity'); every unnamed demand is borrower admission and takes the full cold-swap/flip path (handler.py borrowers vs resident.py reservations). Never a card number or a caller model name (INV-config-5)."
+        },
+        "host_ram_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "DISCLOSED addition (2026-11-14, INV-arbiter-13): an UNNAMED borrower's declared peak host-RAM need in decimal bytes (anon peak plus margin, never page cache). Present, the arbiter admits the lease by its host-RAM ledger (it fits beside the host-RAM exclusion class when the bytes fit); absent, the borrower keeps INV-arbiter-12's blanket exclusion against that class. An acquire naming a `unit` never carries it (its model's config declares the figure; the decode refuses the pair)."
+        },
+        "batch": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "DISCLOSED addition (2026-11-27, docs/BATCH_RELEASE_PLAN.md R3, O33): the caller's batch hint for its own sequence of calls to the same model. Absent or `more: false` = no hint: the R2 rule applies at the job boundary (the card goes to the best waiter at once). Presence contract-silent and optional.",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "description": "The caller's opaque batch identity (display/log only, never keyed on — the arbiter's BatchHint.ID). Grammar: alphanumerics plus -._:, 1-128 chars (the lease-id separator set)."
+            },
+            "more": {
+              "type": "boolean",
+              "description": "More calls for the same model are coming: while a batch with `more: true` is live, the model stays loaded for at most the card's `batch_gap_secs` against a STRICTLY weaker waiter (its next call, while the model is still warm, never pays a model load). A stronger or equal waiter ships at once — `more` is a hint, never a rank."
+            }
+          }
+        }
+      }
+    },
+    "RenewRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "lease_id",
+        "ttl_secs",
+        "lease_phase"
+      ],
+      "description": "Lease renew / heartbeat (arbiter.md; execution.md heartbeat). Renewal preserves the current lease and reports yield as soon as stronger same-card work waits.",
+      "properties": {
+        "action": {
+          "const": "renew"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/LeaseId"
+        },
+        "ttl_secs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Requested TTL extension (INV-arbiter-9 bounds)."
+        },
+        "lease_phase": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Explicit lease phase (part of liveness — INV-arbiter-1). Vocabulary contract-silent; `active` is the only attested value (arbiter.md)."
+        },
+        "active_job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "Job currently rendered under the lease (execution.md heartbeat). Presence contract-silent."
+        }
+      }
+    },
+    "ReleaseRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "lease_id"
+      ],
+      "description": "Lease release (arbiter.md).",
+      "properties": {
+        "action": {
+          "const": "release"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/LeaseId"
+        }
+      }
+    },
+    "GrantedResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "state",
+        "lease_id",
+        "stopped_units",
+        "yield_priority",
+        "yield_reason"
+      ],
+      "description": "Acquire response — granted (arbiter.md example carries all keys; nulls explicit). Only the arbiter may stop or start a resident model; stopped_units reports what it stopped.",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "state": {
+          "const": "granted"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/LeaseId"
+        },
+        "stopped_units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Resident units stopped for this grant."
+        },
+        "yield_priority": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Priority of the stronger waiter requesting yield (INV-arbiter-2/3); null when none."
+        },
+        "yield_reason": {
+          "$ref": "#/$defs/YieldReason"
+        }
+      }
+    },
+    "RefusedResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "state",
+        "lease_id",
+        "retry_after_secs"
+      ],
+      "description": "Acquire response — refused (arbiter.md). The state name is the refusal bucket; the correct caller response is the table's, never a tight retry loop.",
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "state": {
+          "$ref": "#/$defs/RefusalState"
+        },
+        "lease_id": {
+          "const": null,
+          "description": "A refusal grants no lease."
+        },
+        "retry_after_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Retry hint in seconds (0 for non-retryable refusals such as owner_unproven)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the card refused, in the arbiter's own words (the decision's refusal message; 2026-12-10, docs/FINDINGS-card-a-flip-wedge-20261210.md): a busy answer used to reach the queue as a bare cause code and nobody could read a wedge off the queue's own view. Absent when the decision names no refusal detail. The legacy dialect already carries exactly this fact (legacy_lease.go's `reason`)."
+        },
+        "wait": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Present when the refused requester has a waiting claim recorded on the card (2026-11-02): where it stands and when the arbiter's own rules would act for it. Every number is the arbiter's fact; null = unknown/not applicable, never a guessed zero.",
+          "required": [
+            "card",
+            "position",
+            "ahead",
+            "waited_secs",
+            "holder",
+            "flip_in_secs",
+            "starvation_in_secs",
+            "card_free_secs"
+          ],
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "position": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based rank among the card's waiting claims: priority ascending, then original arrival."
+            },
+            "ahead": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Claims ranked before this one."
+            },
+            "waited_secs": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Age of the claim's original arrival (a refresh never moves it)."
+            },
+            "holder": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "role",
+                    "priority",
+                    "phase",
+                    "idle_secs"
+                  ],
+                  "properties": {
+                    "role": {
+                      "type": "string"
+                    },
+                    "priority": {
+                      "type": "integer"
+                    },
+                    "phase": {
+                      "enum": [
+                        "active",
+                        "parked"
+                      ],
+                      "description": "parked = the holder's job ended and it holds the card for its warm idle hold; its lease still names the LAST job."
+                    },
+                    "idle_secs": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "flip_in_secs": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Seconds until a PARKED holder yields to this claim by priority (same-or-higher). null while the holder is active or this claim is weaker."
+            },
+            "starvation_in_secs": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Seconds until the claim's band window runs out (W(its priority) from queue.band_wait_secs minus waited_secs, floored at zero; docs/QUEUE_PLAN.md A.3): then it is strong enough to flip an idle park whatever its priority. Always a number since 2026-11-25 (every band has a window); null is kept in the type for older answers."
+            },
+            "card_free_secs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "earliest",
+                "latest"
+              ],
+              "properties": {
+                "earliest": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "latest": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "description": "The estimator's claimable-free window for the card (running job remainder plus the arbiter's remainders); latest null = unbounded/unknown."
+            }
+          }
+        }
+      }
+    },
+    "RenewedResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "yield",
+        "yield_priority",
+        "yield_reason"
+      ],
+      "description": "Renew response (arbiter.md example). demand_wait_secs is present only while a fresh demand exists — it is the wait age from the demand's wait-start anchor (INV-arbiter-11).",
+      "properties": {
+        "state": {
+          "const": "renewed"
+        },
+        "yield": {
+          "type": "boolean",
+          "description": "True while stronger same-card work waits (cooperative yield, strictly-stronger-only — INV-arbiter-3)."
+        },
+        "yield_priority": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Priority of the waiting stronger demand; null when yield is false."
+        },
+        "yield_reason": {
+          "$ref": "#/$defs/YieldReason"
+        },
+        "demand_wait_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Present only while a fresh demand exists (contract-silent condition made explicit in arbiter.md); the demand's wait age from its wait-start anchor (INV-arbiter-11)."
+        }
+      }
+    },
+    "ReleasedResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "restore"
+      ],
+      "description": "Release response (arbiter.md example).",
+      "properties": {
+        "state": {
+          "const": "released"
+        },
+        "restore": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Restore disposition. `deferred` is the only attested value (arbiter.md; the release-side restore is deferred — INV-arbiter-5); an immediate restore exists for a provably dead holder but its wire value is contract-silent."
+        }
+      }
+    }
+  }
+}

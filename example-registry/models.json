@@ -1,0 +1,57 @@
+{
+  "_comment": "Example registry — a GENERIC, self-hostable config. Every name here is a placeholder (model-x, card-a, persona-a, device-a); none refers to any real deployment. Copy this directory as your config-dir and edit the identities to your own hardware and models. The kernel ships no real registry; this is the reference shape the loaders validate against (docs/contracts/config-registry.md).",
+
+  "model-x": {
+    "_comment": "A local model served by mg3-execution on this host. `unit` is the managed service that runs it; `path` is the artifact on disk; `context`/`kv_type`/`quantization` are its physical facts. A model WITHOUT a `unit` is served elsewhere (a remote slot) and never started here.",
+    "path": "/var/lib/mg3/models/model-x/model-x.gguf",
+    "quantization": "Q4_K_M",
+    "context": 32768,
+    "kv_type": "Q8_0",
+    "mtp": false,
+    "vision": false,
+    "size_bytes": 8000000000,
+    "host_ram_exclusion": false,
+    "host_ram_bytes": 4000000000,
+    "unit": {
+      "name": "mg3-llm-model-x.service",
+      "host": "127.0.0.1",
+      "port": 18080,
+      "api_key_file": "/var/lib/mg3/secrets/backend_api.key",
+      "advertised": "model-x",
+      "session_field": "session_id"
+    }
+  },
+
+  "model-y": {
+    "_comment": "A second local model, a swappable peer of model-x on the same card. Distinct path/quantization/context = a distinct entry even at the same upstream weights.",
+    "path": "/var/lib/mg3/models/model-y/model-y.gguf",
+    "quantization": "Q5_K_M",
+    "context": 16384,
+    "kv_type": "Q8_0",
+    "mtp": false,
+    "vision": true,
+    "size_bytes": 12000000000,
+    "host_ram_exclusion": false,
+    "host_ram_bytes": 6000000000,
+    "unit": {
+      "name": "mg3-llm-model-y.service",
+      "host": "127.0.0.1",
+      "port": 18081,
+      "api_key_file": "/var/lib/mg3/secrets/backend_api.key",
+      "advertised": "model-y",
+      "session_field": "session_id"
+    }
+  },
+
+  "model-remote": {
+    "_comment": "A REMOTE model: no `unit`, no `host_ram_bytes` (mg3 never runs it on this host). It is served by a device registered in cards.json `slots`. The path is the artifact on the remote device.",
+    "path": "/data/models/model-remote/model-remote.gguf",
+    "quantization": "Q4_K_M",
+    "context": 65536,
+    "kv_type": "Q4_0",
+    "mtp": false,
+    "vision": false,
+    "size_bytes": 9000000000,
+    "host_ram_exclusion": false
+  }
+}

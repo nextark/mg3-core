@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:model.json",
+  "x-version": 4,
+  "title": "mg3 models.json entry",
+  "description": "The physical artifact entry of config/models.json (docs/contracts/config-registry.md INV-config-1): artifact facts only, plus the host-RAM exclusion class flag and the local model's unit. It carries no routing. The retired child `launch` spec (CO-14, x-version 3) is refused by name through the closed key set: a model never runs as a child of mg3-execution. Cross-reference checking against cards/roles is core/config's install-time job (INV-config-4), never the schema's.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ModelEntry"
+    }
+  ],
+  "$defs": {
+    "ModelEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "quantization",
+        "context",
+        "kv_type",
+        "mtp",
+        "vision"
+      ],
+      "description": "One models.json entry. Required keys are the physical-artifact facts core/config's validateModels refuses to load without (INV-config-1); size is declared where known.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Artifact file path (INV-config-1)."
+        },
+        "quantization": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Quantization tag (example `Q8_K`). Vocabulary contract-silent."
+        },
+        "context": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Context window in tokens (INV-config-1)."
+        },
+        "kv_type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "KV cache type (example `Q8`). Vocabulary contract-silent."
+        },
+        "mtp": {
+          "type": "boolean",
+          "description": "Multi-token-prediction capability fact (INV-config-1)."
+        },
+        "vision": {
+          "type": "boolean",
+          "description": "Vision capability fact (INV-config-1)."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Artifact size in bytes (INV-config-1). OPTIONAL: absent reads as unknown (the retired remote registry's own {model, context_tokens} shape — device-side Device-A artifacts carry no size); a declared negative size fails the load."
+        },
+        "_comment": {
+          "type": "string",
+          "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."
+        },
+        "host_ram_exclusion": {
+          "type": "boolean",
+          "default": false,
+          "description": "Host-RAM exclusion class flag, false by default (INV-config-1). Absent reads as false. While set and admitted, exclusion serializes against card leases through the host lock (INV-arbiter-12)."
+        },
+        "holds_cards": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The OTHER card ids a host-RAM-excluded runtime holds while it runs (operator 2026-11-14): each is emptied before its unit starts and loads nothing until its lease ends and the unit is positively stopped (INV-arbiter-12). Only a host-RAM-excluded entry with a unit may declare it; each must be a registered card that does not serve the entry (core/config validates)."
+        },
+        "host_ram_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The runtime's declared peak host-RAM need in bytes: anon, never page cache (INV-arbiter-13, 2026-11-14). Required and positive for an entry with a `unit` (the arbiter's host-RAM ledger admits against it); 0 or absent for an entry with none (core/config validates). Provenance belongs in `_comment`."
+        },
+        "host_ram_free_headroom_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Optional shareable free-memory floor already included in host_ram_bytes. Only an excluded unit may use a positive value, strictly below the total. The ledger preserves max(this floor, the host reserve). Omission keeps the reserve additive."
+        },
+        "unit": {
+          "$ref": "#/$defs/ManagedUnitSpec",
+          "description": "The local model's unit (INV-config-9, CO-14): its runtime is a mg3-* unit started and stopped through the appctl helper, never an mg3 child. Every local model names one, the card residents included; an entry without one is served elsewhere (a remote slot) and never started by mg3-execution."
+        },
+        "reasoning_efforts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The model's backend-accepted reasoning-effort vocabulary (core/config reasoning_efforts, 2026-12-05): the gateway's per-model variant ids. Absent = the backend's own default ladder."
+        },
+        "max_concurrent_jobs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The engine's own serving capacity (models.json max_concurrent_jobs, 2026-12-05): a physical artifact fact. 0/absent = the serial floor (the any-occupant gate)."
+        },
+        "kv_budget_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The entry's committed-context budget in tokens (models.json kv_budget_tokens, operator 2026-12-05): the capacity gate admits against it. 0/absent = no budget gate."
+        },
+        "default_route_context": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The default routed context ceiling (models.json default_route_context, operator 2026-12-06): a runtime whose ceiling is coder-only serves non-coders at this context. 0/absent = the profile context."
+        },
+        "ready_wait_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The model's readiness ceiling in seconds (models.json ready_wait_secs, CORE_REQUESTS 2026-12-12 row 69): how long a load may take before the readiness probe gives up. 0/absent = the default."
+        }
+      }
+    },
+    "ManagedUnitSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "host",
+        "port",
+        "advertised"
+      ],
+      "description": "One runtime key's single start target. Read by core/config.ParseManagedUnits.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^mg3-[^\\s/]+\\.service$",
+          "description": "The unit (the appctl helper's closed grammar)."
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Loopback endpoint host."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Endpoint port; unique across every unit in models.json."
+        },
+        "api_key_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The unit's own credential file; clients send it as a Bearer token."
+        },
+        "advertised": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The exact id the unit's /v1/models serves (the readiness identity)."
+        },
+        "session_field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Request field carrying the admitted session's cache identity, when the runtime requires one."
+        }
+      }
+    }
+  }
+}

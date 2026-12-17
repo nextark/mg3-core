@@ -1,0 +1,52 @@
+# Unit skeleton — mg3-control.service (owner: core/control).
+# Rendered by installer/render from installer/units/manifest.json; the renderer
+# fills {{exec_start}} (the row's binary), {{restart}} (the row's restart
+# policy) and the two external-dep ordering lines (row external_deps ->
+# site.toml [[external]] unit names). External deps get Wants, never Requires:
+# they are declared, not owned, so their absence must not fail this unit's
+# installation.
+#
+# SANITIZE BEFORE USE: replace the service account (mg3), the install root
+# (the kernel tree), and the environment file with your own. The values below are a
+# worked example, not a default you should ship unchanged.
+
+[Unit]
+Description=mg3 control process (gateway + queue + arbiter, the control plane)
+After=network.target
+{{deps_after_line}}
+{{deps_wants_line}}
+
+[Service]
+Type=simple
+# The service account the kernel runs as. Change it to yours; it must own the
+# provisioned paths and read the install root.
+User=mg3
+Group=mg3
+# The run root (/run/mg3 — installer/site.toml [site].run_root) is volatile
+# tmpfs state (gone at reboot, re-derivable): systemd creates it at start,
+# install-time provisioning cannot persist it.
+RuntimeDirectory=mg3
+RuntimeDirectoryMode=2750
+RuntimeDirectoryPreserve=yes
+ExecStart={{exec_start}}
+Restart={{restart}}
+RestartSec=3
+LimitNOFILE=8192
+
+# Optional sandbox hardening: enable once its paths are verified on your host.
+#ProtectSystem=strict
+#ProtectHome=true
+#PrivateTmp=true
+#NoNewPrivileges=yes
+
+# Deployment environment: a file of declared values; '-' tolerates an absent
+# file. Point this at your own environment file.
+EnvironmentFile=-/opt/mg3/installer/site.env
+# Headroom for a lightweight control process: MemoryHigh throttles first,
+# MemoryMax kills the unit before the host. Tune to your deployment.
+MemoryHigh=2G
+MemoryMax=4G
+OOMScoreAdjust=600
+
+[Install]
+WantedBy=multi-user.target

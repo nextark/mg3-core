@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job.json",
+  "x-version": 1,
+  "title": "mg3 durable job row",
+  "description": "The durable job row (docs/contracts/queue.md Wire/state). One message. job_class is a routing + display label only (D6) — no schema in this directory exposes a scheduling axis.",
+  "anyOf": [{"$ref": "#/$defs/JobRow"}],
+  "$defs": {
+    "JobId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "Deterministic scoped job id. INV-gateway-5 binds subject + 64-hex idempotency_uid into a deterministic scoped prefix (canonical form `persona-p-async-v1-<64hex>`); the exact grammar is contract-silent, so this is a conservative charset superset."
+    },
+    "SessionId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Fork-root session identity feeding the session lock (INV-gateway-9). Format contract-silent (examples show `ses_...`)."
+    },
+    "NativeSession": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "description": "INV-gateway-9: the actual native session, admitted from the x-opencode-session-id header and validated against [A-Za-z0-9][A-Za-z0-9_.:-]{0,127}; anything else reads as absent (null). Advisory continuation identity member (INV-queue-13); never part of the canonical receipt identity."
+    },
+    "RepositoryId": {
+      "type": ["string", "null"],
+      "description": "Repository identity of the admitted job (INV-queue-13 continuation identity member). Null/absent disables the continuation preference for the job (fail-safe). Format contract-silent (example `repo-id`)."
+    },
+    "Priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Admitted numeric priority, lower = more urgent (INV-queue-3 as amended 2026-12-14: a declared 0-5 honored exactly, server-authoritative, two-sided; 0 is the operator's P0 root lane, admitted only from a root-lane persona). Pure priority: never derived from a class or label."
+    },
+    "Label": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+      "description": "Routing/display label shape (e.g. `chat.interactive`, `model-chat`, `model-coding`). Contract-silent grammar, conservative superset. A label is never a scheduling axis (D6)."
+    },
+    "JobStatus": {
+      "type": "string",
+      "enum": ["prepared", "queued", "running", "done", "error", "cancelled"],
+      "description": "The durable lifecycle states (queue.md INV-queue-2). `not_found` is a status-read value only (receipt.json), never a row state."
+    },
+    "JobRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "status",
+        "priority",
+        "queued_ts",
+        "started_ts",
+        "finished_ts",
+        "session_id",
+        "job_class",
+        "native_session",
+        "repository",
+        "error",
+        "result",
+        "updated_at"
+      ],
+      "properties": {
+        "job_id": {"$ref": "#/$defs/JobId"},
+        "status": {"$ref": "#/$defs/JobStatus"},
+        "priority": {"$ref": "#/$defs/Priority"},
+        "queued_ts": {
+          "type": "number",
+          "description": "Age anchor, epoch seconds (queue.md: the age anchor; a missing anchor reads as age 0 at runtime, so an item that cannot prove its wait is never starved)."
+        },
+        "started_ts": {"type": ["number", "null"], "description": "Epoch seconds; null until the job starts."},
+        "finished_ts": {"type": ["number", "null"], "description": "Epoch seconds; null until terminal."},
+        "session_id": {"$ref": "#/$defs/SessionId"},
+        "job_class": {
+          "$ref": "#/$defs/Label",
+          "description": "Routing + display label only (queue.md identity note): never an input to dispatch order, priority, or any priority floor (D6)."
+        },
+        "native_session": {"$ref": "#/$defs/NativeSession"},
+        "repository": {"$ref": "#/$defs/RepositoryId"},
+        "error": {
+          "type": ["string", "null"],
+          "description": "Terminal error string (queue.md result envelope); null unless the row terminated with an error."
+        },
+        "result": {
+          "type": ["object", "array", "string", "number", "boolean", "null"],
+          "description": "Result envelope: null until done, then the generated content stripped of execution-only metadata (queue.md; must survive strict JSON encoding)."
+        },
+        "updated_at": {"type": "number", "description": "Last update, epoch seconds."}
+      }
+    }
+  }
+}

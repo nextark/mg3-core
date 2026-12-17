@@ -1,0 +1,346 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:receipt.json",
+  "x-version": 6,
+  "title": "mg3 admission receipt, status read and stable public error",
+  "description": "Gateway reads (docs/contracts/gateway.md Wire/state): the async admission receipt, the job status read (including not_found as a normal value), and the stable public error object (INV-gateway-7).",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AdmissionReceipt"
+    },
+    {
+      "$ref": "#/$defs/StatusRead"
+    },
+    {
+      "$ref": "#/$defs/StableError"
+    }
+  ],
+  "$defs": {
+    "AdmissionReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "poll_url",
+        "status",
+        "priority"
+      ],
+      "description": "Async idempotent admission receipt (HTTP 202). A retry of an admitted identity returns the durable receipt (StatusRead with its markers) and never mints a second job (INV-gateway-3). `status` and `priority` are the reference receipt fields (queue/_payloads.py enqueue_response_payload) the long-working clients hard-require: submit_chat validates the status vocabulary and the callers pin the echoed priority.",
+      "properties": {
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId"
+        },
+        "poll_url": {
+          "type": "string",
+          "pattern": "^/v1/jobs/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "description": "Status-read path for the job (contract example `/v1/jobs/<job_id>`)."
+        },
+        "status": {
+          "$ref": "#/$defs/ReceiptStatus"
+        },
+        "priority": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/Priority"
+        }
+      }
+    },
+    "ReceiptStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "done",
+        "error",
+        "cancelled"
+      ],
+      "description": "The receipt's durable status (the client vocabulary: a new mint reads `queued`; the atomic idempotent release means a uid'd admission never answers `prepared` here)."
+    },
+    "StatusRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "job_id"
+      ],
+      "description": "Job status read (HTTP 200) and the repeat-admission durable receipt. An unknown id is present-but-absent, not an error: `not_found` means an adopt-first client may admit (gateway.md). queue/execution ride non-not_found reads; the repeat-admission markers ride `already_released`/`terminal` (gateway.md). `error` and `result` are the reference status fields (queue/_payloads.py job_status_payload) the long-working rewrite clients read off this surface; `priority` rides the repeat-admission receipts (the admission receipt echo).",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/StatusReadStatus"
+        },
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId"
+        },
+        "priority": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/Priority"
+        },
+        "error": {
+          "type": "string",
+          "description": "The durable error text of a failed run (the reference status payload carries it when set)."
+        },
+        "result": {
+          "$ref": "#/$defs/StatusResult"
+        },
+        "queue": {
+          "$ref": "#/$defs/StatusQueue"
+        },
+        "execution": {
+          "$ref": "#/$defs/StatusExecution"
+        },
+        "already_released": {
+          "type": "boolean",
+          "description": "Repeat-admission marker: rides queued/running/done and terminal states (gateway.md). Presence conditional — the contract shows the marker prose but no wire example; contract-silent encoding."
+        },
+        "terminal": {
+          "type": "boolean",
+          "description": "Repeat-admission marker: terminal states add `terminal` (gateway.md). Presence conditional, contract-silent encoding."
+        }
+      }
+    },
+    "StatusResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content",
+        "oai_raw",
+        "model",
+        "service"
+      ],
+      "description": "The completed run's result in the reference shape (queue/_payloads.py job_status_payload's result: the worker result dict the long-working clients parse — result.content / oai_raw / model / service / timings), projected from the durable row (the retained completion body, the executed-runtime key and the telemetry record). Provenance is never invented: model/service report empty strings when the row records no evidence and the caller's own provenance gate refuses the run. oai_raw is the upstream completion verbatim (open, contract-silent); timings is the closed telemetry record (ResultTimings).",
+      "properties": {
+        "content": {
+          "type": "string",
+          "description": "The answer text (the completion body's choices[0].message.content)."
+        },
+        "oai_raw": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The retained OpenAI chat.completion body verbatim: an upstream pass-through whose member set the backend owns, never mg3 (CONVENTIONS.md openness case 2, contract-silent)."
+        },
+        "model": {
+          "type": "string",
+          "description": "The served model key (the recorded executed runtime, else the telemetry's model identity, else the body's own model field; empty when the row records none)."
+        },
+        "service": {
+          "type": "string",
+          "description": "The serving runtime identity (the recorded chain entry resolved to its card's resident unit where configured; empty when the row records none)."
+        },
+        "timings": {
+          "$ref": "#/$defs/ResultTimings",
+          "description": "The recorded telemetry plus total_ms; omitted when the run carried no telemetry record."
+        }
+      }
+    },
+    "ResultTimings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prompt_tokens",
+        "cached_tokens",
+        "generated_tokens",
+        "ttft_ms",
+        "prefill_ms",
+        "decode_ms",
+        "decode_tps",
+        "prefill_tps",
+        "switch_ms",
+        "kv_class_at_start",
+        "model",
+        "card",
+        "started_at",
+        "finished_at"
+      ],
+      "description": "A status read's result.timings: the job's telemetry record rendered with its own wire members (job-result.json Timings — every member, always; the producer is core/control/gateway resultview.go timingsMap over core/wire.Timings) plus total_ms when the record carries both clock facts. Each member's shape is job-result.json's, referenced, never restated.",
+      "properties": {
+        "prompt_tokens": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/prompt_tokens"
+        },
+        "cached_tokens": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/cached_tokens"
+        },
+        "generated_tokens": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/generated_tokens"
+        },
+        "ttft_ms": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/ttft_ms"
+        },
+        "prefill_ms": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/prefill_ms"
+        },
+        "decode_ms": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/decode_ms"
+        },
+        "decode_tps": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/decode_tps"
+        },
+        "prefill_tps": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/prefill_tps"
+        },
+        "switch_ms": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/switch_ms"
+        },
+        "kv_class_at_start": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/kv_class_at_start"
+        },
+        "model": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/model"
+        },
+        "card": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/card"
+        },
+        "started_at": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/started_at"
+        },
+        "finished_at": {
+          "$ref": "urn:mg3:spec:job-result.json#/$defs/Timings/properties/finished_at"
+        },
+        "total_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The generation's wall time in milliseconds ((finished_at - started_at) * 1000); present only when both clock facts are set."
+        }
+      }
+    },
+    "StatusQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "slot_id",
+        "hold_reason"
+      ],
+      "description": "Queue facts of a status read (gateway.md example carries all three keys; nulls are explicit).",
+      "properties": {
+        "position": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Position in rank order."
+        },
+        "slot_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^card-(GPU-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Target slot identity (`card-<uuid>`, queue.md/execution.md); null when the job is not bound to a slot."
+        },
+        "hold_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "named_model_not_loaded",
+            "source_budget_exhausted",
+            "maintenance_hold",
+            "canary_followup_deferred",
+            "residency_deferred",
+            "runtime_group_deferred",
+            "context_fit_deferred",
+            "p1_demand_deferred",
+            "elastic_deferred",
+            "concurrency_rank_deferred",
+            "context_budget_exceeded",
+            "capacity_held",
+            "model_held",
+            "entry_breaker_held",
+            null
+          ],
+          "description": "Readable hold reason: exactly the queue's hold vocabulary (core/control/queue/holds.go `HoldReason`, queue.md's correctness-hold and policy-hold tables; x-version 3, CO-16/CO-14 follow-up, dropped six values the queue never had and added the three it gained; x-version 4, 2026-12-01, added `context_fit_deferred`, the fit clause of INV-queue-15; x-version 5, 2026-12-02, added `p1_demand_deferred` and `elastic_deferred`, the two clauses of the INV-queue-19 gate by name, and dropped `runtime_switch_hold`, which nothing produced). Null when the job is not held. A hold is a per-dispatch-pass fact the queue logs as `dispatch_hold`, not row state, so today's status read (the gateway's one producer) carries null on every row. x-version 6, 2026-12-12, added the five holds the 2026-12-05..09 capacity work named (concurrency_rank_deferred, context_budget_exceeded, capacity_held, model_held, entry_breaker_held) so the enum is exactly holds.go's vocabulary again; the deploy gate's taxonomy test is the catch that found this drift."
+        }
+      }
+    },
+    "StatusExecution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "purpose",
+        "priority"
+      ],
+      "description": "Execution facts of a status read (gateway.md example).",
+      "properties": {
+        "stage": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Execution stage. Value vocabulary contract-silent; `terminal` is the only attested value (gateway.md)."
+        },
+        "purpose": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/Label",
+          "description": "Purpose label (routing + display only, never a scheduling axis — D6)."
+        },
+        "priority": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/Priority"
+        }
+      }
+    },
+    "StableError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "upstream_code",
+        "message",
+        "error"
+      ],
+      "description": "Stable public error (INV-gateway-7) in the decided dual-emit envelope: the reference shape (`{\"error\": {...}}` — the mg3 error contract, error_contract.py) is served under `error`, with the SAME members also carried flat at the top level for mg3's own Python wire stack (mg3_shared.wire.client `_error_from` demonstrably reads the top-level keys and classifies a body without one as a protocol fault). One body serves both parsers; the flat half is the deletable one once that parser unwraps `error`. The public code never changes across releases; the precise rejection rides upstream_code.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "admission_failed"
+          ],
+          "description": "INV-gateway-7: the stable v1 value for a rejected enqueue, unchanged across releases."
+        },
+        "upstream_code": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "description": "Precise rejection code, sanitized to lowercase ascii alphanumeric, `_` and `-`, at most 64 characters (INV-gateway-7). Coded rejections: scoped_job_identity_conflict, scoped_job_state_exists, scoped_terminal_payload_pruned, durable_persistence_failed (gateway.md) and idempotency_uid_required (INV-gateway-4); the schema deliberately enforces only the sanitization grammar — the taxonomy rides the table, not this enum."
+        },
+        "message": {
+          "type": "string",
+          "description": "Public-stable message; precise code on upstream_code."
+        },
+        "error": {
+          "$ref": "#/$defs/StableErrorMembers"
+        }
+      }
+    },
+    "StableErrorMembers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "upstream_code",
+        "message"
+      ],
+      "description": "The reference error object — the `error` member's shape (error_contract.py `return status, {\"error\": error}`): the same three members the flat half carries.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The stable public code (mirrors the flat `code`)."
+        },
+        "upstream_code": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$",
+          "description": "The sanitized precise rejection (mirrors the flat `upstream_code`)."
+        },
+        "message": {
+          "type": "string",
+          "description": "The public-stable message (mirrors the flat `message`)."
+        }
+      }
+    },
+    "StatusReadStatus": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "queued",
+        "running",
+        "done",
+        "error",
+        "cancelled",
+        "not_found"
+      ],
+      "description": "Receipt statuses (gateway.md) plus `not_found`, which is a normal status read, not an error. The durable-row subset is job.json's JobStatus."
+    }
+  }
+}

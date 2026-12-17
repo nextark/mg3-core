@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-queue-rows.json",
+  "x-version": 8,
+  "title": "mg3 queue rows (gateway display read)",
+  "description": "The queue's display read (docs/contracts/gateway.md 'Queue rows read', HTTP 200, GET /v1/queue/rows): every live queue row in queue order, LLM and render alike (docs/QUEUE_PLAN.md R8, C.6), plus the newest measured generations, for a reader that shows them (system/queue-viewer). A pure projection of the queue's own facts: subject, capability, named_model, persona, model and card are opaque labels, carried and never interpreted; no payload, result or message text crosses. The route is separate from the overview (job-queue-overview.json) because the overview has strict mirrors in running services.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/QueueRows"
+    }
+  ],
+  "$defs": {
+    "QueueRows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "recent_generations"
+      ],
+      "description": "Both arrays are always present: empty means nothing is queued or nothing was measured. An unreadable store is the stable error envelope (HTTP 503, queue_unreadable or telemetry_unreadable), never an empty list.",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueueRow"
+          },
+          "description": "Every live row: running first, then queued in dispatch order, then prepared."
+        },
+        "recent_generations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Generation"
+          },
+          "description": "The newest measured generations across every model and card, LLM and render, newest first, at most ten. The unknown telemetry record carries no measurement and never appears."
+        },
+        "live_decode_tps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          },
+          "description": "Each entry's live aggregate decode rate in tokens/s across its concurrent slots while it serves (the trailing 10 s of chunk arrivals; the aggregate IS the sum of the entry's concurrent slots). Absent entries are not streaming. A display read: finished-generation data (recent_generations) remains the finished truth."
+        }
+      }
+    },
+    "QueueRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "status",
+        "priority",
+        "subject",
+        "capability",
+        "named_model",
+        "persona",
+        "queued_ts",
+        "started_ts",
+        "entry",
+        "hold",
+        "kind",
+        "render_model",
+        "media",
+        "progress"
+      ],
+      "description": "One live queue row. Every row carries its persona (2026-11-17: a display says who waits as well as who runs). A running row names the chain entry that accepted it; a queued row names the hold the last dispatch pass kept it in. A render row (kind render, docs/QUEUE_PLAN.md C.6) names its executor as its persona, carries no named model, and carries its render model, its media and, while it runs, its executor's last progress report.",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "prepared",
+            "running"
+          ]
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "The stored admitted priority (INV-queue-3, INV-queue-4)."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The caller's opaque display label, empty when none."
+        },
+        "capability": {
+          "type": "string",
+          "description": "Empty when the row names none."
+        },
+        "named_model": {
+          "type": "string",
+          "description": "Empty when the row names none (always on a render row)."
+        },
+        "persona": {
+          "type": "string",
+          "description": "The admitted persona, on every row; a render row's persona is its executor."
+        },
+        "queued_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds."
+        },
+        "started_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds, 0 while the row waits."
+        },
+        "entry": {
+          "type": "string",
+          "description": "On a running row the chain entry that accepted it (card or remote slot id; a remote slot's job holds no lease to place it by). On a queued row the entry its hold names (lease_held, unreachable). Empty when there is none."
+        },
+        "hold": {
+          "enum": [
+            "",
+            "named_model_not_loaded",
+            "source_budget_exhausted",
+            "canary_followup_deferred",
+            "residency_deferred",
+            "runtime_group_deferred",
+            "context_fit_deferred",
+            "p1_demand_deferred",
+            "elastic_deferred",
+            "cooldown_held",
+            "lease_held",
+            "unreachable",
+            "maintenance_hold",
+            "executor_absent",
+            "host_ram_busy",
+            "entry_breaker_held"
+          ],
+          "description": "On a queued row the hold the last dispatch pass kept it in, in the queue's hold vocabulary (docs/contracts/queue.md hold table, the entry holds' causes (the render lane's executor_absent, lease_held and host_ram_busy included), the accept-then-fail breaker's demotion hold (entry_breaker_held, CORE_REQUESTS 2026-12-06 L140), the refusal cooldown's dispatch_hold key). Empty when the row is simply next in order, and on every running or prepared row."
+        },
+        "kind": {
+          "enum": [
+            "llm",
+            "render"
+          ],
+          "description": "The job kind: an LLM job runs on the execution plane, a render job on its executor's slot (docs/QUEUE_PLAN.md R8)."
+        },
+        "render_model": {
+          "type": "string",
+          "description": "The render job's model (e.g. model-render); empty on an LLM row."
+        },
+        "media": {
+          "enum": [
+            "",
+            "image",
+            "video"
+          ],
+          "description": "The render job's media; empty on an LLM row."
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Progress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A running render row's last progress report (the executor's POST /v1/render/jobs/{id}/progress); null on every other row and before the first report."
+        },
+        "hold_detail": {
+          "type": "string",
+          "description": "The hold's substance in words beside `hold` (2026-12-10, docs/FINDINGS-card-a-flip-wedge-20261210.md): the arbiter's refusal message for a lease hold (\"flip: the card's resident is being stopped\", \"flip hold\", ...), so a held row reads as WHY, not only as a cause code. Empty on every hold that names its reason in `hold` itself, on every running row, and on every row with no hold. Presentational only: the hold ladder keys on `hold` alone."
+        },
+        "hold_facts": {
+          "type": "string",
+          "description": "On a queued row whose hold carries them, the refusing gate's scalar facts at the refusal second (the capacity gate: live load, ceiling, occupant job ids — operator 2026-12-07). Empty when no gate recorded facts."
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "queued",
+              "prepared"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "started_ts": {
+            "const": 0
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "running",
+                  "prepared"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "hold": {
+                "const": ""
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "prepared"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "entry": {
+                "const": ""
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "llm"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "render_model": {
+                "const": ""
+              },
+              "media": {
+                "const": ""
+              },
+              "progress": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "queued",
+                  "prepared"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "progress": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "model",
+        "card",
+        "decode_tps",
+        "generated_tokens",
+        "finished_ts",
+        "kind",
+        "executor",
+        "steps",
+        "rate",
+        "rate_unit"
+      ],
+      "description": "One measured generation, a projection of its stored telemetry row (D20 section 3.1). model and card are the recorded opaque identities; a remote slot's card is empty. A render generation (kind render) carries no token figures (decode_tps and generated_tokens 0): its model is its runtime (render:<model>) and its steps and rate with the rate's unit are its sampling figures.",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "model": {
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "decode_tps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "generated_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "finished_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds."
+        },
+        "kind": {
+          "enum": [
+            "llm",
+            "render"
+          ]
+        },
+        "executor": {
+          "type": "string",
+          "description": "A render generation's executor (its job row's), so a reader can say who rendered it; empty for an LLM generation and for a render generation whose row the retention has dropped."
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A render generation's sampling steps; 0 for an LLM generation."
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0,
+          "description": "A render generation's rate in rate_unit; 0 for an LLM generation."
+        },
+        "rate_unit": {
+          "enum": [
+            "",
+            "it/s",
+            "s/it"
+          ],
+          "description": "Empty for an LLM generation."
+        }
+      }
+    },
+    "Progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "step",
+        "steps",
+        "rate",
+        "unit",
+        "updated_ts"
+      ],
+      "description": "A render job's last progress report (docs/QUEUE_PLAN.md C.5, the job_progress row).",
+      "properties": {
+        "phase": {
+          "enum": [
+            "loading",
+            "sampling",
+            "decoding",
+            "saving"
+          ]
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0,
+          "description": "In unit."
+        },
+        "unit": {
+          "enum": [
+            "it/s",
+            "s/it"
+          ]
+        },
+        "updated_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds."
+        }
+      }
+    }
+  }
+}

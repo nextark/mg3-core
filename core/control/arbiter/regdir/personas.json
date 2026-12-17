@@ -1,0 +1,7 @@
+{
+  "personas": [
+    {"persona": "model-coding", "capabilities": ["llm.coding"],
+     "model": "model-coding", "card_chain": ["GPU-11111111-2222-3333-4444-555555555555"],
+     "default_priority": 3}
+  ]
+}

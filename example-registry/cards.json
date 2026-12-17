@@ -1,0 +1,53 @@
+{
+  "_comment": "Example registry — GPU cards, the host-RAM reserve, the queue's wait windows, and the render executors. GENERIC identities only (card-a, card-b). Copy as your config-dir and edit to your own hardware. Remote-device slots (the `slots` block) are documented in docs/contracts/config-registry.md; a deployment that registers a profiled remote slot must also inject a device control channel for it through the S2 seam (docs/PUBLIC_SEAMS.md), so the runnable example ships none.",
+
+  "host": {
+    "_comment": "The host-RAM ledger's one host-level reserve: what no consumer declares, chiefly the always-on services. A request fits only into MemAvailable minus this. Set it to your own always-on footprint (measure your system.slice + user.slice anon).",
+    "ram_reserve_bytes": 4000000000
+  },
+
+  "card-a": {
+    "_comment": "One GPU. `uuid`/`bdf` are its physical identity on THIS host (read them from your own hardware). `vram_floor_mb` is the minimum free VRAM a job demands. `resident_lane`/`resident_model_key` name the model that runs here by default; `swappable_model_keys` are the peers it can flip to. The arbiter bounds (`flip_hold_secs`, `heartbeat_timeout_secs`, ...) are per-card tuning.",
+    "uuid": "GPU-00000000-0000-0000-0000-00000000000a",
+    "bdf": "0000:01:00.0",
+    "vram_floor_mb": 24000,
+    "resident_lane": "model-x",
+    "resident_model_key": "model-x",
+    "swappable_model_keys": ["model-x", "model-y"],
+    "flip_hold_secs": 600,
+    "heartbeat_timeout_secs": 180,
+    "refusal_fresh_secs": 300,
+    "demand_fresh_secs": 120,
+    "flip_cooloff_secs": 120
+  },
+
+  "card-b": {
+    "_comment": "A second GPU. Same shape; different physical identity and resident.",
+    "uuid": "GPU-00000000-0000-0000-0000-00000000000b",
+    "bdf": "0000:02:00.0",
+    "vram_floor_mb": 16000,
+    "resident_lane": "model-y",
+    "resident_model_key": "model-y",
+    "swappable_model_keys": ["model-y", "model-x"],
+    "flip_hold_secs": 600,
+    "heartbeat_timeout_secs": 180,
+    "refusal_fresh_secs": 300,
+    "demand_fresh_secs": 120,
+    "flip_cooloff_secs": 120
+  },
+
+  "queue": {
+    "_comment": "The queue's per-band wait windows W(1)..W(5) in seconds: a job that has waited W(its band) on its entry is due — it ages one band and takes the card at the next job boundary. Keys 1..5 REQUIRED, each 60..86400. Batch same-priority work so a model is not reloaded job by job, but nothing waits too long for its band.",
+    "band_wait_secs": {"1": 900, "2": 900, "3": 1800, "4": 3600, "5": 7200}
+  },
+
+  "render": {
+    "_comment": "Render executors: who may register render jobs and on which cards. `capacity` is the executor's concurrency ceiling.",
+    "executors": {
+      "render-a": {
+        "cards": ["card-a", "card-b"],
+        "capacity": 4
+      }
+    }
+  }
+}

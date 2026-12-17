@@ -1,0 +1,28 @@
+{
+  "cards": [
+    {
+      "uuid": "GPU-11111111-2222-3333-4444-555555555555",
+      "bdf": "00000000:01:00.0",
+      "vram_floor_mb": 30000,
+      "resident_lane": "model-coding",
+      "resident_model_key": "model-coding",
+      "flip_hold_secs": 60,
+      "heartbeat_timeout_secs": 180,
+      "refusal_fresh_secs": 120,
+      "external_boundary_grace_secs": 60,
+      "min_ttl_secs": 30,
+      "max_ttl_secs": 7200
+    },
+    {
+      "uuid": "GPU-22222222-3333-4444-5555-666666666666",
+      "bdf": "00000000:02:00.0",
+      "vram_floor_mb": 30000,
+      "resident_lane": "model-coding",
+      "resident_model_key": "model-coding",
+      "flip_hold_secs": 60,
+      "heartbeat_timeout_secs": 180,
+      "min_ttl_secs": 30,
+      "max_ttl_secs": 7200
+    }
+  ]
+}

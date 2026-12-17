@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-render-job.json",
+  "x-version": 1,
+  "title": "mg3 render job registration (POST /v1/render/jobs)",
+  "description": "An executor registers one render job with the queue (docs/contracts/gateway.md 'Render surface', docs/QUEUE_PLAN.md C.3 and Appendix A). Checked in this order, each a 400 with its upstream_code: render_executor_unknown, render_ref_invalid, render_priority_invalid, render_model_invalid, render_media_invalid, render_cards_invalid, render_resources_invalid, then render_label_invalid for workflow/subject; 503 render_capacity when the executor's non-terminal rows reach its capacity. Re-registering a ref: a non-terminal row answers 200 as it stands (a queued row takes a changed priority and keeps its queued_ts; any other changed field is 409 render_ref_conflict), a terminal row 409 render_ref_finished. A body that is not one object of these fields is 400 render_body_invalid.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/RenderJobRequest"
+    },
+    {
+      "$ref": "#/$defs/RenderJobAnswer"
+    }
+  ],
+  "$defs": {
+    "RenderJobRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executor",
+        "external_ref",
+        "priority",
+        "model",
+        "media",
+        "cards"
+      ],
+      "description": "The registration body (strict: unknown fields refused).",
+      "properties": {
+        "executor": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "A registered render executor (cards.json render.executors)."
+        },
+        "external_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "description": "The executor's own job id; with the executor it is the job's identity."
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "The job's band (required). Re-registering a queued job with another value changes its band."
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$",
+          "description": "The render model (model-render, flux-3, krea, ...); the job's runtime on every card is render:<model>."
+        },
+        "media": {
+          "enum": [
+            "image",
+            "video"
+          ]
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "^[ -~]{0,64}$",
+          "description": "Optional display label."
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[ -~]{0,64}$",
+          "description": "Optional display label."
+        },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Cards of the executor's card list, in the caller's preference order."
+        },
+        "min_vram_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Carried to the lane's claim (the arbiter's VRAM floor check). Absent = 0."
+        },
+        "host_ram_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The declared peak host-RAM need, carried to the lane's claim (INV-arbiter-13). Absent = 0, undeclared."
+        },
+        "expected_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Validated and not stored (contract-silent beyond its check)."
+        }
+      }
+    },
+    "RenderJobAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "status"
+      ],
+      "description": "201 for a new row (status queued), 200 for an existing non-terminal ref (its status).",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "pattern": "^render-v1-[0-9a-f]{64}$",
+          "description": "render-v1- + hex(sha256(executor + NUL + external_ref))."
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running"
+          ]
+        }
+      }
+    }
+  }
+}

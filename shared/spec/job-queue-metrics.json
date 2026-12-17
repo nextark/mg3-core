@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-queue-metrics.json",
+  "x-version": 3,
+  "title": "mg3 queue metrics (gateway metrics read)",
+  "description": "The queue's metrics read (docs/contracts/gateway.md 'Queue metrics read', HTTP 200, GET /v1/queue/metrics; docs/QUEUE_PLAN.md section 7, Packet E, R9): per chain entry its runtime switches and their full time, the measured load times, the time it sat idle with work and its standing spell; per band the waits of the last day against the band's window; the render lane's figures. Evidence for tuning the windows: no scheduling rule reads it (R7). A pure projection of the queue's own facts: entry, runtime and job ids are opaque labels. The switch and idle figures live in the control process's memory since `since`; the band waits are read from the store. Readers: the sentinel's queue_idle source, the wall.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/QueueMetrics"
+    }
+  ],
+  "$defs": {
+    "Secs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Whole seconds."
+    },
+    "QueueMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since",
+        "p1_decisions_since",
+        "idle_with_work_alarm_secs",
+        "entries",
+        "bands",
+        "render",
+        "generic_personas"
+      ],
+      "description": "Every key always present; empty arrays and zeros are facts, not gaps. An unreadable store is the stable error envelope (HTTP 503, queue_unreadable), never empty figures.",
+      "properties": {
+        "since": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds the in-memory figures (switches, idle-with-work spells) start from: the control process's start."
+        },
+        "p1_decisions_since": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The control start; the per-entry P1 rotation decision counters (p1_decisions_24h) are tallied since then, pruned at the 1 h live-mark bound (CORE_REQUESTS 2026-12-10 L318). Always present: the stamp always exists."
+        },
+        "idle_with_work_alarm_secs": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3600,
+          "description": "The alarm a standing spell is weighed against (config queue.idle_with_work_alarm_secs, INV-queue-27), carried so a reader holds no number of its own."
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EntryMetrics"
+          },
+          "description": "Every chain entry the registry declares (cards and remote slots), plus any entry observed since the start, sorted by entry."
+        },
+        "bands": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/BandMetrics"
+          },
+          "description": "Bands 1..5 in order, each present even with nothing started."
+        },
+        "render": {
+          "$ref": "#/$defs/RenderMetrics"
+        },
+        "generic_personas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GenericPersona"
+          },
+          "description": "The callers that named a generic persona (a registry model key, e.g. card-1-model-q) since `since`, one row per (persona, subject), sorted by persona then subject; empty when every caller named its own persona (operator 2026-11-25). Served unchanged; the sentinel's generic_persona source reports each row once. x-version 2."
+        }
+      }
+    },
+    "EntryMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "loaded",
+        "switches_1h",
+        "switches_24h",
+        "switch_secs_24h",
+        "load_ms_median",
+        "switch_secs_median_24h",
+        "idle_with_work_secs_24h",
+        "idle_with_work_now"
+      ],
+      "description": "One chain entry. A switch is a change of the entry's reported loaded runtime to a runtime (a reload of the same runtime after the entry was emptied counts); the first observation after the start is not one. Its full time runs from the change away (or, on a local card, the accept of the job it loads for) to the first accept of a job for the new runtime that waited for it, else to the load.",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The chain entry id (opaque)."
+        },
+        "loaded": {
+          "type": "string",
+          "description": "The runtime the execution plane reports loaded on the entry now; empty when none."
+        },
+        "switches_1h": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "switches_24h": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "switch_secs_24h": {
+          "$ref": "#/$defs/Secs",
+          "description": "The summed full time of the day's switches that have one (a switch with no accept yet has none)."
+        },
+        "load_ms_median": {
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Runtime -> the median measured load time in milliseconds (job_telemetry.switch_ms of the stored generations on this entry that loaded their backend). Empty when none was measured."
+        },
+        "switch_secs_median_24h": {
+          "$ref": "#/$defs/Secs"
+        },
+        "idle_with_work_secs_24h": {
+          "$ref": "#/$defs/Secs",
+          "description": "Seconds the entry spent idle with work in the last day (ended spells and the standing one)."
+        },
+        "idle_with_work_now": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdleSpell"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The standing idle-with-work spell, null when none."
+        },
+        "p1_decisions_24h": {
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "The entry's P1 rotation outcome tally (CORE_REQUESTS 2026-12-10 L318): outcome -> count since the control start (p1_decisions_since), pruned at the 1 h live-mark bound the entry state uses. The known outcomes are continue, tool_gap, cross_ready, due, rotate — the keys are NOT a closed enum: a new outcome must not break validation (the openness the band tables use). Absent when the entry has no tally."
+        }
+      }
+    },
+    "IdleSpell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since",
+        "secs",
+        "job_id",
+        "priority",
+        "hold"
+      ],
+      "description": "The entry is free (its offer channel answers free and holds nothing for the job's priority) while a queued job in no correctness hold whose chain contains it waits (INV-queue-27). It names the best such job by the dispatch order and that job's hold.",
+      "properties": {
+        "since": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds the spell started."
+        },
+        "secs": {
+          "$ref": "#/$defs/Secs",
+          "description": "The spell's age at the read."
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "The job's admitted band."
+        },
+        "hold": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The job's hold in the last dispatch pass, in the queue rows' hold vocabulary, or `none`: nothing names why it does not run (a scheduler defect)."
+        }
+      }
+    },
+    "BandMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "band",
+        "window_secs",
+        "started_24h",
+        "wait_p50_secs",
+        "wait_p95_secs",
+        "wait_max_secs",
+        "over_window_24h"
+      ],
+      "description": "One band's waits (started_ts - queued_ts) of the jobs started in the last day that the store still holds (terminal rows are retained by count), against its window W(band). Percentiles are nearest-rank; all zero when nothing started.",
+      "properties": {
+        "band": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "window_secs": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "W(band), config queue.band_wait_secs (docs/QUEUE_PLAN.md R2)."
+        },
+        "started_24h": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wait_p50_secs": {
+          "$ref": "#/$defs/Secs"
+        },
+        "wait_p95_secs": {
+          "$ref": "#/$defs/Secs"
+        },
+        "wait_max_secs": {
+          "$ref": "#/$defs/Secs"
+        },
+        "over_window_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs whose wait from queued_ts exceeded W(band)."
+        }
+      }
+    },
+    "RenderMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slots_waiting",
+        "running",
+        "stalled_24h"
+      ],
+      "description": "The render lane (docs/QUEUE_PLAN.md Packet C): executor slots waiting for work, render jobs running, render jobs failed render_stalled in the last day. All zero until the render lane exists.",
+      "properties": {
+        "slots_waiting": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "running": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stalled_24h": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "GenericPersona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "persona",
+        "subject",
+        "count",
+        "first",
+        "last"
+      ],
+      "description": "One caller's use of a generic persona.",
+      "properties": {
+        "persona": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The registered persona the selector resolved to; its name is a model key."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The body's opaque caller label (empty when the caller declared none)."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds of the first admission."
+        },
+        "last": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unix seconds of the latest admission."
+        }
+      }
+    }
+  }
+}

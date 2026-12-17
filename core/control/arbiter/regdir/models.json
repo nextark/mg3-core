@@ -1,0 +1,20 @@
+{
+  "models": {
+    "model-coding": {
+      "id": "model-coding",
+      "path": "/var/lib/mg3/models/model-coding.gguf",
+      "quantization": "Q6_K_M",
+      "context": 98304,
+      "kv_type": "Q8_K",
+      "size_bytes": 1000000
+    },
+    "excluded-runtime-125b": {
+      "id": "excluded-runtime-125b",
+      "path": "/var/lib/mg3/models/excluded-runtime-125b.gguf",
+      "quantization": "Q6_K_M",
+      "context": 98304,
+      "kv_type": "Q8_K",
+      "size_bytes": 1000000
+    }
+  }
+}

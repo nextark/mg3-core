@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:role.json",
+  "x-version": 4,
+  "title": "mg3 personas.json persona entry",
+  "description": "The registry's persona runtime entry of config/personas.json (docs/contracts/config-registry.md INV-config-3/10/12). The persona is the registry's single runtime-entry concept; its card_chain supersedes the retired preferred-cards route (INV-config-12: exactly one field describes eligibility). The subjects registry (INV-config-7) was DELETED by the 2026-10-28 operator ruling (no authentication): core/config refuses a `subjects` block by name and this schema declares none. Cross-reference checking is core/config's job (INV-config-4).",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/RoleEntry"
+    }
+  ],
+  "$defs": {
+    "RoleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilities",
+        "model",
+        "card_chain",
+        "sampling"
+      ],
+      "description": "One persona entry, keyed by the persona name. Required keys are INV-config-3's holdings (capability requirements, model binding, the card chain, the sampling profile). The optional keys are INV-config-10's validated runtime-entry properties and core/config's further per-persona fields: zero/absent means not set, never a silent policy default.",
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:mg3:spec:job.json#/$defs/Label"
+          },
+          "description": "Requirement statement (INV-config-3): consumers name roles, code names capabilities. A reference to a missing capability fails install (INV-config-4)."
+        },
+        "model": {
+          "$ref": "urn:mg3:spec:config-registry.json#/$defs/ModelKey",
+          "description": "The model_key this persona runs on (INV-config-10): required, resolved to a registered model at install, never defaulted — or the sentinel `current` (2026-10-31 ruling, \"whatever model is loaded\"), which pins nothing. May differ from a card's resident_model_key — that difference is the flip request the arbiter decides."
+        },
+        "card_chain": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:mg3:spec:card.json#/$defs/ChainTarget"
+          },
+          "description": "Ordered, non-empty eligibility list of registered cards or remote slots (INV-config-12), each optionally `<target>@<model_key>` (the per-device pin). Order is preference, never reordered at runtime; unknown or duplicate entries fail install. One entry = single-card persona; a never_hard_pinned persona must resolve to a multi-entry chain."
+        },
+        "_comment": {
+          "type": "string",
+          "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."
+        },
+        "idle_hold_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The warm-window park hold in seconds (Persona.IdleHoldSecs), consumed verbatim: 0 or absent = never park (the render policy); code never invents a default."
+        },
+        "never_hard_pinned": {
+          "type": "boolean",
+          "default": false,
+          "description": "The persona belongs to a workload family that may never resolve to a single-card chain (INV-config-3's persona-n/marcus rule); core/config refuses a one-entry chain."
+        },
+        "runtime_lora": {
+          "$ref": "#/$defs/RuntimeLora"
+        },
+        "sampling": {
+          "$ref": "#/$defs/SamplingProfile"
+        },
+        "priority": {
+          "$ref": "#/$defs/PriorityDefaults",
+          "description": "The persona's `priority.default` ladder entry (docs/contracts/config-registry.md Purpose): the priority a request that declares none runs at. Never a scheduling axis (D6)."
+        },
+        "runtime_pinned": {
+          "type": "boolean",
+          "default": false,
+          "description": "Operator-pinned runtime (INV-config-10: the exact card + port binding, with `port` below). A pinned role ignores caller-supplied purpose/job-class labels at ingress. Zero/absent = not set."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Pinned port of the runtime binding (INV-config-10). Zero/absent = not set."
+        },
+        "owned_response_wait": {
+          "type": "boolean",
+          "default": false,
+          "description": "INV-config-10 runtime-entry property. Zero/absent = not set."
+        },
+        "thinking_budget_tokens": {
+          "$ref": "#/$defs/ThinkingBudget",
+          "description": "Thinking allowance (INV-config-10). Zero/absent = not set."
+        },
+        "raw_lane": {
+          "type": "boolean",
+          "default": false,
+          "description": "INV-config-10 runtime-entry property. Zero/absent = not set."
+        },
+        "memory_index": {
+          "type": "boolean",
+          "default": false,
+          "description": "INV-config-10 runtime-entry property. Zero/absent = not set."
+        },
+        "timeout_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INV-config-10 runtime-entry property (contract example shows 900). Zero/absent = not set."
+        },
+        "max_context": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The persona's hard context ceiling in tokens (max_context, operator 2026-12-05): the admission/fit gate reads it. 0/absent = the profile context."
+        },
+        "max_concurrent_jobs_by_model": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 1},
+          "description": "Optional per-model concurrent job limit for this persona across all entries serving that registered model."
+        },
+        "default_reasoning_effort": {
+          "type": "string",
+          "description": "The persona's default reasoning-effort word (default_reasoning_effort, operator 2026-12-07): low/medium/high/xhigh/max. Absent = the model's own default."
+        }
+      }
+    },
+    "SamplingProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The role's sampling profile (INV-config-3). The contract example shows exactly temperature and top_p and is silent on other knobs, so the key set is closed to those two and each key's presence is contract-silent.",
+      "properties": {
+        "temperature": {
+          "type": "number",
+          "description": "Sampling temperature (example 0.7). Bounds contract-silent."
+        },
+        "top_p": {
+          "type": "number",
+          "description": "Nucleus sampling bound (example 0.95). Bounds contract-silent."
+        }
+      }
+    },
+    "PriorityDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Persona priority default: the deployed config/personas.json carries {default}. The former `interactive_floor` key died with the P2-cap concept (operator ruling 2026-10-28). The schema binds no range so zero/absent can mean not set.",
+      "properties": {
+        "default": {
+          "type": "integer",
+          "description": "Default priority for this persona (example 3 = the ordinary default P3 of INV-queue-3); a declared 1-5 on the request is honored exactly."
+        }
+      }
+    },
+    "RuntimeLora": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "id"
+      ],
+      "description": "The persona's per-request LoRA adapter (Persona.RuntimeLora): persona-scoped, never a model-wide default (operator 2026-10-30). A closed three-key declaration; the id is the endpoint's adapter id, declared verbatim and never inferred.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The preloaded adapter artifact."
+        },
+        "scale": {
+          "type": "number",
+          "default": 1.0,
+          "description": "Request-time adapter scale; absent = 1.0."
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The endpoint's adapter id for path (the --lora load order)."
+        }
+      }
+    },
+    "ThinkingBudget": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "description": "A thinking allowance as a bare token count or a per-effort map such as {\"medium\": 4096}; zero/absent means not set (INV-config-10)."
+    }
+  }
+}

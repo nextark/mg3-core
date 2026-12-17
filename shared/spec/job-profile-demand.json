@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-profile-demand.json",
+  "x-version": 1,
+  "title": "mg3 queue profile-demand event (profile.demand)",
+  "description": "One named-profile demand row of the queue's demand feed (INV-queue-17) and of the operator's explicit selection, as the DISCLOSED demand-only `profile.demand` control->execution wire event (core/wire/profiledemand.go; the frame envelope carries the `kind` discriminator, dispatch.go vocabulary). Wake-class (the runtime.wake precedent): the event mints no authority and carries no routing — demand is data (the INV-execution-6 demand-ledger discipline: unknown or unproven demand is never authority). One row names one standing (entry, profile) demand with opaque identities (INV-config-5: compared, never interpreted); a release row carries `profile: null` and names the demand it ends by `demand_id` (the row's life is the job's wait — no demand history survives a job leaving the queue).",
+  "anyOf": [
+    {"$ref": "#/$defs/ProfileDemand"}
+  ],
+  "$defs": {
+    "ProfileDemand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["demand_id", "entry", "profile", "source", "demand_only", "at"],
+      "description": "One profile.demand row: the demand's identity, the chain entry it targets, the demanded named_model identity (or its release), who demanded it, the wake-class marker, and the freshness anchor. Closed object (D7): an unknown key — an authority-shaped extra such as a grant identity or expiry — fails validation with the gap named, exactly as the wire codec rejects it; the row carries no authority field at all.",
+      "properties": {
+        "demand_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "description": "The demand row's identity (the event id): minted once per standing (source, entry, profile) demand and carried unchanged by that demand's release row, so a release names exactly what it ends and a redelivery is idempotent under the stream's at-least-once delivery. Opaque data; minting grammar contract-silent (conservative charset superset, CONVENTIONS.md patterns rule)."
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The chain entry the demand targets — an opaque chain-entry config id (`remote-<name>` for a remote slot, INV-config-8). Routed only to the named entry's actor; compared, never interpreted (INV-config-5)."
+        },
+        "profile": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "The demanded named_model identity (an opaque registered model/profile name — the INV-queue-14 namespace; compared, never interpreted, INV-config-5). The key is required on every instance; explicit null is the RELEASE of the demand named by demand_id (valid-empty). A demand row names a non-empty identity — an empty string is malformed, never a nameless demand (an unloaded/demanded-empty state is data only as null)."
+        },
+        "source": {
+          "enum": ["queue-demand", "operator-selection"],
+          "description": "Who demanded it (closed set): `queue-demand` is the INV-queue-17 publisher's named-model hold demand (`named_model_not_loaded`, INV-queue-14); `operator-selection` is the operator's explicit selection (the named-profiles-for-explicit-selection precedent). An unknown source is a protocol error, never a guess."
+        },
+        "demand_only": {
+          "const": true,
+          "description": "The disclosure/wake-class marker: const true — this event is demand data and nothing else. It mints no start authority (the execution plane's grant gate, INV-execution-5/6, must never see one), it is not a lease and never carries grant identity or expiry, and it performs no routing or hold change. A frame that claims anything else is malformed."
+        },
+        "at": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Freshness metadata: the demand row's emission time in fractional Unix seconds. Under the stream's at-least-once delivery a consumer keeps the freshest row per (source, entry, profile) and treats an older redelivery as idempotent — never as a newer demand."
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "The demand's admitted priority band (INV-queue-3, carried unchanged per INV-queue-4). Presence conditional: present on queue-demand rows (the priority fact the queue publishes its demand in), absent on operator-selection rows (an explicit selection carries no job priority). A P0 root-lane queue-demand row (INV-queue-3 as amended 2026-12-14) carries its priority fact as ABSENT — the Go field is `priority,omitempty`, so 0 is dropped — and every consumer reads absent as 0 = strongest (betterDemandTarget ranks it first); an explicit 0 is never published on this wire."
+        },
+        "preempt": {
+          "type": "boolean",
+          "description": "The queue's band-window verdict (docs/QUEUE_PLAN.md A.2-11): true when the demanding job's aged band on the entry is strictly stronger than the strongest aged band of the loaded runtime's queued work there, or when the job is foreign and due there (its band's wait window is out). Absent (false) when the loaded runtime has no queued work: demand_preemption_seconds and the idle grace decide. Demand data, never authority: the entry's actor switches only between jobs."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,424 @@
+{
+  "samples": [
+    {
+      "file": "job/job-row.valid.json",
+      "schema": "job.json",
+      "target": "#/$defs/JobRow",
+      "expect": "valid"
+    },
+    {
+      "file": "job/job-row.bad-status.json",
+      "schema": "job.json",
+      "target": "#/$defs/JobRow",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/queue-overview.valid.json",
+      "schema": "job-queue-overview.json",
+      "target": "#/$defs/QueueOverview",
+      "expect": "valid"
+    },
+    {
+      "file": "job/queue-overview.bad-config-state.json",
+      "schema": "job-queue-overview.json",
+      "target": "#/$defs/QueueOverview",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/queue-rows.valid.json",
+      "schema": "job-queue-rows.json",
+      "target": "#/$defs/QueueRows",
+      "expect": "valid"
+    },
+    {
+      "file": "job/queue-rows.bad-running-hold.json",
+      "schema": "job-queue-rows.json",
+      "target": "#/$defs/QueueRows",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/queue-rows.bad-llm-progress.json",
+      "schema": "job-queue-rows.json",
+      "target": "#/$defs/QueueRows",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/queue-metrics.valid.json",
+      "schema": "job-queue-metrics.json",
+      "target": "#/$defs/QueueMetrics",
+      "expect": "valid"
+    },
+    {
+      "file": "job/queue-metrics.bad-spell-without-hold.json",
+      "schema": "job-queue-metrics.json",
+      "target": "#/$defs/QueueMetrics",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/job-result.valid.json",
+      "schema": "job-result.json",
+      "target": "#/$defs/JobResult",
+      "expect": "valid"
+    },
+    {
+      "file": "job/job-result.signal.valid.json",
+      "schema": "job-result.json",
+      "target": "#/$defs/JobResult",
+      "expect": "valid"
+    },
+    {
+      "file": "job/job-result.bad-signal-missing-runtime.json",
+      "schema": "job-result.json",
+      "target": "#/$defs/JobResult",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/job-result.cancelled.valid.json",
+      "schema": "job-result.json",
+      "target": "#/$defs/JobResult",
+      "expect": "valid"
+    },
+    {
+      "file": "job/job-result.bad-done-without-payload.json",
+      "schema": "job-result.json",
+      "target": "#/$defs/JobResult",
+      "expect": "invalid"
+    },
+    {
+      "file": "receipt/admission.valid.json",
+      "schema": "receipt.json",
+      "target": "#/$defs/AdmissionReceipt",
+      "expect": "valid"
+    },
+    {
+      "file": "receipt/status-read.valid.json",
+      "schema": "receipt.json",
+      "target": "#/$defs/StatusRead",
+      "expect": "valid"
+    },
+    {
+      "file": "receipt/status-read-result.valid.json",
+      "schema": "receipt.json",
+      "target": "#/$defs/StatusRead",
+      "expect": "valid"
+    },
+    {
+      "file": "receipt/status-not-found.valid.json",
+      "schema": "receipt.json",
+      "target": "#/$defs/StatusRead",
+      "expect": "valid"
+    },
+    {
+      "file": "receipt/error.valid.json",
+      "schema": "receipt.json",
+      "target": "#/$defs/StableError",
+      "expect": "valid"
+    },
+    {
+      "file": "receipt/error.bad-upstream-code.json",
+      "schema": "receipt.json",
+      "target": "#/$defs/StableError",
+      "expect": "invalid"
+    },
+    {
+      "file": "lease/acquire.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/AcquireRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/acquire-granted.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/GrantedResponse",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/acquire-refused.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/RefusedResponse",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/renew.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/RenewRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/renewed.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/RenewedResponse",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/release.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/ReleaseRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/released.valid.json",
+      "schema": "lease.json",
+      "target": "#/$defs/ReleasedResponse",
+      "expect": "valid"
+    },
+    {
+      "file": "lease/refused.bad-state.json",
+      "schema": "lease.json",
+      "target": "#/$defs/RefusedResponse",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/models-file.valid.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/ModelsFile",
+      "expect": "valid"
+    },
+    {
+      "file": "config/model-entry.valid.json",
+      "schema": "model.json",
+      "target": "#/$defs/ModelEntry",
+      "expect": "valid"
+    },
+    {
+      "file": "config/cards-file.valid.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/CardsFile",
+      "expect": "valid"
+    },
+    {
+      "file": "config/card-entry.valid.json",
+      "schema": "card.json",
+      "target": "#/$defs/CardEntry",
+      "expect": "valid"
+    },
+    {
+      "file": "config/roles-file.valid.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/RolesFile",
+      "expect": "valid"
+    },
+    {
+      "file": "config/roles-file.bad-subjects.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/RolesFile",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/role-entry.valid.json",
+      "schema": "role.json",
+      "target": "#/$defs/RoleEntry",
+      "expect": "valid"
+    },
+    {
+      "file": "config/queue-block.bad-continuation-mode.json",
+      "schema": "card.json",
+      "target": "#/$defs/QueueBlock",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/cards-file.bad-unknown-key.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/CardsFile",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/launchers.valid.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/LaunchersFile",
+      "expect": "valid"
+    },
+    {
+      "file": "config/launcher-entry.valid.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/LauncherEntry",
+      "expect": "valid"
+    },
+    {
+      "file": "config/launcher-entry.bad-unknown-key.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/LauncherEntry",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/launcher-entry.bad-arg-missing-flag.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/LauncherEntry",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/launcher-entry.bad-attestation-missing-doc.json",
+      "schema": "config-registry.json",
+      "target": "#/$defs/LauncherEntry",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/prepared-prepare.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedPrepareRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-prepare.payload-only.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedPrepareRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-replace.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedReplaceRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-release.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedReleaseRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-abandon.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedAbandonRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-wait.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedWaitRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-wait.job-only.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedWaitRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-state-row.terminal.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedStateRow",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-state-row.prepared.valid.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedStateRow",
+      "expect": "valid"
+    },
+    {
+      "file": "job/prepared-state-row.bad-status.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedStateRow",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/prepared-prepare.bad-job-id.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedPrepareRequest",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/prepared-wait.bad-timeout.json",
+      "schema": "job-prepared.json",
+      "target": "#/$defs/PreparedWaitRequest",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/queue-block.valid.json",
+      "schema": "card.json",
+      "target": "#/$defs/QueueBlock",
+      "expect": "valid"
+    },
+    {
+      "file": "config/queue-block.bad-job-wall-clock.json",
+      "schema": "card.json",
+      "target": "#/$defs/QueueBlock",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/queue-block.bad-band-wait-missing-band.json",
+      "schema": "card.json",
+      "target": "#/$defs/QueueBlock",
+      "expect": "invalid"
+    },
+    {
+      "file": "config/queue-block.bad-idle-alarm.json",
+      "schema": "card.json",
+      "target": "#/$defs/QueueBlock",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/hop-failure.valid.json",
+      "schema": "job-hop.json",
+      "target": "#/$defs/HopFailure",
+      "expect": "valid"
+    },
+    {
+      "file": "job/hop-failure.bad-phase.json",
+      "schema": "job-hop.json",
+      "target": "#/$defs/HopFailure",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/render-job.valid.json",
+      "schema": "job-render-job.json",
+      "target": "#/$defs/RenderJobRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/render-job.bad-priority.json",
+      "schema": "job-render-job.json",
+      "target": "#/$defs/RenderJobRequest",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/render-job-answer.valid.json",
+      "schema": "job-render-job.json",
+      "target": "#/$defs/RenderJobAnswer",
+      "expect": "valid"
+    },
+    {
+      "file": "job/render-next.valid.json",
+      "schema": "job-render-next.json",
+      "target": "#/$defs/RenderNextRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/render-next.bad-wait.json",
+      "schema": "job-render-next.json",
+      "target": "#/$defs/RenderNextRequest",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/render-assignment.valid.json",
+      "schema": "job-render-next.json",
+      "target": "#/$defs/RenderAssignment",
+      "expect": "valid"
+    },
+    {
+      "file": "job/render-progress.valid.json",
+      "schema": "job-render-progress.json",
+      "target": "#/$defs/RenderProgressRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/render-progress.bad-unit.json",
+      "schema": "job-render-progress.json",
+      "target": "#/$defs/RenderProgressRequest",
+      "expect": "invalid"
+    },
+    {
+      "file": "job/render-finish.valid.json",
+      "schema": "job-render-finish.json",
+      "target": "#/$defs/RenderFinishRequest",
+      "expect": "valid"
+    },
+    {
+      "file": "job/render-finish.bad-code-on-done.json",
+      "schema": "job-render-finish.json",
+      "target": "#/$defs/RenderFinishRequest",
+      "expect": "invalid"
+    }
+  ]
+}

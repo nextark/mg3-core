@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-prepared.json",
+  "x-version": 1,
+  "title": "mg3 prepared-reply surface",
+  "description": "The prepared-reply surface the old stack's worker surface owned, served on the one gateway (docs/contracts/gateway.md \"Prepared-reply surface\", `POST /v1/prepared/{prepare,replace,release,abandon,wait}`; the queue's prepared state machine docs/contracts/queue.md INV-queue-2). One Go owner of the shapes: `core/wire/prepared.go` (the AcquireRequest closed-shape discipline — every request body carries exactly the key set its type governs; the gateway decodes with DisallowUnknownFields). Six messages: the five closed request bodies and the typed state row every prepared verb answers. The durable row vocabulary (`already_released` / `replaced` / `already_abandoned` / `prepared_abandoned:<reason>` / the named `timeout waiting for job <id>`) is kept byte-faithful because callers branch on it. Prepared job ids ride `urn:mg3:spec:job.json#/$defs/JobId`. The file name rides the core `job-<topic>` inventory (CONVENTIONS.md naming).",
+  "anyOf": [
+    { "$ref": "#/$defs/PreparedPrepareRequest" },
+    { "$ref": "#/$defs/PreparedReplaceRequest" },
+    { "$ref": "#/$defs/PreparedReleaseRequest" },
+    { "$ref": "#/$defs/PreparedAbandonRequest" },
+    { "$ref": "#/$defs/PreparedWaitRequest" },
+    { "$ref": "#/$defs/PreparedStateRow" }
+  ],
+  "$defs": {
+    "PreparedPrepareRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["payload"],
+      "description": "`POST /v1/prepared/prepare` (wire PreparedPrepare): durably reserve a NON-RUNNABLE reply job under a caller-stable job id. A successful reserve answers `prepared`; a repeat of a live reservation renews it (the payload is replaced); a released job answers its current state with `already_released` and is never re-minted; a terminal row answers the typed terminal receipt.",
+      "properties": {
+        "payload": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The preserved worker payload — a JSON object stored verbatim; a missing, null, scalar or array payload is the named rejection `invalid_prepared_payload` at the wire boundary. Its member set is contract-silent (the queue stores the object without reading it), so this slot is intentionally open (CONVENTIONS.md openness case 2)."
+        },
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The caller-stable job identity (present only when the caller owns one — the old call shape `{\"payload\": {...}}` carries no id and the durable side mints one). An id outside the JobId grammar is the named rejection `invalid_prepared_job_id`."
+        }
+      }
+    },
+    "PreparedReplaceRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job_id", "payload"],
+      "description": "`POST /v1/prepared/replace` (wire PreparedReplace): durably replace the non-runnable payload. A landed replacement answers `prepared` + `replaced: true`; a released job answers `replaced: false, already_released: true` (a replacement NEVER re-runs a released job); a non-prepared row is the named rejection `job is not prepared (status=<current>)`.",
+      "properties": {
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The prepared job to replace (required; the JobId grammar)."
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The replacement worker payload — a JSON object stored verbatim (the same rule as PreparedPrepareRequest.payload)."
+        }
+      }
+    },
+    "PreparedReleaseRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job_id"],
+      "description": "`POST /v1/prepared/release` (wire PreparedRelease): cross the runnable boundary exactly once (prepared -> queued). The one real release answers `queued`; a repeat answers the current state with `already_released` + `current_status` (a second release is a no-op receipt, never a re-run); a terminal row answers the typed terminal receipt; a missing row is the named rejection.",
+      "properties": {
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The prepared job to release (required; the JobId grammar)."
+        }
+      }
+    },
+    "PreparedAbandonRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job_id"],
+      "description": "`POST /v1/prepared/abandon` (wire PreparedAbandon): drop only an unreleased reservation into a marked terminal error (`prepared_abandoned:<reason>` — never a silent delete). The real abandon answers `abandoned` + `reason`; a repeat answers `already_abandoned: true`; a released job answers `abandoned: false, already_released: true`; anything else is the named rejection.",
+      "properties": {
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The prepared job to abandon (required; the JobId grammar)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Free-text abandon reason; an absent/empty reason takes the durable side's own default. The durable side truncates every reason at 180 chars (PreparedReasonMaxChars, the old contract) — truncation is the durable side's, so no request-side length bound is declared here."
+        }
+      }
+    },
+    "PreparedWaitRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job_id"],
+      "description": "`POST /v1/prepared/wait` (wire PreparedWait): the bounded wait on one job id until it reaches a terminal state (done | error | cancelled). It answers the terminal state row or the NAMED timeout outcome `timeout waiting for job <id>` (the old run_job_timeout_payload shape). It never hangs unbounded.",
+      "properties": {
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The job to wait on (required; the JobId grammar)."
+        },
+        "timeout_secs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The wait budget in seconds. An absent value takes the named default 300.0 (PreparedWaitDefaultTimeoutSecs); the server clamps a larger request to the same 300.0 maximum (PreparedWaitMaxTimeoutSecs) — never an unbounded hang. A negative value is the named rejection `invalid_prepared_timeout`, never a silent repair; non-finite values are not representable on strict JSON."
+        }
+      }
+    },
+    "PreparedQueueInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "depth", "avg_job_secs"],
+      "description": "The closed queue-metadata node of the prepared rows that carry one (the wait rows and the wait timeout row — the old run_job_timeout_payload family).",
+      "properties": {
+        "position": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The 1-based rank among queued jobs (0 = the job is not in the queued order)."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The queued count."
+        },
+        "avg_job_secs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The store-backed observed average job duration in seconds (0 = none observed). The old ETA learner's `poll_after_secs` / `eta_*` hints have no mg3 source yet — they are absent by omission, never invented."
+        }
+      }
+    },
+    "PreparedStateRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "job_id"],
+      "description": "The closed prepared-slot state row (wire PreparedState) — the answer shape of every prepared verb. Required keys: `status`, `job_id`. Every other key is optional and emitted only by the outcomes that carry it (typed-wire omitempty; the per-outcome key sets are pinned by tests/contracts/wire and docs/contracts/gateway.md): prepare reserved `status job_id priority`; prepare renewed `+ renewed`; prepare released `+ already_released`; prepare terminal `status job_id already_released terminal`; replace landed `+ replaced`; replace refused `replaced already_released`; release landed/repeat `status job_id priority queue_position queue_depth` (repeat `+ already_released current_status`); release terminal `status job_id already_released terminal`; abandon landed/repeat `status job_id reason already_abandoned`; abandon refused `status job_id abandoned already_released`; not prepared `status job_id message`; wait terminal `status job_id priority queue_position queue_depth queued_ts started_ts finished_ts result|error cancelled queue`; wait timeout `status job_id message error timeout_secs queue`; durable failure `status job_id code message`. A rejection row answers `status: \"error\"` with the named `message`.",
+      "properties": {
+        "status": {
+          "enum": ["prepared", "queued", "running", "done", "error", "cancelled", "abandoned", "not_found"],
+          "description": "The durable row's status — the job lifecycle states of docs/contracts/queue.md INV-queue-2 (`prepared|queued|running|done|error|cancelled`) plus the abandon receipt's `abandoned` and the present-but-absent `not_found` read (wire PreparedStatus*). Callers branch on this vocabulary; a row outside it is malformed."
+        },
+        "job_id": {
+          "$ref": "urn:mg3:spec:job.json#/$defs/JobId",
+          "description": "The durable job the row answers (job.json's JobId)."
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "The admitted priority of the job (INV-queue-3: the integer 1-5, never a class floor). Presence conditional (typed-wire omitempty; a 0 is never emitted)."
+        },
+        "message": {
+          "type": "string",
+          "description": "The named outcome text of a rejection or timeout row (`job is not prepared (status=<current>)` / `timeout waiting for job <id>`). Presence conditional."
+        },
+        "error": {
+          "type": "string",
+          "description": "The terminal error text of an error row (and of the wait timeout row). Presence conditional; errors never ride `result`."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The recorded abandon reason (the request's reason, or the durable side's default; truncated at 180 chars). Presence conditional."
+        },
+        "current_status": {
+          "type": "string",
+          "description": "The row's current durable status on a no-op receipt (the release repeat). Plain string: the typed wire declares no enum here; the value is the PreparedStatus vocabulary above where the durable side names it (contract-silent otherwise). Presence conditional."
+        },
+        "code": {
+          "type": "string",
+          "description": "The named code of a durable failure row. Presence conditional."
+        },
+        "result": {
+          "type": ["object", "array", "string", "number", "boolean"],
+          "description": "The retained result envelope of a done job (the same rule as job-result.json's payload: `null` or absent is not a usable completion and is rejected at the wire boundary, so null is not a representable row here). An object envelope's member set is contract-silent. Presence conditional (wait terminal rows)."
+        },
+        "queue_position": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The 1-based rank among queued jobs (0 = not in the queued order). Presence conditional; a `0` present value is emitted only as a pointer field."
+        },
+        "queue_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The queued count. Presence conditional."
+        },
+        "queued_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "When the job crossed into queued, as fractional Unix seconds (the stream events' `at` convention). Presence conditional."
+        },
+        "started_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "When the job started running, fractional Unix seconds. Presence conditional."
+        },
+        "finished_ts": {
+          "type": "number",
+          "minimum": 0,
+          "description": "When the job reached its terminal state, fractional Unix seconds. Presence conditional."
+        },
+        "replaced": {
+          "type": "boolean",
+          "description": "Whether the replace landed (`true`) or was refused because the job is released (`false` — a replacement NEVER re-runs a released job). Presence conditional (replace answers)."
+        },
+        "renewed": {
+          "type": "boolean",
+          "description": "Whether this prepare renewed a live reservation instead of reserving anew (the old worker's reuse path). Presence conditional."
+        },
+        "abandoned": {
+          "type": "boolean",
+          "description": "Whether the abandon landed (`true`) or was refused (`false`). Presence conditional (abandon answers)."
+        },
+        "already_released": {
+          "type": "boolean",
+          "description": "The durable row was already released — a no-op receipt that never re-runs or re-mints a job. Presence conditional."
+        },
+        "already_abandoned": {
+          "type": "boolean",
+          "description": "The durable row was already abandoned — a repeat abandon is idempotent. Presence conditional."
+        },
+        "terminal": {
+          "type": "boolean",
+          "description": "The row is terminal (`done|error|cancelled|abandoned`) — the typed terminal receipt. Presence conditional."
+        },
+        "cancelled": {
+          "type": "boolean",
+          "description": "The terminal row was cancelled (the wait terminal vocabulary). Presence conditional."
+        },
+        "timeout_secs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The bounded wait budget the timeout row reports (the request's value clamped to [0, 300.0], or the named default). Presence conditional (wait timeout rows)."
+        },
+        "queue": {
+          "$ref": "#/$defs/PreparedQueueInfo",
+          "description": "The queue-metadata node (wait rows and the wait timeout row). Presence conditional."
+        }
+      }
+    }
+  }
+}

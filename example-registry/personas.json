@@ -1,0 +1,33 @@
+{
+  "_comment": "Example registry — personas: the routing entry that binds a capability to a model, a card chain, sampling and a default priority. GENERIC identities only (persona-a, persona-b). Code references personas and capabilities only, never model names or card numbers. Copy as your config-dir and edit.",
+
+  "persona-a": {
+    "_comment": "A chat persona routed to model-x on card-a. `capabilities` is what it can do; `model` the artifact it routes to; `card_chain` the cards it may run on; `sampling` the decode knobs; `priority.default` the queue ladder (1 highest .. 5 lowest).",
+    "idle_hold_secs": 300,
+    "capabilities": ["llm.chat"],
+    "model": "model-x",
+    "card_chain": ["card-a"],
+    "sampling": {
+      "temperature": 0.7,
+      "top_p": 0.95
+    },
+    "priority": {
+      "default": 3
+    }
+  },
+
+  "persona-b": {
+    "_comment": "A second persona routed to model-y on card-b, higher priority.",
+    "idle_hold_secs": 300,
+    "capabilities": ["llm.chat"],
+    "model": "model-y",
+    "card_chain": ["card-b"],
+    "sampling": {
+      "temperature": 0.6,
+      "top_p": 0.9
+    },
+    "priority": {
+      "default": 2
+    }
+  }
+}

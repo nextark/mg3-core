@@ -1,0 +1,51 @@
+# installer/site.toml — THIS host's declarations for the mg3-core installer.
+#
+# Declared, not owned. This file says where the kernel's runtime state lives
+# and which external dependencies run beside it. Nothing here is rendered,
+# started, written or extracted by the installer; it declares, the installer
+# validates against it, and you provision it. Copy this file to your
+# installer/site.toml and edit the paths to your own host.
+#
+# One site root with per-kind subdirs: every runtime-state kind carries its
+# intended /var/lib/mg3/<kind> target and, once you approve it, its operative
+# `to`. An unset `to` (a missing key) is still valid for a kind added later.
+#
+# External deps are declared, never owned: the installer health-probes them and
+# renders Wants (never Requires) ordering into the units that name them, so
+# their absence never fails a unit's installation.
+
+[site]
+root = "/var/lib/mg3"
+run_root = "/run/mg3"
+
+# --- runtime state ------------------------------------------------------------
+# The kernel's durable state lives under one root with per-kind subdirs. `state`
+# holds what the two processes read at boot: the gateway bearer credential
+# (gateway-credential), the wake token (wake-token), the control key
+# (secrets/control.ed25519) and the last-good config snapshots. `models` holds
+# the model artifacts the execution plane serves. Set `to` to your approved home
+# for each kind; leave it unset to keep the intended target.
+
+[runtime_state.state]
+intended = "/var/lib/mg3/state"
+to = "/var/lib/mg3/state"
+declared_size = "1G"
+owner = "core/control"
+
+[runtime_state.models]
+intended = "/var/lib/mg3/models"
+to = "/var/lib/mg3/models"
+declared_size = "200G"
+owner = "core/execution"
+
+# --- external dependencies ----------------------------------------------------
+# Declared, never owned. Each row names the unit(s) that provide it and how to
+# health-probe it. A unit that declares this dep in external_deps gets Wants
+# ordering on it. Remove these rows if your deployment runs none.
+
+[[external]]
+name = "embedding-server"
+units = "mg3-embed.service"
+health_probe = "http://127.0.0.1:8082/health"
+owned = false
+note = "An embedding runtime a deployment may run beside the kernel. Declared, never owned; the kernel never starts or stops it."

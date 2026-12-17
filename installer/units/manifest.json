@@ -1,0 +1,18 @@
+{
+  "schema": "mg3.installer.units/2",
+  "_comment": "The mg3-core kernel unit table — the one table the installer renders. A kernel deployment runs exactly two long-lived processes: mg3-control (gateway + queue + arbiter) and mg3-execution (slot actors + model lifecycle). Every installed service is rendered from a row here and from no other source. Rows of kind \"external\" are declared, not owned. Copy this file, add your own rows for the services your deployment runs beside the kernel, and render.",
+  "owners": [
+    {"id": "core/control", "plane": "core", "role": "the control plane: gateway, queue, arbiter"},
+    {"id": "core/execution", "plane": "core", "role": "the execution plane: slot actors, model lifecycle"}
+  ],
+  "entries": [
+    {"name": "mg3-control.service", "kind": "service", "rendered_by": "installer/render", "owner": "core/control", "restart": "always", "external_deps": []},
+    {"name": "mg3-execution.service", "kind": "service", "rendered_by": "installer/render", "owner": "core/execution", "restart": "always", "external_deps": []}
+  ],
+  "provisioned": [
+    {"stem": "mg3-control", "provisioned_by": "go-cmd", "source": "core/cmd/mg3-control"},
+    {"stem": "mg3-execution", "provisioned_by": "go-cmd", "source": "core/cmd/mg3-execution"}
+  ],
+  "_declined": [],
+  "_out_of_scope": []
+}

@@ -1,0 +1,22 @@
+{
+  "since": 1795600000.0,
+  "p1_decisions_since": 1795600000.0,
+  "idle_with_work_alarm_secs": 120,
+  "entries": [
+    {"entry": "card-GPU-66666666-7777-8888-9999-000000000000", "loaded": "card-b-model-1", "switches_1h": 1, "switches_24h": 9,
+     "switch_secs_24h": 1260, "load_ms_median": {"card-b-model-1": 75600, "render:model-render": 38000},
+     "switch_secs_median_24h": 95, "idle_with_work_secs_24h": 0, "idle_with_work_now": null},
+    {"entry": "remote-device-a", "loaded": "", "switches_1h": 0, "switches_24h": 0,
+     "switch_secs_24h": 0, "load_ms_median": {}, "switch_secs_median_24h": 0, "idle_with_work_secs_24h": 190,
+     "idle_with_work_now": {"since": 1795603000.0, "secs": 190, "job_id": "async-v1-0123abcd", "priority": 3, "hold": "none"}}
+  ],
+  "bands": [
+    {"band": 1, "window_secs": 300, "started_24h": 30, "wait_p50_secs": 0, "wait_p95_secs": 12, "wait_max_secs": 40, "over_window_24h": 0},
+    {"band": 2, "window_secs": 900, "started_24h": 140, "wait_p50_secs": 4, "wait_p95_secs": 410, "wait_max_secs": 880, "over_window_24h": 0},
+    {"band": 3, "window_secs": 1800, "started_24h": 60, "wait_p50_secs": 20, "wait_p95_secs": 900, "wait_max_secs": 1900, "over_window_24h": 1},
+    {"band": 4, "window_secs": 3600, "started_24h": 0, "wait_p50_secs": 0, "wait_p95_secs": 0, "wait_max_secs": 0, "over_window_24h": 0},
+    {"band": 5, "window_secs": 7200, "started_24h": 500, "wait_p50_secs": 30, "wait_p95_secs": 3000, "wait_max_secs": 7000, "over_window_24h": 0}
+  ],
+  "render": {"slots_waiting": 0, "running": 0, "stalled_24h": 0},
+  "generic_personas": [{"persona": "card-a-q6", "subject": "panel:persona-th", "count": 4, "first": 1795600100.0, "last": 1795603100.0}]
+}

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:job-render-finish.json",
+  "x-version": 1,
+  "title": "mg3 render finish (POST /v1/render/jobs/{id}/finish)",
+  "description": "A render job's end (docs/QUEUE_PLAN.md C.5): done keeps the outputs as the job's result; error with code backend_failed (the card or the render backend died) fails the job run_failed and counts on the entry breaker, any other code fails it render_error; cancelled cancels it. One telemetry row is written (kind render). The card is parked for the executor's next render job when that is the job the queue would run there next, else released. 400 render_finish_invalid, 404 not_found, 409 render_lease_mismatch, 410 render_job_finished.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/RenderFinishRequest"
+    },
+    {
+      "$ref": "#/$defs/RenderFinishAnswer"
+    }
+  ],
+  "$defs": {
+    "RenderFinishRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lease_id",
+        "status"
+      ],
+      "description": "The finish body (strict). code only with status error.",
+      "properties": {
+        "lease_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "done",
+            "error",
+            "cancelled"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z_]{1,64}$"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "outputs": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "it/s",
+            "s/it"
+          ]
+        },
+        "load_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The model load time; the telemetry row's switch_ms."
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "code"
+        ]
+      },
+      "else": {
+        "properties": {
+          "code": {
+            "maxLength": 0,
+            "description": "no code unless status is error"
+          }
+        }
+      }
+    },
+    "RenderFinishAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "done",
+            "error",
+            "cancelled"
+          ]
+        }
+      }
+    }
+  }
+}

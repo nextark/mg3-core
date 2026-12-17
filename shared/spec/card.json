@@ -1,0 +1,446 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mg3:spec:card.json",
+  "x-version": 10,
+  "title": "mg3 cards.json entry, queue block, execution block and remote slot entry",
+  "description": "GPU card entry, the queue block (band wait windows + job wall-clock bound + policy knobs + continuation policy), the execution policy block (INV-config-15), and the remote-slot entry plus its remote-profile registry of config/cards.json (docs/contracts/config-registry.md INV-config-2/8/11/13/14/15). Cross-reference checking is core/config's job (INV-config-4).",
+  "anyOf": [
+    {"$ref": "#/$defs/CardEntry"},
+    {"$ref": "#/$defs/ExecutionBlock"},
+    {"$ref": "#/$defs/QueueBlock"},
+    {"$ref": "#/$defs/SlotEntry"}
+  ],
+  "$defs": {
+    "CardUUID": {
+      "type": "string",
+      "pattern": "^(GPU-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "Operator-pinned GPU identity (INV-config-2). The contract shows `<uuid>`; the deployed registries use the `GPU-<uuid>` NVIDIA form, so both spellings are accepted. Exact identity, never aliased (resource_mismatch)."
+    },
+    "CardKey": {
+      "type": "string",
+      "pattern": "^card-(GPU-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "cards.json map key and slot_id form (`card-<uuid>`)."
+    },
+    "SlotKey": {
+      "type": "string",
+      "pattern": "^remote-[A-Za-z0-9_-]+$",
+      "description": "Remote-slot registry key (`remote-<name>` — INV-config-8)."
+    },
+    "ChainTarget": {
+      "type": "string",
+      "pattern": "^(card-(GPU-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|remote-[A-Za-z0-9_-]+)(@[A-Za-z0-9_][A-Za-z0-9._-]*)?$",
+      "description": "One persona card_chain entry (INV-config-12): a registered card key or a remote-slot key, optionally written `<target>@<model_key>` — the per-device model pin (2026-10-31 ruling; core/config splits at the first `@`). The pin must name a registered model and, on a local card, a member of the card's serve set; duplicates are judged on the bare target. Both are core/config's cross-reference checks."
+    },
+    "BDF": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{1,8}:)?[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}\\.[0-9a-fA-F]{1,2}$",
+      "description": "PCI bus:device.function (contract `72:00.0`; deployed registries also use the domain-prefixed `00000000:01:00.0` form). Operator-pinned (INV-config-2)."
+    },
+    "ContinuationMode": {
+      "type": "string",
+      "enum": ["off", "observe", "canary", "active"],
+      "description": "Closed mode set (INV-config-11). observe records without reordering; canary delays peers only inside the canary_repository_id cohort."
+    },
+    "DrainMode": {
+      "type": "string",
+      "enum": ["none", "probe"],
+      "description": "Remote-slot drain mode (INV-config-8): probe requires a post-drain endpoint probe."
+    },
+    "WholeFileSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A pinned whole-file sha256: exactly 64 lowercase hex digits (INV-config-14). The registry holds pins only — artifact bytes live on the remote device and are verified at install/transfer (the installer's device pack), never here."
+    },
+    "CardEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uuid",
+        "bdf",
+        "vram_floor_mb",
+        "resident_lane",
+        "flip_hold_secs",
+        "heartbeat_timeout_secs",
+        "refusal_fresh_secs",
+        "min_ttl_secs",
+        "max_ttl_secs"
+      ],
+      "description": "One cards.json GPU entry (INV-config-2's holdings: identity, VRAM floor, resident lane, and the per-card arbiter bounds). Adding a card is an edit, validate and install — no code. The retired `resident_unit` (CO-14, x-version 6) is refused by name through this closed key set: the resident model's own `unit` (model.json) is the card's resident runner.",
+      "properties": {
+        "uuid": {"$ref": "#/$defs/CardUUID"},
+        "bdf": {"$ref": "#/$defs/BDF"},
+        "vram_floor_mb": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "Per-card VRAM floor (INV-arbiter-6 proves free VRAM at max(vram_floor_mb, request min_vram_mb) before load)."
+        },
+        "resident_lane": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Resident lane of the card (deployed `card-a-q5`, `card-b-q4`): an opaque non-empty name, never interpreted."
+        },
+        "flip_hold_secs": {"type": "integer", "minimum": 0, "description": "Flip-hold window (INV-arbiter-5)."},
+        "heartbeat_timeout_secs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Renewal staleness bound past which a holder is dead (INV-arbiter-8)."
+        },
+        "refusal_fresh_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Refusal-freshness window for durable waiting claims (INV-arbiter-11)."
+        },
+        "min_ttl_secs": {"type": "integer", "minimum": 1, "description": "Lease TTL lower bound (INV-arbiter-9)."},
+        "max_ttl_secs": {"type": "integer", "minimum": 1, "description": "Lease TTL upper bound; a lease beyond it is expired, never open-ended (INV-arbiter-9)."},
+        "resident_start_vram_mb": {"type": "integer", "minimum": 0, "description": "Minimum free MiB for a cold resident launch. Execution also enforces the general card floor on a release-side restore."},
+        "resident_model_key": {
+          "$ref": "urn:mg3:spec:config-registry.json#/$defs/ModelKey",
+          "description": "Model key resident on the card; must name a registered model (core/config validateCards). Shown in the contract example and referenced by INV-config-10; presence contract-silent."
+        },
+        "swappable_model_keys": {
+          "type": "array",
+          "items": {"$ref": "urn:mg3:spec:config-registry.json#/$defs/ModelKey"},
+          "description": "The card's swappable peer runtimes: with resident_model_key they form the card's serve set (Card.ServeSet), the one membership a `card@model` chain pin must fall in. Exactly one member is loaded at a time. Absent = the card serves only its resident."
+        },
+        "demand_fresh_secs": {"type": "integer", "description": "Waiting-claim freshness window (mg3 DEMAND_FRESH_SECS)."},
+        "flip_cooloff_secs": {"type": "integer", "description": "Hot-model flip cool-off (operator 2026-10-29). Absent or non-positive = the arbiter's compiled default."},
+        "managed_idle_flip_secs": {"type": "integer", "description": "Managed idle-flip threshold (operator 2026-11-01). Absent or non-positive = the arbiter's compiled default."},
+        "external_boundary_grace_secs": {"type": "integer", "description": "Minimum managed boundary wait before an equal-priority external claim may take the card. Absent or non-positive uses 120 seconds."},
+        "abandoned_idle_secs": {"type": "integer", "description": "The abandoned-idle fence. Absent or non-positive = the arbiter's compiled default."},
+        "restore_grace_secs": {"type": "integer", "description": "How long a freed card waits before its owed resident restore (operator 2026-11-06). Absent or non-positive = the arbiter's compiled default."},
+        "batch_gap_secs": {"type": "integer", "description": "The batch more-gap window (docs/BATCH_RELEASE_PLAN.md item 3, x-version 10): how long a model a batch job just left stays loaded against a weaker waiter; a stronger waiter ships at once. Absent or non-positive = the arbiter's compiled default (540)."},
+        "_comment": {"type": "string", "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."}
+      }
+    },
+    "HostBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ram_reserve_bytes"],
+      "description": "The cards.json `host` block (INV-arbiter-13, 2026-11-14): the host-RAM ledger's one host-level fact. Absent, the ledger has no reserve and admits nothing it must fit (the arbiter fails closed).",
+      "properties": {
+        "_comment": {"type": "string", "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics; the reserve's measured provenance lives here."},
+        "ram_reserve_bytes": {"type": "integer", "minimum": 1, "description": "Host RAM kept for what no consumer declares (the always-on services, the kernel), in bytes: a request fits only into MemAvailable minus this."}
+      }
+    },
+    "RenderBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executors"],
+      "description": "The cards.json `render` block (docs/QUEUE_PLAN.md R8, C.1): who may register render jobs with the queue and on which cards. Absent, no executor is registered and every render registration is refused render_executor_unknown. core/config validates it at load naming the field (render.executors.<name>.cards[i]); its one reader is Registry.RenderExecutor.",
+      "properties": {
+        "_comment": {"type": "string", "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."},
+        "executors": {
+          "type": "object",
+          "description": "Executor name to its entry. Names are data (the render rows' persona).",
+          "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,31}$"},
+          "additionalProperties": {"$ref": "#/$defs/RenderExecutor"}
+        }
+      }
+    },
+    "RenderExecutor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards", "capacity"],
+      "description": "One render executor (QUEUE_PLAN C.1).",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/CardKey"},
+          "description": "The cards the executor may run render jobs on: keys of the card registry, each declaring heartbeat_timeout_secs (the render lane's beat and stall bound). A registration's cards are a subset, in its own preference order."
+        },
+        "capacity": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The most render rows of this executor that are not terminal at once (503 render_capacity beyond). The LLM queue's capacity does not count them."}
+      }
+    },
+    "ExecutionBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The cards.json `execution` block (INV-config-15): the execution-plane policy knobs. Every key is defaulted in the contract, so absence reads as the documented default; a present 0 is a read-through value, never folded back into the default.",
+      "properties": {
+        "_comment": {
+          "type": "string",
+          "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."
+        },
+        "demand_preemption_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600,
+          "default": 75,
+          "description": "Named-demand preemption bound (INV-config-15; INV-execution-18): the bounded continuous wait after which unmet named-profile demand preempts the idle grace. Absent = 75; 0 disables preemption (the demand waits out the idle grace like every switch) and is read through as 0, never folded into the default."
+        },
+        "cancel_abort_budget_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600,
+          "default": 30,
+          "description": "Cooperative-cancel confirmation budget (INV-config-15, D2). Absent = 30; 0 disables the abort acceptance."
+        }
+      }
+    },
+    "QueueBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The cards.json `queue` block (INV-config-2/INV-config-11/INV-config-13). Every key is defaulted in the contract, so absence reads as the documented default.",
+      "properties": {
+        "_comment": {
+          "type": "string",
+          "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."
+        },
+        "interactive_personas": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "The R1 \"his chat\" list (docs/BATCH_RELEASE_PLAN.md item 1, x-version 10): the persona names whose requests count as interactive and earn the warm hold after a turn. Every other request without a session is batch. Absent = none listed. A name with surrounding space fails the load."
+        },
+        "band_wait_secs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["1", "2", "3", "4", "5"],
+          "default": {"1": 300, "2": 900, "3": 1800, "4": 3600, "5": 7200},
+          "description": "The per-band wait windows W(1)..W(5) in seconds (INV-queue-6, docs/QUEUE_PLAN.md R2; x-version 7 replaced the retired starvation_limit_secs, which now fails the load by name). A job that has waited its band's window on its entry is due: it ages one band, releases its band's policy holds and, for another runtime, takes the card at the next job boundary. Absent = the defaults; present = exactly the keys 1..5, each an integer 60..86400 (no disabled value), validated at load naming the field (queue.band_wait_secs.3).",
+          "properties": {
+            "1": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "W(1) in seconds."
+        },
+            "2": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "W(2) in seconds."
+        },
+            "3": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "W(3) in seconds."
+        },
+            "4": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "W(4) in seconds."
+        },
+            "5": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "W(5) in seconds."
+        }
+          }
+        },
+        "job_wall_clock_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "default": 3600,
+          "description": "The job wall-clock bound (INV-config-13): the seconds one job's RUN may take at the slot boundary (INV-execution-14). Distinct from band_wait_secs (queue WAIT) and the prepared-lease window. Validated at load; 0 disables."
+        },
+        "observation_hold_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300,
+          "default": 1,
+          "description": "Pending-observation hold (INV-config-11 as amended; INV-execution-16): the readiness re-observation cadence while a backend restarts. 0 re-observes at the next tick."
+        },
+        "source_breaker_consecutive": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5,
+          "description": "Doomed-source circuit breaker (INV-queue-18): consecutive hard context refusals that hold a source's jobs."
+        },
+        "source_breaker_hold_seconds": {
+          "type": "integer",
+          "minimum": -604800,
+          "maximum": 604800,
+          "default": 86400,
+          "description": "Doomed-source breaker cooldown (INV-queue-18). Zero or less = explicit-release-only."
+        },
+        "entry_breaker_consecutive": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 3,
+          "description": "Accept-then-fail entry breaker (INV-queue-25): consecutive run_failed terminals of jobs one (chain entry, runtime) accepted before the chain walk demotes it."
+        },
+        "entry_breaker_hold_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400,
+          "default": 300,
+          "description": "Accept-then-fail entry breaker hold (INV-queue-25): how long a demoted (entry, runtime) stays out of the walk before one job may probe it. Strictly positive: a demotion always ends."
+        },
+        "idle_with_work_alarm_secs": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3600,
+          "default": 120,
+          "description": "Idle-with-work alarm (INV-queue-27, docs/QUEUE_PLAN.md R9; x-version 8): how long a chain entry may stay free while eligible work in no correctness hold waits for it before the spell is an alarm (the queue's entry_idle_with_work line, the sentinel's entry_idle_with_work incident, the wall's EVENTS row). Above every bounded hold that can keep a job off a free entry (canary 7 s, crossModelP1Grace 15 s, park grace 30 s, residency at most 30 s)."
+        },
+        "continuation": {
+          "$ref": "#/$defs/ContinuationBlock",
+          "description": "Bounded-session-continuation policy (INV-config-11/INV-queue-13). Absent block = baseline order; a block failing validation loads as mode=off with the failure recorded."
+        }
+      }
+    },
+    "ContinuationBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "INV-config-11: the continuation policy block. The key set is closed — an unknown key fails the load with the exact gap named. Every key is defaulted and absent means the default; max_peer_bypasses: 0 makes the policy inert. Cross-field rule not expressible here: tool_gap_seconds must not exceed burst_seconds (validated by core/config).",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/ContinuationMode",
+          "default": "off",
+          "description": "Closed mode set (INV-config-11)."
+        },
+        "burst_seconds": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 30,
+          "description": "Continuation burst window from the FIRST accepted completion after cold prefill (INV-config-11 validation: > 0)."
+        },
+        "tool_gap_seconds": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 2,
+          "description": "Slot-scoped tool-gap hold after an accepted completion (INV-config-11: 0 < value <= burst_seconds — the upper bound is core/config's cross-field check)."
+        },
+        "max_peer_wait_seconds": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 30,
+          "description": "Per-peer admission-delay budget (INV-config-11 validation: > 0)."
+        },
+        "max_peer_bypasses": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "description": "Bypass credits per waiting peer (INV-config-11: >= 0; 0 = inert policy)."
+        },
+        "canary_repository_id": {
+          "type": "string",
+          "default": "q6-continuation-canary-v1",
+          "description": "The canary cohort — the field IS the cohort; a canary peer outside it is never delayed (INV-queue-13)."
+        }
+      }
+    },
+    "SlotEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "anyOf": [{"required": ["host", "port"]}, {"required": ["endpoint"]}],
+      "description": "One remote-slot registry entry (INV-config-8): identity and endpoint data only, no routing (chain order lives in the persona's card_chain). The endpoint is declared as host + port, as a full URL, or both — when both, the URL must equal http://host:port/v1/chat/completions (core/config's cross-value check).",
+      "properties": {
+        "host": {"type": "string", "minLength": 1, "description": "Remote host."},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "Remote port."},
+        "endpoint": {
+          "type": "string",
+          "pattern": "^https?://.+$",
+          "description": "Frozen chat endpoint (INV-config-8 example `http://host:port/v1/chat/completions`)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Remote tiers are active only while this flag is set (INV-config-8)."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Profile-free slot: the advertised model name the readiness probe must see in the endpoint's /v1/models; absent = any live backend passes (INV-config-8). Profiled slot: required, the anchor profile — it must name one of the slot's registered profiles (core/config's cross-value check)."
+        },
+        "advertised": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Profile-free slot only: the readiness-probe identity when it differs from `model` (absent = `model`). Refused alongside `profiles` — a profiled slot probes its loaded profile's model (exactly one probe-identity source per slot)."
+        },
+        "wake": {
+          "type": "string",
+          "pattern": "^https?://.+$",
+          "description": "HTTP URL the execution actor may POST to request a backend load on the remote side; absent = no external wake (INV-config-8). Optional, defaulted."
+        },
+        "idle_grace_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Loaded-backend idle-grace window in seconds — the window after which an idle remote entry returns to its anchor profile; default 0 = never applies to this slot (INV-config-8). Renamed 2026-10-28 from `cold_start_grace_secs` — the deployed 300/600 values ARE mg3's idle_grace_seconds — and the old spelling is rejected by name through this closed entry key set (the roles.json precedent)."
+        },
+        "switch_backoff_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 60,
+          "description": "Latched-switch-failure backoff (INV-config-8; INV-execution-10)."
+        },
+        "drain": {
+          "$ref": "#/$defs/DrainMode",
+          "default": "none",
+          "description": "Drain mode: probe requires a post-drain endpoint probe (INV-config-8)."
+        },
+        "profiles": {
+          "anyOf": [
+            {"$ref": "#/$defs/ProfilesMap"},
+            {"type": "null"}
+          ],
+          "description": "OPTIONAL registered remote-model profile set this entry may serve (INV-config-8 `profiles`, INV-config-14). Absent or null = not set, never a silent empty default; a declared block must name at least one profile — a declared-empty block, a duplicate key at any depth and a digest that pins two artifacts of one entry are core/config's named rejections (minProperties, key uniqueness and cross-value equality are outside this keyword subset). Exactly one probe-identity source per slot: a profiled slot's readiness probe is the LOADED PROFILE's `model`, so `advertised` is rejected alongside `profiles` (validated by core/config); profile-free slots keep `advertised`'s identity default. Optional, defaulted."
+        }
+      }
+    },
+    "ProfileArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "description": "One sha256-pinned side artifact of a remote profile — the optional device binary or the optional mmproj pair (INV-config-14). A declared pair is complete (`path` + `sha256`, both required) or the entry fails; an absent or null pair is not declared (a text profile omits `mmproj`, a profile on the device's stock binary omits `binary`).",
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "description": "Device-side path of the artifact (non-empty, INV-config-14)."},
+        "sha256": {"$ref": "#/$defs/WholeFileSHA256", "description": "The artifact's pinned whole-file sha256 (INV-config-14)."}
+      }
+    },
+    "ProfileEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "context_tokens", "gpu_kv"],
+      "description": "One registered remote-model profile (INV-config-8 `profiles`, INV-config-14): the served model artifact plus its pinned digest and the optional side-artifact pairs. One digest pins exactly ONE artifact of the entry — model, binary and mmproj digests are distinct (a digest declared twice, or one digest pinning two artifacts, is refused by name at the reader).",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The served model artifact path — the readiness-probe identity of the LOADED profile (a profiled slot probes its loaded profile's model; exactly one probe-identity source per slot)."
+        },
+        "context_tokens": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "The profile's served context window in tokens (positive; INV-config-8 `profiles`)."
+        },
+        "gpu_kv": {
+          "type": "boolean",
+          "description": "Explicit KV placement: true = the profile's KV cache is served on the GPU, false = CPU KV on the device. Required, never defaulted (INV-config-8 `profiles`)."
+        },
+        "sha256": {"$ref": "#/$defs/WholeFileSHA256", "description": "The model artifact's pinned whole-file sha256 (INV-config-14). Mandatory for device packs (device-b); ABSENT = unpinned-but-legal for legacy remote registries such as remote-device-a (INV-config-14 as amended 2026-10-30)."},
+        "binary": {
+          "anyOf": [{"$ref": "#/$defs/ProfileArtifact"}, {"type": "null"}],
+          "description": "Optional pinned device binary pair; absent or null = not declared (INV-config-14)."
+        },
+        "mmproj": {
+          "anyOf": [{"$ref": "#/$defs/ProfileArtifact"}, {"type": "null"}],
+          "description": "Optional pinned mmproj pair (a multimodal profile); absent or null = not declared (a text profile, INV-config-14)."
+        }
+      }
+    },
+    "ProfilesMap": {
+      "type": "object",
+      "description": "The slot's registered profile set (INV-config-8 `profiles`, INV-config-14): opaque profile names to profile entries (the keyed-registry-map idiom — names are data). `_`-prefixed keys are registry metadata (the metadata.go idiom) and carry no semantics; the deployed idiom is the `_comment` key below. A declared block must name at least one profile — a declared-empty block and a duplicate key at any depth are core/config's named rejections (minProperties and key uniqueness are outside this keyword subset).",
+      "properties": {
+        "_comment": {
+          "type": "string",
+          "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."
+        }
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "description": "An opaque registered `named_model` profile identity — non-empty, stored verbatim, compared exactly (INV-queue-14; never interpreted or special-cased, INV-config-5) — or a `_`-prefixed registry-metadata key."
+      },
+      "additionalProperties": {"$ref": "#/$defs/ProfileEntry"}
+    }
+  }
+}
