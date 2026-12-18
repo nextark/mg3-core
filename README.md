@@ -1,11 +1,58 @@
 # mg3-core
 
 The scheduling and lease kernel for a small pool of exclusive, switchable
-physical GPUs. mg3-core decides, for every request, one of three things: **run
-now** (the request takes the card's lease and executes), **hold** (a bounded
-grace ends the hold), or **refuse** (a named refusal, never a silent drop). It
-ships the gateway, queue, arbiter, execution plane, control-wire protocol,
-contracts, and conformance tests — and nothing deployment-specific.
+physical GPUs. Every request enters through one frontend — the gateway — and
+mg3-core decides, for every request, one of three things: **run now** (the
+request takes the card's lease and executes), **hold** (a bounded grace ends the
+hold), or **refuse** (a named refusal, never a silent drop). It ships the
+gateway, queue, arbiter, execution plane, control-wire protocol, contracts, and
+conformance tests — and nothing deployment-specific.
+
+## How it schedules
+
+A small number of physical GPUs cannot serve an arbitrary load, so the kernel's
+whole job is deciding *who gets the scarce card, when, and what happens to
+everything else* — without ever dropping a request silently.
+
+- **Priorities.** Scheduling is a pure priority ladder (1 highest … 5 lowest)
+  with bounded aging and one owner's table of per-band wait windows, so a low
+  band still drains instead of starving. A request's priority is declared, not
+  guessed; there is no hidden job-class axis.
+- **Intelligent start/stop of backend models.** Models are not all resident. The
+  arbiter leases each card exclusively and the execution plane starts and stops
+  the backend model a request needs **on demand**, switching the card's resident
+  model when demand moves. Between jobs a **grace** holds the card briefly for
+  the same conversation (so a follow-up message does not pay a cold reload), and
+  work is **batched** and cooperatively yielded where that is safe. A card is
+  never torn out from under live work, and a release is never silent.
+- **Personas, LoRAs, and routing are data.** A *persona* binds a capability to a
+  model, a card chain, sampling knobs, and a default priority. A persona can
+  carry its own **LoRA** adapter, enabled per request. The kernel reads these
+  from the registry; it never hard-codes a model name, a card, or an identity.
+- **External consumers can join the queue.** A card may be held by an *external*
+  process that is not a managed job — an image generator, a render worker, any
+  consumer that owns the GPU for a window. The kernel bounds that hold with a
+  per-card **external-holder grace**: it will not starve managed work behind an
+  external holder, and it will not yank the card out from under one mid-window.
+  External work and managed work share one queue and one set of leases.
+- **Local and remote runtimes through one door.** A model with a `unit` is a
+  local runtime the kernel starts and stops itself; a model without one is served
+  elsewhere — a **remote slot** — and is never started locally. Remote devices
+  (a console, a laptop with a GPU) are wired in through a device-adapter seam.
+  Local GPUs, remote slots, and external holders all present through the same
+  single ingress.
+
+## A use case
+
+One frontend on one port serves a whole mixed estate. Behind it: several local
+runtimes and models on the GPU pool, each switchable on demand; per-persona LoRA
+adapters for the conversations that need them; personas routed by capability and
+priority; an external image-generation process that holds a card for its render
+window; a remote console and a remote laptop-with-a-GPU registered as slots; and
+chat, coding, and batch traffic all entering through the same gateway. Every one
+of them is registry data and an injected adapter — the kernel names none of them.
+The `example-registry/` directory is a complete, generic, runnable version of
+exactly this shape, with placeholder identities.
 
 This is public-benefit work: a kernel other people can run, fork, self-host, and
 improve. It claims no corporate status. It is licensed under the Apache License
