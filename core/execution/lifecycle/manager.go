@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -141,6 +142,11 @@ type Manager struct {
 	// unchanged). The first grant owns the stop; the later grants observe it.
 	unitStopMu sync.Mutex
 	unitStops  map[string]unitStopState
+
+	// restartBound is the restart verb's drain wait's bound seam (tests
+	// shorten it; the production default is restartDrainBound — the slot's
+	// runtimeDrainBound, restart.go). Zero reads the default.
+	restartBound time.Duration
 }
 
 // unitStopState is one unit's stop-coalescing state (INV-execution-24): inFlight
@@ -221,14 +227,22 @@ func (m *Manager) ModelReadyWaitSecs(modelKey string) int {
 	return 0
 }
 
-// unitStopGate is the per-unit stop-coalescing gate (INV-execution-24). It reports whether the caller must actuate
-// the unitControl.Stop for `unit`:
+// unitStopGate is the per-unit stop-coalescing gate (INV-execution-24). It
+// reports whether the caller must actuate the unitControl.Stop for `unit`:
 //
 //   - a stop already IN FLIGHT for the unit: false (a later stop record for the
 //     same unit observes the first grant's stop; it does not appctl stop again);
 //   - the unit CONFIRMED stopped (a stop succeeded and stands until the unit is
 //     started again): false (the unit is already stopped — no redundant
-//     round-trip);
+//     round-trip) — BUT the confirmation is re-proved against the unit's own
+//     is-active answer first: a start that never went through the manager's
+//     start paths (a raw `appctl restart`, or Restart=always after a crash)
+//     never reaches unitStopReset, so the confirmation must not outlive the
+//     unit's own liveness. An ACTIVE unit invalidates the confirmation and the
+//     gate opens (the 2026-12-15 wedge: the arbiter's stop records logged
+//     phase=stopped for 50+ minutes against a live unit). An ERRORED probe is
+//     not evidence of death: the confirmation stands (fail closed; the next
+//     record probes again);
 //   - otherwise: true, and the unit's stop is marked in flight (the first grant
 //     owns the stop).
 //
@@ -238,15 +252,39 @@ func (m *Manager) ModelReadyWaitSecs(modelKey string) int {
 // stopped — the next record may still stop it). Every stop record emits its own
 // phase=stopped line regardless of the gate (the arbiter/demand ledger read is
 // unchanged — the row's contract).
-func (m *Manager) unitStopGate(unit string) bool {
+func (m *Manager) unitStopGate(ctx context.Context, unit string) bool {
 	if unit == "" {
 		return false
 	}
 	m.unitStopMu.Lock()
 	defer m.unitStopMu.Unlock()
 	st := m.unitStops[unit]
-	if st.inFlight || st.confirmed {
+	if st.inFlight {
 		return false
+	}
+	if st.confirmed {
+		// The confirmation is a claim that the unit is stopped; the unit's own
+		// is-active answer is the liveness of record (the same source
+		// Backend.Alive reads). Re-prove it: an active unit came back through
+		// a start no manager path saw, so the next record must actuate. An
+		// unreadable answer is NOT evidence of death — the confirmation stands
+		// (fail closed; the next record probes again). The probe is bounded
+		// (unitAliveProbe) and runs under the gate mutex — every caller actuates
+		// under the host lock, so this serializes with the start/stop
+		// transactions, never against them.
+		probeCtx, cancel := context.WithTimeout(ctx, unitAliveProbe)
+		active, err := m.unitControl.IsActive(probeCtx, unit)
+		cancel()
+		switch {
+		case err != nil:
+			log.Printf("unit_stop_confirm_unreadable unit=%s (is-active err=%v; the confirmed stop stands, the next record probes again)", unit, err)
+			return false
+		case active:
+			log.Printf("unit_stop_confirm_invalidated unit=%s (the unit reads ACTIVE: a start outside the manager's start paths brought it back; this record's stop actuates)", unit)
+			st = unitStopState{} // the stale confirmation dies with the invalidation
+		default:
+			return false
+		}
 	}
 	st.inFlight = true
 	m.unitStops[unit] = st
@@ -560,8 +598,15 @@ type Backend struct {
 	ready          bool
 	stopped        bool
 	stopInProgress bool // under mu; excludes new completions during an instructed stop
-	drainProven    bool
-	proof          DrainProof
+	// stopGrantID is the GrantID of the arbiter stop record actuating RIGHT
+	// NOW (set beside stopInProgress in actuateStop, cleared with it): the
+	// interruption identity a completion racing the stop is attributed to
+	// (beginCompletionID — the queue-fixes design note). Empty whenever no
+	// stop is in flight: a terminal on a backend with no in-flight stop never
+	// carries a stale grant.
+	stopGrantID string
+	drainProven bool
+	proof       DrainProof
 	// stopReason names the decision behind the stop (State.Reason).
 	stopReason string
 

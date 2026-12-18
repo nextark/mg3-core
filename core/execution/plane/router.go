@@ -71,6 +71,13 @@ type router struct {
 	// wake-recover seam use); an entry without one (a local card) reads nil
 	// and the demand answers its named refusal — never a second Control.
 	ctlFor func(entry string) lifecycle.DeviceControl
+	// restart routes one config-driven resident restart demand (wire.RuntimeRestart)
+	// to the lifecycle Manager's Restart verb: the drain-then-restore of the card's
+	// CONFIGURED resident under ONE host-lock acquisition. The verb may take up to
+	// the drain bound (200 s), so it runs OFF the stream receive loop (the seam's own
+	// goroutine) and answers through the plane's sender with the correlated
+	// wire.RestartResult. Required at construction: a demand is never silently dropped.
+	restart func(wire.RuntimeRestart)
 
 	mu      sync.Mutex
 	entries map[string]*entryRoute
@@ -103,7 +110,7 @@ type jobRecord struct {
 // p.ctlMu-protected registry the switch wiring and the wake-recover seam use,
 // so a lifecycle demand never reaches a nil field); remotes names the remote
 // slot entries (the drain's reach-gated abort probes only these).
-func newRouter(sender Sender, selector slot.Selector, stateOut func(string), grant func(wire.RuntimeGrant), demand func(wire.ProfileDemand), ctlFor func(string) lifecycle.DeviceControl, remotes map[string]bool) *router {
+func newRouter(sender Sender, selector slot.Selector, stateOut func(string), grant func(wire.RuntimeGrant), demand func(wire.ProfileDemand), ctlFor func(string) lifecycle.DeviceControl, restart func(wire.RuntimeRestart), remotes map[string]bool) *router {
 	if remotes == nil {
 		remotes = map[string]bool{}
 	}
@@ -114,6 +121,7 @@ func newRouter(sender Sender, selector slot.Selector, stateOut func(string), gra
 		grant:    grant,
 		demand:   demand,
 		ctlFor:   ctlFor,
+		restart:  restart,
 		remotes:  remotes,
 		at:       func() float64 { return float64(time.Now().UnixNano()) / float64(time.Second) },
 		entries:  map[string]*entryRoute{},
@@ -169,6 +177,14 @@ func (r *router) handleEvent(ev wire.Event) {
 		// startup (ctl.Start — no model or profile selection). A start is
 		// NOT grant-family either.
 		r.start(e)
+	case wire.RuntimeRestart:
+		// The config-driven resident restart demand: the lifecycle Manager's Restart
+		// verb — drain at the job boundary, restore the card's CONFIGURED resident
+		// under ONE host-lock acquisition. The verb runs OFF the receive loop (the
+		// seam's own goroutine — it may take up to the drain bound) and the CORRELATED
+		// result (restored or the named refusal) rides the plane's sender as
+		// wire.RestartResult. A demand is never silently dropped.
+		r.restartDemand(e)
 	default:
 		// The control side sends only the kinds above; anything else is
 		// counted, never silently dropped (failures.md Root 11).
@@ -303,6 +319,34 @@ func (r *router) start(s wire.RuntimeStart) {
 		_, err := ctl.Start(context.Background())
 		return err
 	})
+}
+
+// restartDemand routes one config-driven resident restart demand to the lifecycle
+// Manager's Restart verb through the seam wired into newRouter at construction. The
+// demand names {entry, unit, epoch} and NEVER a model: the verb restores the card's
+// CONFIGURED resident (the registry's identity — INV-config-5), the same model by
+// construction.
+//
+// The verb is the plane's one actuation the arbiter did NOT decide: it runs under ONE
+// host-lock acquisition (the Swap shape), drains at the job boundary (the flip's
+// stop's own predicate, never a mid-generation kill) and may take up to the drain
+// bound — so it runs OFF the shared stream receive loop, in the seam's own goroutine,
+// and the CORRELATED result (restored or the named refusal — restart_resident_mismatch
+// / restart_unit_active / restart_unit_failed / switch_not_idle) rides the plane's
+// sender as wire.RestartResult with the demand's epoch echoed. A demand is never
+// silently dropped (failures.md Root 11): a nil seam or a refused send is counted on
+// the typed evidence line.
+func (r *router) restartDemand(d wire.RuntimeRestart) {
+	if r.restart == nil {
+		r.noteDrop(wire.EventRuntimeRestart)
+		r.lifecycleLine("restart", "refused", "no_seam", d.Entry)
+		return
+	}
+	// The verb runs off the receive loop: the seam's own goroutine owns the host-lock
+	// transaction (it may take up to the drain bound); the result is sent from there
+	// through the plane's sender.
+	go r.restart(d)
+	r.lifecycleLine("restart", "queued", "", d.Entry)
 }
 
 // lifecycleVerb is the shared path of the two lifecycle verbs: resolve the
@@ -483,9 +527,19 @@ func (r *router) complete(jobID string, sig slot.CompletionSignal) error {
 
 // fail sends the failed run's terminal job.error (INV-execution-5: a failed
 // run maps to job.error, never a fake done receipt). Same delivery rule as
-// complete: retried until it lands.
-func (r *router) fail(jobID, code, msg string) error {
-	ev := wire.Err{JobID: jobID, Code: code, Msg: msg, At: r.at()}
+// complete: retried until it lands. The variadic incidentID is the additive
+// interruption identity (the queue-fixes design note): the lifecycle's
+// racing-completion run_failed carries the arbiter stop-grant ID that is
+// stopping its backend; every other failure calls fail without it (empty —
+// the unknown-cause shape the queue counts per-attempt). It rides the SAME
+// job.error as wire.Err.IncidentID: no new event, no new route, never a new
+// code and never sniffed from the message (INV-execution-15).
+func (r *router) fail(jobID, code, msg string, incidentID ...string) error {
+	id := ""
+	if len(incidentID) > 0 {
+		id = incidentID[0]
+	}
+	ev := wire.Err{JobID: jobID, Code: code, Msg: msg, At: r.at(), IncidentID: id}
 	if err := r.sender.Send(ev); err != nil {
 		return err
 	}

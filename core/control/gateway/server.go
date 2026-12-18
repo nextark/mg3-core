@@ -65,6 +65,13 @@ type Server struct {
 	// route answers fail-closed 503 (never a fake stopped/started).
 	stopSink  func(slot string) error
 	startSink func(slot string) error
+	// restartSink, when set, delivers a config-driven resident restart demand to
+	// the execution plane's Manager.Restart verb (the disclosed runtime.restart
+	// event — stream_listener.go's SendRuntimeRestart seam). Production wires it
+	// from the same stream outbox (wiring.go); a nil sink is the
+	// composition-unwired state and the route answers fail-closed 503 (never a fake
+	// restored).
+	restartSink func(wire.RuntimeRestart) error
 	// reach, when set, is the wake receipt's read of the stream listener's
 	// unreachable entry hold (EntryReachability): the profile surface keeps
 	// a remote entry's loaded identity while its endpoint is dark, so the
@@ -77,6 +84,13 @@ type Server struct {
 	// stream listener through SetLifecycleResults; nil reads no result (the
 	// routes answer the submission receipt only, the pre-repair behavior).
 	lifecycle LifecycleResults
+	// restartResultsR, when set, is the restart route's read of the stream
+	// listener's correlated restart results: the execution plane's Manager.Restart
+	// reports the drain proof `restored` or the named refusal, and the route reads
+	// it so the caller reads restored or the refusal instead of only a submission
+	// receipt. Production wires the stream listener through SetRestartResults; nil
+	// reads no result (the route answers the submission receipt only).
+	restartResultsR RestartResults
 	// decisionSink, when set, forwards the arbiter's runtime decision records
 	// (Result.Grant — the D15 runtime.grant event's source) into the
 	// control->execution transport outbox (lease.go's forwardDecision). It is
@@ -128,6 +142,11 @@ type Options struct {
 	// 503 (never a fake stopped/started).
 	StopSink  func(slot string) error
 	StartSink func(slot string) error
+	// RestartSink delivers a config-driven resident restart demand to the execution
+	// plane's Manager.Restart verb (optional — production wires the stream listener's
+	// SendRuntimeRestart in core/cmd/mg3-control/wiring.go). nil means the route
+	// answers fail-closed 503 (never a fake restored).
+	RestartSink func(wire.RuntimeRestart) error
 }
 
 // New composes a Server on the validated registry, queue, arbiter and durable
@@ -151,6 +170,7 @@ func New(reg *config.Registry, q *queue.Queue, a *arbiter.Arbiter, opts Options)
 		wakeSink:     opts.WakeSink,
 		stopSink:     opts.StopSink,
 		startSink:    opts.StartSink,
+		restartSink:  opts.RestartSink,
 		decisionSink: opts.DecisionSink,
 		cancelSink:   opts.CancelSink,
 	}
@@ -238,6 +258,8 @@ func (s *Server) routeHandler(name string) http.HandlerFunc {
 		return s.handleQueueMetrics
 	case routeQueueDrain:
 		return s.handleQueueDrain
+	case routeCardLock:
+		return s.handleCardLock
 	case routeLease:
 		// The GPU lease surface is thin over the arbiter's exported
 		// Acquire/Renew/Release (lease.go).
@@ -261,6 +283,8 @@ func (s *Server) routeHandler(name string) http.HandlerFunc {
 		return s.handleDeviceStart
 	case routeDeviceStatus:
 		return s.handleDeviceStatus
+	case routeRestart:
+		return s.handleRestart
 	case routePreparedPrepare:
 		return s.handlePreparedPrepare
 	case routePreparedReplace:
@@ -793,6 +817,27 @@ type lifecycleOutcome struct {
 
 // SetLifecycleResults wires the stop/start routes' correlated-result read.
 func (s *Server) SetLifecycleResults(r LifecycleResults) { s.lifecycle = r }
+
+// RestartResults is the restart route's read of the (entry, unit)'s correlated
+// restart result (the verb's drain proof or refusal).
+type RestartResults interface {
+	// AwaitRestartResult parks for the (entry, unit)'s correlated restart result
+	// (the verb's drain proof or refusal) of the demand the route just sent,
+	// bounded; ok reports whether a result arrived inside the bound.
+	AwaitRestartResult(entry, unit string, bound <-chan struct{}) (wire.RestartResult, bool)
+}
+
+// restartResults returns the wired restart-result read (ok reports whether one
+// is wired).
+func (s *Server) restartResults() (RestartResults, bool) {
+	if s.restartResultsR == nil {
+		return nil, false
+	}
+	return s.restartResultsR, true
+}
+
+// SetRestartResults wires the restart route's correlated-result read.
+func (s *Server) SetRestartResults(r RestartResults) { s.restartResultsR = r }
 
 // decodeWakeBody accepts exactly the empty wake body `{}` (the wake demand
 // carries no arguments — the target is the path). Anything else, including a

@@ -198,6 +198,20 @@ type StreamListener struct {
 	lifecycle     map[string]wire.LifecycleResult
 	lifecycleMu   sync.Mutex
 	lifecycleWait map[string]chan wire.LifecycleResult
+	// restart is the restart route's read of the correlated restart results: the
+	// execution plane's Manager.Restart reports the drain proof `restored` or the
+	// refusal as wire.RestartResult; the route reads it so the caller reads restored
+	// or the refusal instead of only a submission receipt. Snapshot-replaces-previous
+	// per (entry, unit) (the same idiom as lifecycle). restartMu guards it;
+	// restartWait carries a waiter the route blocks on for the correlated answer of
+	// the demand it just sent (bounded — a silent plane reads pending, never a fake
+	// result). restartSink clears the arbiter's bounded restart window at the
+	// correlated result (the PRIMARY clear — the unit is back).
+	restart       map[string]wire.RestartResult
+	restartMu     sync.Mutex
+	restartWait   map[string]chan wire.RestartResult
+	restartSink   func(wire.RestartResult)
+	restartSinkMu sync.Mutex
 	// holds are the entries whose answer is already known (entryhold.go,
 	// CO-9): queue.EntryHold's local truth.
 	holds entryHolds
@@ -500,6 +514,8 @@ func NewStreamListener(q *queue.Queue, opts StreamOptions) (*StreamListener, err
 		lastSlotRev:   map[string]uint64{},
 		lifecycle:     map[string]wire.LifecycleResult{},
 		lifecycleWait: map[string]chan wire.LifecycleResult{},
+		restart:       map[string]wire.RestartResult{},
+		restartWait:   map[string]chan wire.RestartResult{},
 		progress:      map[string]wire.Progress{},
 		unrouted:      map[string]int{},
 		dispositioned: map[string]int{},
@@ -939,7 +955,7 @@ func (s *StreamListener) routeFrame(f wire.Frame) error {
 			if e.Code == wire.CodeLaunchBudgetExceeded {
 				s.launchBudget(e.JobID)
 			} else {
-				s.fail(e.JobID, e.Code, e.Msg)
+				s.fail(e.JobID, e.Code, e.Msg, e.IncidentID)
 			}
 			s.clearBusyFor(e.JobID)
 		})
@@ -977,6 +993,14 @@ func (s *StreamListener) routeFrame(f wire.Frame) error {
 		// submission receipt. The frame carries no terminal authority beyond
 		// the lifecycle receipt (it never moves a queue row).
 		s.noteLifecycleResult(e)
+	case wire.RestartResult:
+		// The config-driven resident restart's CORRELATED result: the execution
+		// plane's Manager.Restart reports the drain proof (`restored`) or the named
+		// refusal. Record it per (entry, unit) and wake the route's waiter so the
+		// caller reads restored or the refusal instead of only a submission receipt.
+		// The arbiter's bounded restart window is cleared here (the correlated result
+		// is the PRIMARY clear — the unit is back).
+		s.noteRestartResult(e)
 	default:
 		// Decoded but unconsumed (e.g. a control-bound kind echoed back by the
 		// peer): counted and observable, never silently discarded.
@@ -1163,7 +1187,7 @@ func (s *StreamListener) clearProgress(jobID string) {
 // capacity gate, not this reader, decides admission).
 func (s *StreamListener) EntryJob(entry string) (string, bool) {
 	if id, busy := s.renderOn(entry); busy && id != "" {
-		return id, true // a render job occupies the card 
+		return id, true // a render job occupies the card
 	}
 	s.entryMu.Lock()
 	defer s.entryMu.Unlock()
@@ -1860,6 +1884,19 @@ func (s *StreamListener) SendRuntimeStart(start wire.RuntimeStart) error {
 	return s.sendRuntime(wire.EventRuntimeStart, start)
 }
 
+// SendRuntimeRestart routes one config-driven resident restart demand
+// (wire.RuntimeRestart) to the execution peer's Manager.Restart verb, on the SAME
+// outbox discipline as SendWake: the demand drains at the job boundary and restores
+// the card's CONFIGURED resident (the registry's identity — INV-config-5), never a
+// release of the interactive hold. The arbiter is TOLD through its bounded restart
+// record (the mint happens at the route, before this send); the verb is NOT gated by
+// the arbiter. A demand mints no start authority and the grant gate never sees one.
+// With no live peer the frame is retained and reported not-delivered-now (the error
+// is a status, never a lost demand: the reconnect's retransmit carries it).
+func (s *StreamListener) SendRuntimeRestart(r wire.RuntimeRestart) error {
+	return s.sendRuntime(wire.EventRuntimeRestart, r)
+}
+
 // sendRuntime sends one control->execution runtime frame (the decision/wake
 // outbox): it is retained BEFORE any write, so a failed or impossible write is
 // a delivery status (the error), never a lost record.
@@ -2080,11 +2117,17 @@ func (s *StreamListener) complete(ev wire.Result) {
 }
 
 // fail fails the queue job and marks its generation terminal. The job's chain
-// entry frees (INV-queue-15): its run reached a terminal error.
-func (s *StreamListener) fail(jobID, code, msg string) {
+// entry frees (INV-queue-15): its run reached a terminal error. The variadic
+// incidentID is the additive interruption identity (the queue-fixes design note):
+// the execution side's wire.Err carries the arbiter stop-grant ID when
+// the failure WAS an in-flight arbiter stop; every other failure calls fail
+// without it (empty — the queue's unknown-cause shape). It is opaque data
+// (INV-config-5): passed through to the queue's Fail untouched, never
+// interpreted or logged here.
+func (s *StreamListener) fail(jobID, code, msg string, incidentID ...string) {
 	s.freeEntryJob(jobID)
 	s.clearProgress(jobID)
-	if _, err := s.q.Fail(jobID, code, msg); err != nil {
+	if _, err := s.q.Fail(jobID, code, msg, incidentID...); err != nil {
 		return
 	}
 	if genID, ok, _ := s.gen.genForQueueJob(jobID); ok {

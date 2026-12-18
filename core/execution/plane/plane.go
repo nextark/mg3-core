@@ -220,7 +220,20 @@ type Plane struct {
 	mu     sync.Mutex
 	actors map[string]*slot.Actor
 	cancel context.CancelFunc
+	runCtx context.Context
 	wg     sync.WaitGroup
+}
+
+// runContext returns the plane's run context (Start's ctx before Start — the
+// restart seam's bound; a demand arriving before Start is refused by the actor's
+// unavailability, never panics).
+func (p *Plane) runContext() context.Context {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.runCtx != nil {
+		return p.runCtx
+	}
+	return context.Background()
 }
 
 // Build wires the execution plane for a validated registry. It fails loudly
@@ -377,6 +390,28 @@ func Build(opts Options) (*Plane, error) {
 			p.ctlMu.Lock()
 			defer p.ctlMu.Unlock()
 			return p.ctl[entry]
+		},
+		// The config-driven resident restart demand: the lifecycle Manager's Restart
+		// verb — drain at the job boundary, restore the card's CONFIGURED resident
+		// under ONE host-lock acquisition. The verb runs in the seam's own goroutine
+		// (it may take up to the drain bound — never on the stream receive loop) and
+		// the CORRELATED result rides the plane's sender so the control side reads
+		// restored or the named refusal instead of only a submission receipt.
+		func(d wire.RuntimeRestart) {
+			res, err := manager.Restart(p.runContext(), d.Entry, d.Unit, d.Epoch)
+			out := wire.RestartResult{Entry: d.Entry, Unit: d.Unit, Epoch: d.Epoch}
+			if err != nil {
+				out.OK = false
+				out.Reason = lifecycle.RestartUnitFailed
+				out.Detail = err.Error()
+			} else {
+				out.OK = res.OK
+				out.Reason = res.Reason
+				out.Detail = res.Detail
+			}
+			if err := p.sender.Send(out); err != nil {
+				logger.Printf("restart_result_send_failed entry=%s epoch=%d: %v", d.Entry, d.Epoch, err)
+			}
 		},
 		remotes)
 
@@ -636,8 +671,8 @@ func Build(opts Options) (*Plane, error) {
 			Completing: func(jobID string, sig slot.CompletionSignal) error {
 				return p.router.complete(jobID, sig)
 			},
-			Failing: func(jobID, code, msg string) error {
-				return p.router.fail(jobID, code, msg)
+			Failing: func(jobID, code, msg, incidentID string) error {
+				return p.router.fail(jobID, code, msg, incidentID)
 			},
 			OfferAck:  p.router.offerAck,
 			Chunk:     p.router.chunk,
@@ -734,6 +769,7 @@ func (p *Plane) Start(ctx context.Context) {
 	runCtx, cancel := context.WithCancel(ctx)
 	p.mu.Lock()
 	p.cancel = cancel
+	p.runCtx = runCtx
 	actors := make([]*slot.Actor, 0, len(p.actors))
 	for _, a := range p.actors {
 		actors = append(actors, a)

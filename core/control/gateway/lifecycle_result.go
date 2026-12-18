@@ -108,3 +108,82 @@ func (s *StreamListener) AwaitResult(entry string, bound <-chan struct{}) (lifec
 	}
 	return lifecycleOutcome{OK: res.OK, Reason: res.Reason}, true
 }
+
+// The config-driven resident restart's correlated-result sink. The execution
+// plane's Manager.Restart reports the drain proof `restored` or the named refusal as
+// wire.RestartResult across the one control<->execution channel. This sink keeps the
+// LAST result per (entry, unit) (the snapshot-replaces-previous idiom of lifecycle)
+// and wakes the restart route's waiter, so the caller reads restored or the refusal
+// instead of only a submission receipt.
+//
+// The frame carries NO terminal authority beyond the restart receipt: it never moves
+// a queue row, never terminalizes a job, never holds a card. It is the transition's
+// proof (or refusal), nothing more.
+
+// SetRestartSink wires the arbiter's restart-window clear at the correlated result
+// (the gateway's Server wires the arbiter's NoteRestartResult).
+func (s *StreamListener) SetRestartSink(fn func(wire.RestartResult)) {
+	s.restartSinkMu.Lock()
+	s.restartSink = fn
+	s.restartSinkMu.Unlock()
+}
+
+// restartKey is the (entry, unit) identity a restart result is keyed on.
+func restartKey(entry, unit string) string { return entry + "\x00" + unit }
+
+// noteRestartResult routes one restart.result frame into the sink: the result
+// replaces the (entry, unit)'s last one, any waiter the route parked on it is woken
+// with it, and the arbiter's bounded restart window is cleared through restartSink
+// (the correlated result is the PRIMARY clear — the unit is back). A result for a
+// (entry, unit) with no waiter is still recorded (the snapshot read serves a later
+// route) and still clears the window.
+func (s *StreamListener) noteRestartResult(res wire.RestartResult) {
+	key := restartKey(res.Entry, res.Unit)
+	s.restartMu.Lock()
+	s.restart[key] = res
+	ch, ok := s.restartWait[key]
+	delete(s.restartWait, key)
+	s.restartMu.Unlock()
+	if ok && ch != nil {
+		select {
+		case ch <- res:
+		default:
+		}
+	}
+	// The arbiter's bounded restart window clears at the correlated result.
+	s.restartSinkMu.Lock()
+	sink := s.restartSink
+	s.restartSinkMu.Unlock()
+	if sink != nil {
+		sink(res)
+	}
+}
+
+// AwaitRestartResult parks the route's waiter on the (entry, unit) and blocks
+// (bounded) for the correlated result of the demand the route just sent. It returns
+// the result and true when one arrives inside the bound, or the zero result and false
+// on the bound (a silent plane reads pending, never a fake result). A result that
+// already landed before the park is returned at once.
+func (s *StreamListener) AwaitRestartResult(entry, unit string, bound <-chan struct{}) (wire.RestartResult, bool) {
+	key := restartKey(entry, unit)
+	// A result already recorded (the verb answered before the route parked) is
+	// returned at once.
+	s.restartMu.Lock()
+	if res, ok := s.restart[key]; ok {
+		s.restartMu.Unlock()
+		return res, true
+	}
+	ch := make(chan wire.RestartResult, 1)
+	s.restartWait[key] = ch
+	s.restartMu.Unlock()
+
+	select {
+	case res := <-ch:
+		return res, true
+	case <-bound:
+		s.restartMu.Lock()
+		delete(s.restartWait, key)
+		s.restartMu.Unlock()
+		return wire.RestartResult{}, false
+	}
+}

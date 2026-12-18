@@ -198,7 +198,7 @@ func (m *Manager) stopManagedUnit(g wire.RuntimeGrant, u *config.ManagedUnit) {
 	// round-trip, but still emits its own phase=stopped line (INV-execution-24's
 	// ledger-unchanged contract). A failed stop does not confirm (the next record
 	// may still stop it).
-	if m.unitStopGate(u.Name) {
+	if m.unitStopGate(ctx, u.Name) {
 		if err := m.unitControl.Stop(ctx, u.Name); err != nil {
 			m.unitStopFinished(u.Name, err)
 			log.Printf("lifecycle: managed unit %s not stopped: %v", u.Name, err)

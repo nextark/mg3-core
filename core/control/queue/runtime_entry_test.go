@@ -436,7 +436,7 @@ func TestADemotedBatchDefersNoFallThroughJob(t *testing.T) {
 	f.finish("K")
 	f.admit("K2", "two.b", 3, "")
 	for i := 0; i < f.q.reg.EntryBreakerConsecutive(); i++ {
-		f.q.order.entries.recordRunFailed(entryKey{entry: "GPU-B", runtime: "rt.b"}, f.clk.Now())
+		f.q.order.entries.recordRunFailed(entryKey{entry: "GPU-B", runtime: "rt.b"}, f.clk.Now(), "")
 	}
 	if got := f.next(); got != "J@GPU-B" {
 		t.Fatalf("GPU-B is free and its batch is demoted there: dispatched %q, want J@GPU-B (waits %v)", got, f.q.WaitHolds())

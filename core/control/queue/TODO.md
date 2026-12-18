@@ -3,6 +3,16 @@
 Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decision
 
 ## Done
+- [x] Idle-with-work PAUSES during a flip (2026-12-16, D52): `idlework.go`'s
+      tracker accumulates nothing and raises no alarm while its entry is
+      flipping (`ordering.go flipInFlight()` over its own `idleProfile`
+      bookkeeping). Pinned by `idlework_test.go`
+      (`TestIdleWithWorkPausesDuringAFlip`, mutation-proven).
+- [x] The entry breaker dedups a common identified incident by its identity
+      (2026-12-11, D53): `lastIncident` per key; a terminal whose
+      `wire.Err.IncidentID` equals the key's last counted id is absorbed
+      regardless of timestamps. Pinned by `entrybreaker_incident_test.go`
+      (the 5-case matrix, mutation-proven).
 - [x] P0 root lane queue-side law (2026-12-14, operator-named core work, D48;
       INV-queue-3 as amended): a declared priority 0 is the operator's root lane,
       admitted ONLY from a `root_lane_personas` persona (named terminal refusal

@@ -51,6 +51,13 @@ type store struct {
 	// (the atomic-persist case: a failed lease-row write must erase no prior
 	// obligation). Production never sets it.
 	failInsertOnce bool
+
+	// failClaimReadOnce is a TEST SEAM (same-package): when set, the next
+	// waiting-claim read (waitClaims / waitClaimsView through readClaims)
+	// answers an injected error once, so a test can prove a claim-gated
+	// decision fails CLOSED (no flip on an unreadable claim set) rather than
+	// acting on a guess. Production never sets it.
+	failClaimReadOnce bool
 }
 
 // newStore opens (creating if absent) a SQLite database at path with the

@@ -14,7 +14,7 @@ import (
 func TestRouterQuiescentNamesTheFinishedJob(t *testing.T) {
 	t.Parallel()
 	snd := &wPSender{}
-	r := newRouter(snd, nil, func(string) {}, func(wire.RuntimeGrant) {}, func(wire.ProfileDemand) {}, nil, nil)
+	r := newRouter(snd, nil, func(string) {}, func(wire.RuntimeGrant) {}, func(wire.ProfileDemand) {}, nil, nil, nil)
 	r.jobs["done"] = &jobRecord{entry: wPEntry, capability: "llm.chat", running: true}
 	r.jobs["still"] = &jobRecord{entry: "remote-other", capability: "llm.chat", running: true}
 

@@ -88,7 +88,7 @@ func wakeOptions(states *wakeStateRecorder, acks chan wire.OfferAck) Options {
 		Select:     wakeTestSelector{},
 		Quiescence: func(string) (QuiescenceProof, error) { return QuiescenceProof{}, errors.New("unused") },
 		Completing: func(string, CompletionSignal) error { return nil },
-		Failing:    func(string, string, string) error { return nil },
+		Failing:    func(string, string, string, string) error { return nil },
 	}
 }
 

@@ -20,6 +20,32 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       the `countingUnitControl` test double gained the mutex its sibling `fakeUnitControl` has — the
       operator's "one lifecycle test failed in the candidate suite and passed in isolation" was a DATA RACE on
       the unlocked double (`go test -race` reproduced 5/5), not a production defect.
+- [x] The confirmed stop is re-proved before it may skip (2026-12-15, D24):
+      `unitStopGate` reads the unit's own is-active answer when a confirmation
+      would skip a stop record — an ACTIVE unit invalidates the confirmation
+      (`unit_stop_confirm_invalidated`) and the record actuates; an unreadable
+      answer stands (fail closed). A start outside the manager (a raw
+      `appctl restart`, a `Restart=always` resurrection) reaches no
+      `unitStopReset`, and the re-proof covers every such path. Pinned by
+      `unitstop_coalesce_test.go`
+      `TestAnExternallyRestartedUnitInvalidatesTheConfirmedStop` (RED under the
+      old confirmed-skip behavior, mutation-proven).
+- [x] The arbiter stop-grant's ID is the interruption identity (2026-12-11,
+      D25): `actuateStop` records the grant's `GrantID` (`Backend.stopGrantID`);
+      `beginCompletionID` reports it ONLY while a stop is in flight; it rides
+      `slot.RunError.IncidentID` and `wire.Err.IncidentID`. Pinned by
+      `incidentidentity_test.go` (racing-completion carries the grant id;
+      no-stop completion carries none; stopped-backend reads empty).
+- [x] The config-driven resident restart verb (2026-12-17, execution PLAN
+      D27): `Manager.Restart`/`restartLocked` (`restart.go`) — drain at the job
+      boundary under ONE host-lock acquisition, restore the card's CONFIGURED
+      resident; the named refusals `restart_resident_mismatch` /
+      `restart_unit_active` / `restart_unit_failed` / `switch_not_idle` past
+      the 200 s drain bound (`restartDrainBound`; `restartBound` the test seam)
+      ride as correlated `restart.result` values. The verb is NOT gated by the
+      arbiter; the arbiter is TOLD through its bounded restart window
+      (arbiter D29/INV-arbiter-15). Pinned by `restart_test.go` (the drain-then-
+      restore pin + the past-the-bound refusal, mutation-proven).
 
 ## Savings review — record-only (2026-11-28, `core/execution/lifecycle`; ..)
 

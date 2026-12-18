@@ -2,6 +2,27 @@
 
 Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decision
 
+## Done
+- [x] The operator card lock (2026-12-13, D25/I9): `cardlock.go`
+      `SetCardLock`/`ClearCardLock`/`CardLockView`/`AllCardLocks`/`CardLockSummary` +
+      the grant gate, the `flipWarrants` belt and the restore suppression; the
+      gateway `/v1/card/lock` route + the queue overview's `queue_lock` field.
+      Pinned by `cardlock_test.go` (arbiter) + `cardlock_test.go` (gateway).
+- [x] The rank gate on the acquire/flip path (2026-12-16, D27):
+      `externalFlipBlockedByStrongerClaim` + `grant.go`'s resident-flip gate
+      (`release=rank_gate`). Pinned by `rank_gate_test.go`.
+- [x] The arbiter's own stop ends its claim at the stop (2026-12-16, D28):
+      `stoprecord.go` + the stop-aware `ReleaseJob` rule + the mint sites.
+      Pinned by `stopclaim_test.go`.
+- [x] The config-driven resident restart is TOLD, never gated (2026-12-17,
+      D29/INV-arbiter-15): `restart.go`'s bounded restartWindow record —
+      minted at the demand arrival (the route's one call), the ONE
+      `restart_pending` grant gate (a model-changing demand stands with its
+      durable claim; the hold stands across the restart), cleared at the
+      correlated result / the 10-min TTL / a positive peer-model report,
+      never at "unit inactive". Pinned by `restart_test.go` (5 tests,
+      mutation-proven; the plain-stop release negative is the critical pin).
+
 ## Open
 - [ ] P0-ROOT-RELEASE The P0 root lane's explicit early-release verb (operator 2026-12-14: "nobody
       else takes it unless he releases it early"): the arbiter seam `ReleaseRootLaneHold(card)`

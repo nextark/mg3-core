@@ -225,9 +225,9 @@ func (c *cardClient) Complete(ctx context.Context, jobID string, payload json.Ra
 	// The job is admitted and this backend is its own until its boundary: an
 	// instructed stop defers from here on, not only once the generation
 	// request is in flight (the readiness wait below can take minutes).
-	if !b.Reserve() {
-		return slot.ClientResult{}, slot.NewRunError(slot.ClassTransient, wire.CodeRunFailed,
-			"backend is stopped or an arbiter stop is in progress")
+	if ok, incidentID := b.ReserveID(); !ok {
+		return slot.ClientResult{}, slot.RunErrorf(slot.ClassTransient, wire.CodeRunFailed,
+			"backend is stopped or an arbiter stop is in progress", incidentID)
 	}
 	defer b.Unreserve()
 	if err := c.waitReady(ctx, b); err != nil {

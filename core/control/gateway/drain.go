@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"time"
@@ -23,6 +24,16 @@ import (
 // A refused drain is a 400 naming the queue's code (drain_reason_missing,
 // drain_until_not_future, drain_past_starvation_bound, invalid_drain_request).
 // Open like every route on :9090 (the 2026-10-28 ruling, INV-gateway-1).
+//
+// JOURNAL (observability only — no behavior, wire shape or refusal changes):
+// every POST and DELETE journal-lines an ENTRY line before the queue call and
+// an OUTCOME line after it, each carrying the queue call's elapsed_ms. The
+// entry line is what a hang inside the queue names itself by (received, never
+// returned); the outcome line names the rest — a start (with the deadline), a
+// refusal (with the queue's code), an error, or a named release's released
+// true/false. A freeze POST or a named DELETE that times out or fails leaves
+// NO record without these lines, and the cause then stays unproven. GET stays
+// line-free (the deploy tooling polls it; a line per poll is journal noise).
 
 // drainRequest is the POST body.
 type drainRequest struct {
@@ -63,11 +74,23 @@ func (s *Server) handleQueueDrain(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, drainAnswer{Drain: drainViewOf(s.queue.DrainStatus())})
 		return
 	case http.MethodDelete:
-		released, err := s.queue.ClearDrain(r.URL.Query().Get("reason"))
+		// Every DELETE journal-lines entry and outcome: the entry line is
+		// what a hang inside the queue names itself by (received, never
+		// returned), and the outcome line names the rest — a named release
+		// that found no matching freeze (released=false) and a refusal (409)
+		// otherwise left no record.
+		t0 := time.Now()
+		reason := r.URL.Query().Get("reason")
+		log.Printf("queue_drain method=DELETE reason=%q received", reason)
+		released, err := s.queue.ClearDrain(reason)
 		if err != nil {
+			log.Printf("queue_drain method=DELETE reason=%q outcome=error error=%q elapsed_ms=%d",
+				reason, err.Error(), time.Since(t0).Milliseconds())
 			writeError(w, http.StatusConflict, "drain_release_failed", "drain_release_failed", err.Error())
 			return
 		}
+		log.Printf("queue_drain method=DELETE reason=%q released=%v elapsed_ms=%d",
+			reason, released, time.Since(t0).Milliseconds())
 		writeJSON(w, http.StatusOK, drainAnswer{Released: &released})
 		return
 	}
@@ -81,6 +104,13 @@ func (s *Server) handleQueueDrain(w http.ResponseWriter, r *http.Request) {
 	if req.FreezeAll {
 		start = s.queue.FreezeForDeploy
 	}
+	// Every POST journal-lines entry and outcome: the entry line is what a
+	// hang inside the queue names itself by (received, never returned), and
+	// the outcome line names the rest — a refusal or an error otherwise left
+	// no record (the queue's own start line appears on success only).
+	t0 := time.Now()
+	log.Printf("queue_drain method=POST reason=%q freeze_all=%v until=%s received",
+		req.Reason, req.FreezeAll, until.UTC().Format(time.RFC3339))
 	st, err := start(until, req.Reason)
 	if err != nil {
 		code := "invalid_drain_request"
@@ -89,9 +119,13 @@ func (s *Server) handleQueueDrain(w http.ResponseWriter, r *http.Request) {
 				code = known.Error()
 			}
 		}
+		log.Printf("queue_drain method=POST reason=%q freeze_all=%v outcome=refused code=%s elapsed_ms=%d",
+			req.Reason, req.FreezeAll, code, time.Since(t0).Milliseconds())
 		writeError(w, http.StatusBadRequest, "bad_request", code, err.Error())
 		return
 	}
+	log.Printf("queue_drain method=POST reason=%q freeze_all=%v outcome=start until=%s elapsed_ms=%d",
+		req.Reason, req.FreezeAll, st.Until.UTC().Format(time.RFC3339), time.Since(t0).Milliseconds())
 	writeJSON(w, http.StatusOK, drainAnswer{Drain: drainViewOf(st)})
 }
 

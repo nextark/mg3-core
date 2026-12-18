@@ -1048,6 +1048,65 @@ dropped — and the device transition's proof or refusal rides the stream back s
 the stop route reads `stopped` or `blocked`/`switch_not_idle` instead of only the
 submission receipt.
 
+### Config-driven resident restart route (`/v1/runtime/restart`)
+
+ONE route on the 9090 door (the restart design note): the operator's own
+sanctioned door for a config-driven resident restart. OPEN like every other
+route (operator ruling 2026-10-28 — no auth).
+
+- `POST /v1/runtime/restart` — body `{entry, unit, epoch}`: the entry (card or
+  remote slot id) and the unit naming the card's CONFIGURED resident (the
+  registry's identity, INV-config-5), the epoch an idempotency marker. The
+  route validates the grammar (a malformed body, a unit no model names, an
+  ungoverned entry — all named refusals, never a seam call), resolves the
+  unit's model from the registry (`modelForUnit`), mints the arbiter's restart
+  window at the demand arrival (the ONE mint site — the verb is not gated by
+  the arbiter, the ruling; INV-arbiter-15), and forwards the demand to the
+  execution plane's `Manager.Restart` verb as the disclosed `runtime.restart`
+  event (`SendRuntimeRestart` seam — the lifecycle family's outbox
+  discipline, no spec mirror). The correlated `restart.result` frame
+  (`wire.RestartResult`, the same {entry, unit, epoch} plus ok/reason/detail)
+  is read bounded (`restartResultBound`, 210 s — the verb's drain bound plus
+  margin) so the caller reads `restored` (the unit is back) or `blocked` with
+  the verb's named refusal (`restart_resident_mismatch` /
+  `restart_unit_active` / `restart_unit_failed` / `switch_not_idle`), never
+  only a submission receipt. A silent plane reads `restarting` (the
+  submission receipt — never a fake restored); an unwired seam reads
+  `restart_seam_unwired`; a refusing seam reads `restart_refused` (fail
+  closed — the route never answers a fake restored). The arbiter's window is
+  cleared by the correlated result (`NoteRestartResult`), the TTL backstop, or
+  a positive peer-model report (INV-arbiter-15); the interactive hold STANDS
+  across the restart (the row's defect: the released hold let a queued
+  different-model job flip the card seven times in 25 minutes).
+
+| outcome | status | receipt |
+|---|---|---|
+| valid demand, correlated result ok | 200 | `{"state":"restored","entry":"<uuid>","unit":"<unit>","epoch":<n>}` |
+| valid demand, plane silent inside the bound (submission receipt) | 200 | `{"state":"restarting","entry":"<uuid>","unit":"<unit>","epoch":<n>}` |
+| valid demand, correlated refusal | 200 | `{"state":"blocked","code":"restart_resident_mismatch"/"restart_unit_active"/"restart_unit_failed"/"switch_not_idle",...}` |
+| malformed body | 400 | `{"state":"blocked","code":"invalid_runtime_restart"}` |
+| unit no model names | 404 | `{"state":"blocked","code":"unknown_unit"}` |
+| ungoverned entry | 404 | `{"state":"blocked","code":"unknown_card"}` |
+| seam unwired or refused (fail closed — never a fake restored) | 503 | `{"state":"pending","code":"restart_seam_unwired"/"restart_refused"}` |
+
+The route-registry parity (the declared route set) is pinned by the
+`routePolicies` table + `Handler()` walk (`authz.go`, INV-gateway-1). Owner:
+`core/control/gateway/restart.go` (the route), `core/control/arbiter/restart.go`
+(the window), `core/execution/lifecycle/restart.go` (the verb).
+
+RECEIVE-SIDE REQUIREMENT (a live-window finding): the demand crosses the
+control<->execution stream as `runtime.restart`, so the EXECUTION side's
+inbound decoder (`core/wire/streamclient.go` `decodeInbound`) MUST consume
+`EventRuntimeRestart` — the restart was the first stream-routed lifecycle
+demand (the device-a stop/start family rides the device-control channel, not
+the stream), and the first cut left it out of the consumed set, so the frame
+hit the default branch, was counted unrouted, and `Manager.Restart` never ran
+while the arbiter's window stood (the route answered `restarting`, never
+`restored`). A control->execution lifecycle demand that the router's
+`handleEvent` routes MUST appear in `decodeInbound`'s consumed set; the receive
+path is pinned by `core/wire/streamclient_restart_test.go` (drives the real
+`readLoop`, mutation-proven: dropping the kind fails it).
+
 
 - `leases` is the arbiter's OPEN lease set (the read-only enumeration in
   `core/control/arbiter/status.go`): every persisted lease row that is not

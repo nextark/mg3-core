@@ -350,8 +350,14 @@ type Options struct {
 	// execution-5: a failed run maps to job.error, never a fake done
 	// receipt). Called on the same boundary as Completing — after the
 	// quiescence proof — and retried at heartbeat ticks until it succeeds.
-	// code is the error code (RunFailedCode) and msg names the failure.
-	Failing func(jobID string, code, msg string) error
+	// code is the error code (RunFailedCode), msg names the failure, and
+	// incidentID is the run's interruption identity (the queue-fixes design
+	// note): the arbiter stop-grant ID when the failure's
+	// RunError carried one (the lifecycle's racing-completion path),
+	// EMPTY for every other failure. It is additive, opaque data
+	// (INV-config-5): passed through to the plane's router untouched,
+	// never interpreted or logged here.
+	Failing func(jobID string, code, msg, incidentID string) error
 	// Select resolves the model a job's persona binding requires (INV-
 	// execution-8's persona-binding clause). Required: a job is never
 	// admitted without a resolvable binding, and the binding never comes from
@@ -462,7 +468,7 @@ type Actor struct {
 
 	quiescence func(jobID string) (QuiescenceProof, error)
 	completing func(jobID string, signal CompletionSignal) error
-	failing    func(jobID string, code, msg string) error
+	failing    func(jobID string, code, msg, incidentID string) error
 	offerAck   func(wire.OfferAck)
 	chunkFn    func(jobID, delta string)
 	cancelAck  func(wire.CancelAck)

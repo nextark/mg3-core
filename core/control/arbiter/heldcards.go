@@ -147,6 +147,17 @@ func (a *Arbiter) heldCardsEmpty(req Request, now time.Time) (why string, stop *
 				now.Add(time.Duration(restoreActuationWindowSecs)*time.Second), nil)
 			if stopGrant == nil {
 				a.leaseEvent(card, &holder{id: req.Owner}, "runtime_record_invalid", why, req.Owner, "INV-arbiter-4")
+			} else {
+				// ROW L52: the arbiter's OWN stop of the held card's loaded unit
+				// is on record (stoprecord.go). The key is the unit the stop NAMES
+				// — the card's loaded runtime, the same identity the wire grant
+				// carries: that is the loaded-runtime row's own recorded unit, so
+				// the terminal seam reads it (r.role) and the release body
+				// releases THAT row at its terminal. The excluded requester's own
+				// row is NOT keyed here: its unit was never stopped (D5 — a
+				// failed run whose unit the arbiter did not stop keeps its
+				// warm-park lease).
+				a.noteStoppedUnit(card, stopGrant.Runtime, stopGrant.GrantID, stopGrant.JobID, now)
 			}
 			return "held_card_loaded=" + card + ":" + stopTarget, stopGrant
 		}

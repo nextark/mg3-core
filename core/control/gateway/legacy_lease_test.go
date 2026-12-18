@@ -9,6 +9,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -424,4 +425,78 @@ func TestLegacyReleaseNamesTheNextJob(t *testing.T) {
 // rel0 releases a lease that is already released: the answer shape without next.
 func rel0(f *legacyFixture, lease string) map[string]any {
 	return f.call(legacyBody("release", lease, legacyCardB, 2, nil))
+}
+
+// TestLegacyLeaseJournalLinesTheReadback: the legacy surface's lease-visibility
+// audit owed one live comparison — the legacy status read's answer versus the
+// card's live lease during a due assignment. The comparison's INPUTS now
+// journal-line themselves: the status readback (leased, handle, the owner a
+// render-lane claim resolves to) and every action's arbiter outcome. The
+// render lane's own lines (naming entry and lease) are the other half, already
+// journaled — so the next due assignment records the comparison in the control
+// journal without live observation.
+//
+// Serial: it captures the process log (the standard logger is
+// process-global). The probe client is distinct so the assertions hold
+// regardless of what other tests' lines interleave.
+func TestLegacyLeaseJournalLinesTheReadback(t *testing.T) {
+	var buf bytes.Buffer
+	oldOut := log.Writer()
+	log.SetOutput(&buf)
+	log.SetFlags(0)
+	log.SetPrefix("")
+	t.Cleanup(func() { log.SetOutput(oldOut) })
+
+	f := newLegacyFixture(t)
+	body := func(action, lease string) map[string]any {
+		b := legacyBody(action, lease, legacyCardB, 2, 100)
+		b["client"] = "readback-probe" // distinct: the lines are mine to assert
+		return b
+	}
+	assertLine := func(needle string) {
+		for _, line := range strings.Split(buf.String(), "\n") {
+			if strings.Contains(line, needle) {
+				return
+			}
+		}
+		t.Fatalf("journal has no line %q; got:\n%s", needle, buf.String())
+	}
+
+	// The readback on a FREE card: leased=false, no handle, and the read is
+	// the record (the "no lease visible" side).
+	out := f.call(body("status", leaseOne))
+	if out["leased"] != false || out["state"] != "free" {
+		t.Fatalf("status on a free card = %v, want leased=false free", out)
+	}
+	assertLine(`legacy_lease action=status card=card-` + legacyCardB + ` client=readback-probe leased=false lease_id= owner= prio=2 remaining_s=0`)
+	buf.Reset()
+
+	// The readback with the lease STANDING: the handle and the owner the
+	// read names are the comparison the audit owed.
+	if out = f.acquire(leaseOne, legacyCardB, 2, 100); out["state"] != "granted" {
+		t.Fatalf("acquire = %v, want granted", out)
+	}
+	out = f.call(body("status", leaseOne))
+	if out["leased"] != true || str(out["lease_id"]) != leaseOne {
+		t.Fatalf("status on the leased card = %v, want leased=true %s", out, leaseOne)
+	}
+	assertLine(`legacy_lease action=status card=card-` + legacyCardB + ` client=readback-probe leased=true lease_id=` + leaseOne + ` owner=persona-a `)
+	buf.Reset()
+
+	// The actions journal-line the arbiter's answer: a refused acquire names
+	// its wire state, a release names released + whether its next was
+	// recorded. (The granted acquire above already journaled outcome=granted
+	// inside its retry loop; the refusal here is the distinct case.)
+	out = f.call(body("acquire", leaseTwo))
+	if out["state"] != "busy" {
+		t.Fatalf("a second acquire behind the live lease = %v, want busy", out)
+	}
+	assertLine(`legacy_lease action=acquire card=card-` + legacyCardB + ` client=readback-probe outcome=busy `)
+	buf.Reset()
+
+	out = f.call(legacyBody("release", leaseOne, legacyCardB, 2, 100))
+	if out["state"] != "released" {
+		t.Fatalf("release = %v, want released", out)
+	}
+	assertLine(`legacy_lease action=release card=card-` + legacyCardB + ` client=persona-a outcome=released `)
 }

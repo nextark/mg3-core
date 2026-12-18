@@ -324,7 +324,7 @@ func (a *Actor) stepComplete(st *state, ev completeEvent) {
 		})
 		st.phase = PhaseQuiescing
 		st.runningJobID = ""
-		st.pending = &boundary{jobID: ev.jobID, failure: &runFailure{code: typed.Code, msg: typed.Msg}}
+		st.pending = &boundary{jobID: ev.jobID, failure: &runFailure{code: typed.Code, msg: typed.Msg, incidentID: typed.IncidentID}}
 		a.emit(st)
 		a.advanceBoundary(st)
 		return
@@ -424,7 +424,7 @@ func (a *Actor) completeConcurrent(st *state, ev completeEvent, idx int) {
 		a.emitRefusal(RefusalNotice{
 			JobID: ev.jobID, Class: typed.Class, Code: typed.Code, Phase: PhaseRun,
 		})
-		r.terminal = &pendingTerminal{failure: &runFailure{code: typed.Code, msg: typed.Msg}}
+		r.terminal = &pendingTerminal{failure: &runFailure{code: typed.Code, msg: typed.Msg, incidentID: typed.IncidentID}}
 		a.retryRunTerminals(st)
 		return
 	}
@@ -488,7 +488,7 @@ func (a *Actor) retryRunTerminals(st *state) {
 		}
 		var err error
 		if r.terminal.failure != nil {
-			err = a.failing(r.jobID, r.terminal.failure.code, r.terminal.failure.msg)
+			err = a.failing(r.jobID, r.terminal.failure.code, r.terminal.failure.msg, r.terminal.failure.incidentID)
 		} else {
 			err = a.completing(r.jobID, r.terminal.sig)
 		}
@@ -690,6 +690,13 @@ func (a *Actor) cancelConcurrent(st *state, ev cancelEvent, idx int) {
 type runFailure struct {
 	code string
 	msg  string
+	// incidentID is the execution owner's interruption identity (the queue-fixes
+	// design note): the arbiter stop-grant ID when this failure's RunError
+	// carried one (the lifecycle's racing-completion path). Additive and opaque
+	// (INV-config-5): it rides the boundary's job.error (wire.Err.IncidentID)
+	// and is EMPTY for every failure whose cause is not a known in-flight stop
+	// (a deadline, a transport EOF, an unknown fault) — never a guessed id.
+	incidentID string
 }
 
 // boundary is the one open job boundary (INV-execution-4). The stages run in
@@ -761,7 +768,7 @@ func (a *Actor) advanceBoundary(st *state) {
 		var err error
 		if b.failure != nil {
 			// INV-execution-5: a failed run maps to job.error.
-			err = a.failing(b.jobID, b.failure.code, b.failure.msg)
+			err = a.failing(b.jobID, b.failure.code, b.failure.msg, b.failure.incidentID)
 		} else {
 			err = a.completing(b.jobID, b.sig)
 		}
@@ -807,7 +814,15 @@ func (a *Actor) advanceBoundary(st *state) {
 		// releases the quiet card; the lease TTL bounds anything in between.
 		// INV-execution-20: an armed yield (the arbiter reported waiting work
 		// on a renewal) cancels the park — the boundary releases outright.
-		if hold := a.idleHoldFor(st.jobPersona); hold > 0 && !st.yieldArmed {
+		// ROW L52 part 2b: a FAILED run whose failure carries the arbiter
+		// stop's grant identity (L337's IncidentID — only ever set while the
+		// arbiter's stop is in flight) never parks either: the run the stop
+		// interrupted is over, and a claim parked past the stop outlives it to
+		// the dead-reap while the stop was made for. A PLAIN failed run (empty
+		// id, no yield) keeps the D5 warm-park — the standing lease outliving
+		// the job is the law.
+		if hold := a.idleHoldFor(st.jobPersona); hold > 0 && !st.yieldArmed &&
+			!(b.failure != nil && b.failure.incidentID != "") {
 			st.parkFrom = a.now()
 			st.parkUntil = st.parkFrom.Add(hold)
 			st.parkJobID = b.jobID

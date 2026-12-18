@@ -157,6 +157,11 @@ type priorityOrderer struct {
 	// a real switch away from a runtime it was serving does (the addendum: "a
 	// model switch clears stale affinity"). nil = no switch recorded.
 	runtimeSwitchedAt map[string]float64
+	// idleProfile is entry -> the loaded profile observed at the PREVIOUS
+	// idle-with-work fold: the flip pause's own per-pass bookkeeping, separate
+	// from observeRank's switch anchors (coderWindowLapsedLocked and the
+	// warm-KV grace own those). nil = no fold yet.
+	idleProfile map[string]string
 	// residencyMemo is the P1 per-entry measured-residency memo (entry ->
 	// incumbent cost), rebuilt from the store's CURRENT state only when the
 	// store moves (residencyMemoRev); the pass's rank comparisons and holds
@@ -1215,6 +1220,43 @@ func (o *priorityOrderer) observeRank(rows []Job, now float64) {
 // knownEntries is every chain entry the registry declares (its cards and
 // remote slots), sorted.
 func (o *priorityOrderer) knownEntries() []string { return o.registryEntries }
+
+// flipInFlight answers the entries mid-flip for the idle-with-work tracker's
+// pause: an entry whose reported loaded profile CHANGED since the previous
+// fold or was never folded before (the first observation), or that reports
+// nothing loaded. The read is the queue's own loaded-runtime observation — the
+// same ProfileReadiness seam observeRank feeds through `q.order.switches.observe`
+// — but the pause keeps its OWN per-entry bookkeeping (`idleProfile`):
+// observeRank's `switchedAt` is a SHARED anchor (coderWindowLapsedLocked reads
+// it) and this read must not consume it. A pause holds while the profile
+// differs from the previous fold; it resumes on the first fold the entry
+// reports its runtime stable — "free with no flip in flight" read as one
+// settled observation, not the change instant itself. An entry that reports its
+// profile stable is NOT flipping: its spell counts. An entry whose profile
+// reports nothing (never observed, or emptied) is mid-flip by the ruling's
+// reading: its spell pauses.
+func (o *priorityOrderer) flipInFlight() map[string]bool {
+	out := map[string]bool{}
+	if o.profiles == nil {
+		return out
+	}
+	o.rankMu.Lock()
+	defer o.rankMu.Unlock()
+	o.initRankMapsLocked()
+	if o.idleProfile == nil {
+		o.idleProfile = map[string]string{}
+	}
+	for _, entry := range o.registryEntries {
+		loaded := o.profiles.EntryProfile(entry)
+		prev, folded := o.idleProfile[entry]
+		if folded && loaded == prev {
+			continue // settled: the same profile was folded at the previous pass
+		}
+		out[entry] = true // changed or never folded: the flip is in flight
+		o.idleProfile[entry] = loaded
+	}
+	return out
+}
 
 // canaryExpiryLocked renders the entry's canary expiry — the moment the
 // session's keep-ahead lapses (0 when no anchor exists). TWO INDEPENDENT

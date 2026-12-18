@@ -475,6 +475,20 @@ nothing across slots.
   `wire.EstimatePromptTokens` (core/wire/promptsize.go), the same function
   the queue's fit gate reads at admission (INV-queue-15), so no second
   estimator exists. Owner: core/execution.
+- INV-execution-15b: The `job.error` event (`wire.Err`) carries an OPTIONAL
+  `incident_id`: the execution owner's interruption identity — the arbiter
+  stop-grant ID of the in-flight stop that killed the run, when the run's
+  failure WAS that stop (the lifecycle's racing-completion path,
+  `Backend.beginCompletionID`). It is ADDITIVE and opaque (compared, never
+  interpreted, INV-config-5): the queue's entry breaker dedups a common
+  identified incident by it, independently of timestamps (INV-queue-25).
+  EMPTY is the valid unknown-cause shape — a terminal that predates the field,
+  or a failure with no identifiable incident — and `wire.Err.Validate` is
+  UNCHANGED (missing-is-valid, the Timings discipline): an old peer's frame
+  decodes exactly as before. The identity is never a new code and never
+  sniffed from the message (the INV-execution-15 discipline); a terminal on a
+  backend with NO in-flight stop carries the EMPTY id, never a stale grant.
+  Owner: core/wire (the field), core/execution (the attribution).
 - INV-execution-16: A PENDING readiness observation — one that could not be
   COMPLETED (the readiness metadata is momentarily unobservable: a probe
   timeout or cancelled window — an OBSERVED absence is not pending) — is
@@ -658,6 +672,22 @@ nothing across slots.
   Owner: core/execution/slot (the lease wire half:
   core/execution/lifecycle LeaseClient.Renew).
 
+- INV-execution-20a: The boundary's no-park guard: a FAILED run whose failure
+  carries the arbiter stop's grant identity — `IncidentID`, set ONLY while the
+  arbiter's stop is in flight (`runFailure.incidentID` <-
+  `RunError.IncidentID` <- `wire.Err.IncidentID`) — never parks its lease at
+  the job boundary; it releases outright (`endLease`). The run the stop
+  interrupted is over, and a claim parked past the stop outlives it to the
+  dead-reap while the stop was made for. A PLAIN failed run (empty
+  `incidentID`, no armed yield) keeps the D5 warm-park — the standing lease
+  outliving the job is the law. The boundary has NO direct arbiter-stop
+  knowledge: the stop fact reaches it ONLY through its own run's `incidentID`
+  (or the armed yield), so the guard keys on the arbiter's OWN stop and never
+  on "unit inactive" or "run failed" alone. The arbiter half (the job-terminal
+  seam's release-on-stop + the stop-record) is docs/contracts/arbiter.md's
+  "the arbiter's own stop ends the claim at the stop". Owner:
+  core/execution/slot.
+
 - INV-execution-21: The demand-start path (a local card entry's backend
   materialized on demand — `cardClient.ensure`) emits one
   `demand_start entry=<e> card=<c> target=<t> event=<ev> <facts>` line per
@@ -723,20 +753,31 @@ nothing across slots.
   `phase=stopped` line, so the arbiter and the demand ledger read is unchanged.
   A FAILED stop does not confirm (the next record may still stop it); the
   confirmed state resets on **every** start that brings the unit back — the
-  resident-adopt start (`startLocked`), the managed start (`startManagedUnit`)
-  AND the release-side restore (`RestoreUnitResident`): a confirmed-stopped
-  unit never stays "confirmed stopped" across any start that brings it back
-  (a failed restore start does NOT reset — the unit didn't come back). The gate
-  covers the unit-stop actuations (`stopUnitResident` peer+unit,
-  `stopManagedUnit`), NOT the child-path drain (`stopInProgress`), NOT the
-  start-side drains (`drainManagedPeers`, `DrainOrphanUnits`, the switch drain).
+  resident-adopt start (`startLocked`), the managed start (`startManagedUnit`),
+  the release-side restore (`RestoreUnitResident`) AND any start outside the
+  manager entirely: a CONFIRMED stop is re-proved against the unit's own
+  is-active answer before the gate may skip a stop record, so a start no manager
+  path saw (a raw `appctl restart`, or `Restart=always` after a crash) cannot
+  leave a live unit "confirmed stopped" — an ACTIVE unit invalidates the
+  confirmation (`unit_stop_confirm_invalidated`; an unreadable is-active answer
+  is not evidence of death: the confirmation stands, fail closed) and the next
+  stop record actuates (the 2026-12-15 wedge: a raw restart + a crash
+  resurrection left the arbiter's stop records as log lines for 50+ minutes
+  against a live unit holding a card). A confirmed-stopped unit never stays
+  "confirmed stopped" across any start that brings it back (a failed restore
+  start does NOT reset — the unit didn't come back). The gate covers the
+  unit-stop actuations (`stopUnitResident` peer+unit, `stopManagedUnit`), NOT
+  the child-path drain (`stopInProgress`), NOT the start-side drains
+  (`drainManagedPeers`, `DrainOrphanUnits`, the switch drain).
   Evidence: one `appctl stop` per unit per stop-completion; the 2026-12-12 live
   burst (the card-2 model-s unit stopped seven times in two seconds, one per render
   grant; the card-1 model-b unit twice in one second) no longer re-stops an
   already-stopping unit; the 2026-12-12 operator repro (a restore-side start
   left the confirmed stop standing, the next stop skipped the actuator and
   reported `drain_proven=true` on a LIVE resident) is pinned by
-  `TestARestoreStartResetsTheConfirmedStopState`.
+  `TestARestoreStartResetsTheConfirmedStopState`; the 2026-12-15 wedge (a start
+  outside every manager path) is pinned by
+  `TestAnExternallyRestartedUnitInvalidatesTheConfirmedStop`.
   Owner: core/execution/lifecycle. Proof: `core/execution/lifecycle/
   unitstop_coalesce_test.go`.
 
@@ -1025,6 +1066,28 @@ Process composition (the two binaries, D5):
   wake + the presented wake credential — deliberately NOT grant-family: it
   mints no start authority); the actor's authenticated `Wake` seam consumes
   it (INV-execution-10).
+- The config-driven resident restart arrives as the typed `runtime.restart`
+  event (the restart design note; `wire.RuntimeRestart`,
+  core/wire/restartdemand.go): `{entry, unit, epoch}` — the names the
+  CARD's configured resident (the registry's identity, INV-config-5), never a
+  model: the verb restores the card's configured resident. The verb
+  (`Manager.Restart`, core/execution/lifecycle/restart.go) drains at the job
+  boundary under ONE host-lock acquisition and restores the SAME unit; the
+  refusals come back as a correlated `restart.result` (`wire.RestartResult`:
+  the same {entry, unit, epoch} plus ok, reason, detail — the SAME kind
+  family as the Device-A lifecycle's, no spec mirror, the lifecycle family's
+  rule). The named refusals: `restart_resident_mismatch` (the demand's unit
+  is not the card's configured resident), `restart_unit_active` (a peer unit
+  on the card is still active — the departure check reads active peer units),
+  `restart_unit_failed` (the unit could not be stopped or started), and
+  `switch_not_idle` past the drain bound (`restartDrainBound`, 200 s). The
+  verb is NOT gated by the arbiter (the ruling); the arbiter is TOLD through
+  its bounded restart window (docs/contracts/arbiter.md INV-arbiter-15) and
+  never releases the interactive hold. The gateway's
+  `POST /v1/runtime/restart` is the operator's sanctioned door
+  (docs/contracts/gateway.md). Pinned by
+  core/execution/lifecycle/restart_test.go (mutation-proven) and
+  core/wire/streamclient_restart_test.go (the receive path).
 - Runtime decisions ride the D15 stream the other way (control → execution):
   the arbiter's decision record (`runtime.grant`, the grant — see
   docs/contracts/arbiter.md "Runtime decision record") is the start authority

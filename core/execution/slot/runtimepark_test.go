@@ -106,7 +106,7 @@ func batchActor(t *testing.T, c *batchClient, l *batchLease, now *time.Time) (*A
 			return QuiescenceProof{Quiescent: true, IdleSlots: []string{"slot-b"}}, nil
 		},
 		Completing: func(string, CompletionSignal) error { return nil },
-		Failing:    func(string, string, string) error { return nil },
+		Failing:    func(string, string, string, string) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)

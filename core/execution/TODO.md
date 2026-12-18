@@ -3,6 +3,23 @@
 Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decision
 
 ## Done
+- [x] (config-driven resident restart verb): `Manager.Restart`
+      (`lifecycle/restart.go`) — drain at the job boundary under ONE host-lock
+      acquisition, restore the card's CONFIGURED resident (the registry's
+      identity), the named refusals `restart_resident_mismatch` /
+      `restart_unit_active` / `restart_unit_failed` / `switch_not_idle` past
+      the 200 s drain bound as correlated `restart.result` values. The verb is
+      NOT gated by the arbiter; the arbiter is TOLD through its bounded
+      restart window (arbiter D29/INV-arbiter-15). Pinned by
+      `lifecycle/restart_test.go` (mutation-proven) + the plane's restart seam
+      (`plane.go`'s `runtime.restart` dispatch off the receive loop).
+- [x] (boundary no-park guard): a FAILED run whose failure carries the arbiter
+      stop's grant identity (`runFailure.incidentID` <- `RunError.IncidentID`)
+      never parks its lease at the job boundary; it releases outright
+      (`endLease`). A PLAIN failed run (empty id, no armed yield) keeps the D5
+      warm-park. INV-execution-20a. `stopclaim_boundary_test.go`
+      (`TestAFailedRunWithTheStopIdentityDoesNotPark` +
+      `TestAPlainFailedRunKeepsItsWarmPark`, mutation-proven).
 - [x] (per-model readiness ceiling): `cardClient.waitReady`
       resolves the per-model ceiling (`lifecycle.Manager.ModelReadyWaitSecs` → `config.Model.ReadyWaitSecs()`,
       0 → the `backendReadyWait` fallback), anchored at the launch; the deadline arm is the typed

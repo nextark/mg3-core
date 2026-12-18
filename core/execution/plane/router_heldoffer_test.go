@@ -16,7 +16,7 @@ func TestRouterAnswersBusyAFrameForAJobAnotherEntryHolds(t *testing.T) {
 	t.Parallel()
 	for _, running := range []bool{false, true} {
 		snd := &wPSender{}
-		r := newRouter(snd, nil, func(string) {}, func(wire.RuntimeGrant) {}, func(wire.ProfileDemand) {}, nil, nil)
+		r := newRouter(snd, nil, func(string) {}, func(wire.RuntimeGrant) {}, func(wire.ProfileDemand) {}, nil, nil, nil)
 		r.bind("remote-other", "other-key", nil)
 		held := &jobRecord{entry: wPEntry, capability: "llm.chat", running: running}
 		r.jobs["j"] = held

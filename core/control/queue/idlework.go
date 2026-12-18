@@ -6,7 +6,7 @@ import (
 	"sync"
 )
 
-// Idle with work (INV-queue-27, and §7 Packet E).
+// Idle with work (INV-queue-27, §7 Packet E).
 //
 // Operator 2026-11-25, ruling 5: "I never want to see something get stuck
 // that could run because it is idle". The queue measures every second a chain
@@ -27,6 +27,17 @@ import (
 // is not free for that job: the walk reads it exactly like a busy entry, and
 // its own evidence line names it.
 //
+// FLIP-AWARENESS: a spell PAUSES — it neither accumulates nor alarms — while
+// the entry is mid-flip (a runtime change in flight: the loaded profile
+// reports nothing, or the entry's loaded runtime changed since the previous
+// pass). The flip is the queue's own model swap, not work the scheduler owes
+// the entry; counting it as idle-with-work produced false-positive
+// incidents. The spell RESUMES once the entry is free with no flip in flight
+// (its accumulated total keeps its original start — the paused span simply
+// does not count). The flip state is read through the same loaded-runtime
+// observation the switch log already reads (`q.order.switches.observe`'s feed,
+// observeRank).
+//
 // Policy holds are bounded (INV-queue-7). The short ones (the turn gap, the
 // residency deferral, the refusal cooldown) end below the alarm
 // (queue.idle_with_work_alarm_secs, default 120 s). The ones bounded by the
@@ -40,7 +51,8 @@ import (
 type IdleSpell struct {
 	// Entry is the chain entry that is free with work.
 	Entry string
-	// Since is when the spell started (unix seconds).
+	// Since is when the spell's accumulated span started (unix seconds):
+	// the spell's first pass. A pause never moves it.
 	Since float64
 	// JobID and Priority name the best waiting job by the dispatch order.
 	JobID    string
@@ -48,6 +60,15 @@ type IdleSpell struct {
 	// Hold is that job's hold in the last pass (WaitHold.Reason), or
 	// IdleHoldNone.
 	Hold string
+}
+
+// idleDue is one entry's crossed alarm line: the spell that crossed the
+// alarm, and the ACCUMULATED flip-excluded seconds that crossed it (the
+// alarm line's own figure — the wall-clock span since the spell's start
+// would count the paused (mid-flip) span back in.
+type idleDue struct {
+	spell IdleSpell
+	secs  float64
 }
 
 // IdleHoldNone is the hold of a spell whose best job no hold names: nothing
@@ -69,40 +90,84 @@ type idleSpan struct {
 // called while it is held.
 type idleTracker struct {
 	mu     sync.Mutex
-	spells map[string]*IdleSpell
+	spells map[string]*idleSpellState
 	logged map[string]float64 // entry -> when its alarm line was last written
 	ended  []idleSpan         // the spells that ended in the last day, oldest first
 }
 
+// idleSpellState is one entry's spell accumulation state: the spell's
+// fields plus the flip pause's bookkeeping . `paused` says the entry is
+// mid-flip right now: while it stands the spell accumulates nothing and no
+// alarm line is due; `acc` is the seconds accumulated up to the spell's last
+// counting pass, and `spell.Since` the stamp the accumulated span runs from.
+// `lastAt` is the clock of the last pass that folded this spell. The
+// accumulated span is [Since, last counting pass]; a paused spell's end is
+// its last counting pass, never the read or the spell-end instant.
+type idleSpellState struct {
+	spell  IdleSpell
+	acc    float64 // seconds accumulated up to the last counting pass
+	lastAt float64 // the clock of the last pass that folded this spell
+	paused bool    // mid-flip right now (the entry is not counting)
+}
+
 func newIdleTracker() *idleTracker {
-	return &idleTracker{spells: map[string]*IdleSpell{}, logged: map[string]float64{}}
+	return &idleTracker{spells: map[string]*idleSpellState{}, logged: map[string]float64{}}
 }
 
 // observe folds one pass's candidates (entry -> the best waiting job's spell
 // fields, Since unset) into the spells, and answers the spells whose alarm
-// line is due now. alarm is the alarm in seconds.
-func (t *idleTracker) observe(cands map[string]IdleSpell, now, alarm float64) []IdleSpell {
+// line is due now. alarm is the alarm in seconds. `flip` names the entries
+// mid-flip this pass read (the entry's loaded runtime changed since the
+// previous pass, or reports nothing loaded): a candidate on a flipping entry
+// PAUSES — it neither accumulates nor alarms; the spell resumes (its
+// accumulated total kept)
+// once the entry is free with no flip in flight. `now` is the pass's clock;
+// a paused pass's accumulation anchor is the last counting pass, so the
+// paused span is never counted.
+func (t *idleTracker) observe(cands map[string]IdleSpell, flip map[string]bool, now, alarm float64) []idleDue {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for e, s := range t.spells {
 		if _, still := cands[e]; still {
 			continue
 		}
-		t.ended = append(t.ended, idleSpan{entry: e, start: s.Since, end: now})
+		// The candidate is gone: end the spell, keeping the span it
+		// accumulated (a paused spell ends at its last counting pass — the
+		// paused span never counts).
+		t.ended = append(t.ended, idleSpan{entry: e, start: s.spell.Since, end: s.endLocked(now)})
 		delete(t.spells, e)
 		delete(t.logged, e)
 	}
-	var due []IdleSpell
+	var due []idleDue
 	for e, c := range cands {
 		s, ok := t.spells[e]
 		if !ok {
-			s = &IdleSpell{Entry: e, Since: now}
+			s = &idleSpellState{spell: IdleSpell{Entry: e, Since: now}, lastAt: now}
 			t.spells[e] = s
 		}
-		s.JobID, s.Priority, s.Hold = c.JobID, c.Priority, c.Hold
-		if now-s.Since >= alarm && now-t.logged[e] >= idleLogEvery {
+		s.spell.JobID, s.spell.Priority, s.spell.Hold = c.JobID, c.Priority, c.Hold
+		paused := flip[e]
+		if !paused {
+			// Counting: fold the span since the last counting pass into the
+			// accumulated total (a brand-new spell's anchor is its start:
+			// the spell's own first span counts from the pass it is seen).
+			if now > s.lastAt {
+				s.acc += now - s.lastAt
+			}
+		}
+		s.paused = paused
+		s.lastAt = now
+		if paused {
+			continue // no accumulation, no alarm line while the flip is in flight
+		}
+		if s.acc >= alarm && now-t.logged[e] >= idleLogEvery {
 			t.logged[e] = now
-			due = append(due, *s)
+			// The alarm line's figure is the ACCUMULATED flip-excluded
+			// total : the spell crossed the alarm on this count, so
+			// the line reports this count — never the wall-clock span
+			// since the spell's start, which would count the paused
+			// (mid-flip) span back in.
+			due = append(due, idleDue{spell: s.spell, secs: s.acc})
 		}
 	}
 	cut := 0
@@ -112,8 +177,18 @@ func (t *idleTracker) observe(cands map[string]IdleSpell, now, alarm float64) []
 	if cut > 0 {
 		t.ended = append([]idleSpan(nil), t.ended[cut:]...)
 	}
-	sort.Slice(due, func(i, k int) bool { return due[i].Entry < due[k].Entry })
+	sort.Slice(due, func(i, k int) bool { return due[i].spell.Entry < due[k].spell.Entry })
 	return due
+}
+
+// endLocked answers the spell's accumulated end for its ended span: a paused
+// spell ends at its last counting pass (the paused span never counts); a
+// standing one ends at `now`. The caller holds t.mu.
+func (s *idleSpellState) endLocked(now float64) float64 {
+	if s.paused {
+		return s.lastAt
+	}
+	return now
 }
 
 // current answers the standing spells, by entry.
@@ -122,14 +197,16 @@ func (t *idleTracker) current() []IdleSpell {
 	defer t.mu.Unlock()
 	out := make([]IdleSpell, 0, len(t.spells))
 	for _, s := range t.spells {
-		out = append(out, *s)
+		out = append(out, s.spell)
 	}
 	sort.Slice(out, func(i, k int) bool { return out[i].Entry < out[k].Entry })
 	return out
 }
 
 // secs24h answers, per entry, the seconds it spent idle with work in the
-// last day: the ended spells' overlap with the day plus the standing spell's.
+// last day: the ended spells' overlap with the day plus the standing spell's
+// accumulated span (a paused entry contributes its accumulated total only —
+// the flip's time never counts.
 func (t *idleTracker) secs24h(now float64) map[string]float64 {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -141,7 +218,13 @@ func (t *idleTracker) secs24h(now float64) map[string]float64 {
 		}
 	}
 	for e, s := range t.spells {
-		out[e] += now - max(s.Since, from)
+		span := s.acc
+		if !s.paused && now > s.lastAt {
+			span += now - s.lastAt
+		}
+		if span > 0 {
+			out[e] += span
+		}
 	}
 	return out
 }
@@ -183,7 +266,7 @@ func (q *Queue) observeIdle(seam CardAdmit, pass passView) {
 			}
 			if j.IsRender() {
 				// A render job's offer channel is the render lane's
-				// ( RenderEntryFree).
+				// (QUEUE_PLAN §7: RenderEntryFree).
 				if !rs.free(e, j.Executor, j.Priority) || q.order.entryDemoted(j, e) {
 					continue
 				}
@@ -212,8 +295,20 @@ func (q *Queue) observeIdle(seam CardAdmit, pass passView) {
 		}
 		cands[e] = IdleSpell{Entry: e, JobID: j.JobID, Priority: j.Priority, Hold: hold}
 	}
-	for _, s := range q.idle.observe(cands, now, float64(q.reg.IdleWithWorkAlarmSecs())) {
+	// Flip awareness: an entry mid-flip — its loaded runtime changed or
+	// was first observed since the previous pass, or reports nothing loaded —
+	// pauses its spell instead of counting the flip's time as
+	// idle-with-work. The read is the queue's own loaded-runtime observation
+	// (the ProfileReadiness seam observeRank feeds through
+	// `q.order.switches.observe`), refreshed once per dispatch pass before
+	// this read.
+	flip := q.order.flipInFlight()
+	for _, d := range q.idle.observe(cands, flip, now, float64(q.reg.IdleWithWorkAlarmSecs())) {
+		// secs is the spell's ACCUMULATED flip-excluded total: the
+		// figure the alarm crossed on. The wall-clock span since the spell's
+		// start would count the paused (mid-flip) span back in — the row's
+		// own words ("the alarm lines stop counting flip time as idle").
 		log.Printf("entry_idle_with_work entry=%s secs=%d job=%s priority=%d hold=%s",
-			s.Entry, int64(now-s.Since), s.JobID, s.Priority, s.Hold)
+			d.spell.Entry, int64(d.secs), d.spell.JobID, d.spell.Priority, d.spell.Hold)
 	}
 }

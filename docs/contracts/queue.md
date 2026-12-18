@@ -980,7 +980,19 @@ config entry is enabled) is a queue dispatch concern.
   (60 s, a named const — the terminal storm's measured shape, not a config
   knob) is ABORBED into the in-progress interruption — the streak is not
   incremented (it reads the threshold, never 3×) and no notice fires; the
-  interruption is already counted. The window never silences a failure on a
+  interruption is already counted. A COMMON IDENTIFIED incident counts once
+  INDEPENDENTLY of timestamps: the execution owner's interruption identity
+  (the arbiter stop-grant ID, carried on the terminal as `wire.Err.IncidentID`,
+  additive and opaque) is tracked per key (`lastIncident`), and a terminal
+  whose id EQUALS the key's last counted id is ABORBED regardless of when it
+  lands — no 60 s window, no demotion gate: the id IS the proof it is the same
+  event (one arbiter-stop killing three jobs at 0/2/4 s at threshold three is
+  ONE count, never three). A terminal with a NEW id, or NO id, counts normally:
+  the unknown-cause class keeps per-attempt counting plus the 60 s
+  post-demotion absorb above (the timestamp fallback stands for the class the
+  review says to retain per-attempt). `recordServed` clears the incident
+  identity with the streak (a served terminal starts the count over — a later
+  terminal of the same id counts fresh). The window never silences a failure on a
   key whose demotion has not landed: the consecutive-run contract (three
   accept-then-fail runs demote) and the row's own class — three SEPARATED
   independent failures (each > the window after the previous) — both count
@@ -993,7 +1005,12 @@ config entry is enabled) is a queue dispatch concern.
   release=served_or_after_s=S` line per demotion, `entry_breaker half_open`
   at a lapse, `entry_breaker cleared … event=served`
   (`core/control/queue/entrybreaker.go`). Pinned by
-  `tests/contracts/queue/entrybreaker_test.go`. Owner: core/control/queue.
+  `tests/contracts/queue/entrybreaker_test.go` and the incident-identity
+  matrix `core/control/queue/entrybreaker_incident_test.go` (one identified
+  incident across three jobs counts once; three independent incidents at an
+  identical instant each count, empty ids keep per-attempt; separated
+  unknown-cause failures still trip; a served terminal resets the streak and
+  clears the identity; a half-open probe re-demotes). Owner: core/control/queue.
 - INV-queue-26: Render jobs are queue rows (, §5 Packet
   C; operator 2026-11-25, rulings 2, 3 and 6, "P1 LLM always beats External").
   A render executor (cards.json `render.executors`, Registry.RenderExecutor:

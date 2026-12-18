@@ -66,6 +66,23 @@ const flipStopRetry = 5 * time.Second
 // Serve-set membership is config.Card.Serves — the ONE definition shared with
 // the actor's RuntimeSet gate and the queue's named-model hold.
 func (a *Arbiter) flipWarrants(card string, req Request, onWinner *holder) bool {
+	// THE CARD LOCK'S BELT (the card-lock design note point 6 / R4b): while a
+	// lock stands, a request that is not for the locked unit never flips — the
+	// external idle-flip path must not stop a model the operator pinned. This
+	// runs BEFORE the unit-less early-return below so a unit-less borrower
+	// (req.Unit == "", never equal to a non-empty lock.unit) is barred too; the
+	// grant() gate is the buckle, this is the belt for the idle-flip path.
+	//
+	// A deliberate consequence: a unit-less request on the locked unit that
+	// passes the grant gate below the VRAM floor now answers insufficient_vram
+	// instead of granting via a flip — the lock intentionally removes the
+	// unitless flip fallback (a unit-less borrower never loads or switches on a
+	// locked card). That is the safe residual: the borrower never switches the
+	// locked model, it simply cannot be handed the card by a flip while the lock
+	// stands.
+	if lock, ok := a.cardLocked(card); ok && req.Unit != lock.unit {
+		return false
+	}
 	if req.Unit == "" {
 		return true // unit-less legacy borrowers keep the flip (persona_a's law)
 	}

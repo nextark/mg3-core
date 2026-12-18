@@ -107,6 +107,7 @@ var refusalStateTable = map[string]string{
 	refusalKindQueueBusy:            "queue_busy",
 	refusalKindStopFailed:           "stop_failed",
 	refusalKindHostLock:             "host_ram_busy",
+	refusalKindCardLocked:           "busy",
 }
 
 // refusalStateGaps names the internal buckets with NO honest spec value (the

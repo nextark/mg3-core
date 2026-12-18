@@ -68,6 +68,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"log"
 	"net"
 	"net/http"
 	"strings"
@@ -228,6 +229,8 @@ func (s *Server) serveLegacyLease(w http.ResponseWriter, r *http.Request, raw []
 	case "acquire", "renew", "release":
 		s.legacyLeaseAction(w, card, req, res)
 	default:
+		log.Printf("legacy_lease action=%s card=%s client=%s outcome=refused reason=unsupported_action",
+			req.Action, card, req.Client)
 		writeLegacyError(w, "bad_request", "unsupported gpu lease action: "+req.Action)
 	}
 	return true
@@ -302,6 +305,8 @@ func legacyLeaseFacts(res legacyResource, handle, client string, prio, ttl int, 
 // the old response shapes.
 func (s *Server) legacyLeaseAction(w http.ResponseWriter, card string, req legacyLeaseRequest, res legacyResource) {
 	if card == "" {
+		log.Printf("legacy_lease action=%s card=%s client=%s outcome=refused reason=no_device_uuid",
+			req.Action, card, req.Client)
 		writeLegacyError(w, "bad_request", "resource identity required (device_uuid)")
 		return
 	}
@@ -318,6 +323,8 @@ func (s *Server) legacyLeaseAction(w http.ResponseWriter, card string, req legac
 		jobID = legacyJobID(req.Job)
 	}
 	if req.HostRAMBytes < 0 {
+		log.Printf("legacy_lease action=%s card=%s client=%s outcome=refused reason=host_ram_bytes_negative",
+			req.Action, card, req.Client)
 		writeLegacyError(w, "bad_request", "host_ram_bytes must be a positive byte count when present")
 		return
 	}
@@ -350,6 +357,12 @@ func (s *Server) legacyLeaseAction(w http.ResponseWriter, card string, req legac
 		return
 	}
 	out := s.callArbiter(action, arbReq)
+	// The action journal-lines the arbiter's answer (the runtime.grant decision
+	// record crosses the seam separately; this line is the LEGACY client's view
+	// of it, for the readback comparison the lease-visibility audit owed):
+	// granted names the minted handle, refused names the wire state.
+	log.Printf("legacy_lease action=%s card=%s client=%s outcome=%s lease_id=%s",
+		req.Action, card, req.Client, arbiter.WireState(out.State), out.LeaseID)
 	body := s.legacyProject(out, req, res, card, owner, ttl, prio)
 	writeJSON(w, http.StatusOK, body)
 }
@@ -371,6 +384,8 @@ func (s *Server) legacyReleaseWithNext(arbReq arbiter.Request, req legacyLeaseRe
 	} else {
 		out = s.callArbiter(leaseRelease, arbReq)
 	}
+	log.Printf("legacy_lease action=release card=%s client=%s outcome=%s lease_id=%s next_recorded=%v",
+		card, req.Client, arbiter.WireState(out.State), out.LeaseID, nextErr == "")
 	body := s.legacyProject(out, req, res, card, owner, ttl, prio)
 	body["next_recorded"] = nextErr == ""
 	if nextErr != "" {
@@ -390,11 +405,22 @@ func (s *Server) legacyLeaseStatus(w http.ResponseWriter, card string, req legac
 	remaining := 0
 	prio := req.Priority
 	role := ""
+	client := ""
 	if card != "" {
 		if id, rem, p, r, ok := s.arb.LegacyLease(card); ok {
 			leased, handle, remaining, prio, role = true, id, int(rem.Seconds()), p, r
+			client = legacyHolderClient(handle, role)
+			if client == "" && s.render != nil {
+				client = s.render.LeaseExecutor(card, handle) // a render-lane claim is its executor's
+			}
 		}
 	}
+	// The readback journal-lines the answer: whether the legacy status read saw
+	// the card's lease, and to whom — the readback-vs-canonical comparison the
+	// lease-visibility audit owed. The render lane's own lines (naming entry and
+	// lease) are the other half of the comparison, already journaled.
+	log.Printf("legacy_lease action=status card=%s client=%s leased=%v lease_id=%s owner=%s prio=%d remaining_s=%d",
+		card, req.Client, leased, handle, client, prio, remaining)
 	if !leased {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"leased":       false,
@@ -408,10 +434,6 @@ func (s *Server) legacyLeaseStatus(w http.ResponseWriter, card string, req legac
 		return
 	}
 	expires := time.Now().Add(time.Duration(remaining) * time.Second)
-	client := legacyHolderClient(handle, role)
-	if client == "" && s.render != nil {
-		client = s.render.LeaseExecutor(card, handle) // a render-lane claim is its executor's
-	}
 	body := legacyLeaseFacts(res, handle, client, prio, remaining, expires.Add(-time.Duration(remaining)*time.Second), expires)
 	body["leased"] = true
 	body["state"] = "leased"

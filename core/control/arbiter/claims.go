@@ -81,6 +81,13 @@ func (s *store) waitClaimsView(card string, now time.Time, fresh time.Duration) 
 
 func (s *store) readClaims(card string, now time.Time, fresh time.Duration, purge bool) ([]waitClaim, error) {
 	s.claimReads.Add(1)
+	// THE TEST SEAM (failClaimReadOnce, store.go): the next claim read answers an
+	// injected error once, so a claim-gated decision's fail-closed branch is
+	// reachable. Production never sets it.
+	if s.failClaimReadOnce {
+		s.failClaimReadOnce = false
+		return nil, fmt.Errorf("arbiter: read wait claims: %w", errInjectedStore)
+	}
 	rows, err := s.db.Query(`
 		SELECT claim_id, owner_id, client_id, job_id, unit, priority, created_at, wait_start, withdrawn, host_ram_bytes
 		FROM wait_claims WHERE card_id = ?1 ORDER BY priority ASC, wait_start ASC`, card)

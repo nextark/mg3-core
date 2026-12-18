@@ -121,7 +121,7 @@ func newGraceRig(t *testing.T, grace time.Duration) *graceRig {
 			return QuiescenceProof{Quiescent: true, IdleSlots: []string{"slot-g"}}, nil
 		},
 		Completing: func(string, CompletionSignal) error { return nil },
-		Failing:    func(string, string, string) error { return nil },
+		Failing:    func(string, string, string, string) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)

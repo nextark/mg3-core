@@ -1,0 +1,118 @@
+{
+  "canvas": {
+    "width": 1920,
+    "height": 1200
+  },
+  "grid": {
+    "columns": 24,
+    "rows": 48,
+    "gutter": 16
+  },
+  "atmosphere": true,
+  "chrome": [
+    "header",
+    "alerts"
+  ],
+  "panes": [
+    {
+      "id": "header",
+      "kind": "chrome.header",
+      "rect": {
+        "col": 0,
+        "row": 0,
+        "w": 24,
+        "h": 6
+      },
+      "options": {
+        "card_a": "card-a",
+        "card_b": "card-b"
+      }
+    },
+    {
+      "id": "alerts",
+      "kind": "chrome.alerts",
+      "rect": {
+        "col": 10,
+        "row": 6,
+        "w": 7,
+        "h": 8
+      }
+    },
+    {
+      "id": "cmdcore",
+      "kind": "command.hero",
+      "rect": {
+        "col": 0,
+        "row": 6,
+        "w": 10,
+        "h": 22
+      }
+    },
+    {
+      "id": "web",
+      "kind": "web.sites",
+      "rect": {
+        "col": 17,
+        "row": 6,
+        "w": 7,
+        "h": 21
+      }
+    },
+    {
+      "id": "payments",
+      "kind": "recent.list",
+      "rect": {
+        "col": 17,
+        "row": 27,
+        "w": 7,
+        "h": 21
+      },
+      "options": {
+        "view": "PAYMENTS"
+      }
+    },
+    {
+      "id": "roster",
+      "kind": "roster.roster",
+      "rect": {
+        "col": 10,
+        "row": 14,
+        "w": 7,
+        "h": 34
+      }
+    },
+    {
+      "id": "desk",
+      "kind": "desk.console",
+      "rect": {
+        "col": 0,
+        "row": 28,
+        "w": 5,
+        "h": 20
+      }
+    },
+    {
+      "id": "field",
+      "kind": "field.console",
+      "rect": {
+        "col": 5,
+        "row": 28,
+        "w": 5,
+        "h": 20
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "wall",
+      "panes": [
+        "cmdcore",
+        "payments",
+        "web",
+        "roster",
+        "desk",
+        "field"
+      ]
+    }
+  ]
+}

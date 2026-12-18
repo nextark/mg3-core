@@ -3,6 +3,22 @@
 Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decision
 
 ## Done
+- [x] The config-driven resident restart route (2026-12-17, D19):
+      `POST /v1/runtime/restart` (`restart.go`) — validate, resolve the unit's
+      model, mint the arbiter's restart window at the demand arrival
+      (INV-arbiter-15), forward as `runtime.restart`, read the correlated
+      `restart.result` bounded (`restored` / the named refusal / `restarting`
+      on silence; fail-closed on an unwired seam). `stream_listener.go`
+      `SendRuntimeRestart` + the restart-result sink; `wiring.go` the sink +
+      the arbiter's `NoteRestartResult` clear. Pinned by
+      `core/wire/streamclient_restart_test.go` (the receive path) + the
+      `routePolicies` parity walk.
+- [x] The deploy-drain and legacy-lease routes journal-line themselves
+      (2026-12-18, D17/D18): every drain POST/DELETE carries an entry+outcome
+      `queue_drain` pair (GET stays line-free); the legacy lease route
+      journal-lines its status readback and every action outcome. Pinned by
+      `drain_test.go` `TestQueueDrainJournalLinesEveryOutcome` and
+      `legacy_lease_test.go` `TestLegacyLeaseJournalLinesTheReadback`.
 - [x] Release blocker B2 (2026-12-12, operator-ordered): `reconcileSlotIdle` validates the
       incarnation (epoch) guard BEFORE the freshness watermark — a rejected-incarnation report never
       lifts `lastSlotRev` or writes `lastSlot`. The old order updated the watermark first, so an

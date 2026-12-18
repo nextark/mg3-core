@@ -153,7 +153,7 @@ func NewFrame(kind string, payload json.RawMessage) (Frame, error) {
 		return Frame{}, NewWireError("invalid_frame", "frame payload is required", severityHigh)
 	}
 	switch kind {
-	case EventDispatched, EventCancel, EventChunk, EventCancelAck, EventOfferAck, EventProgress, EventResult, EventError, EventQuiescent, EventProfileState, EventRuntimeGrant, EventRuntimeWake, EventProfileDemand, EventSlotState, EventRuntimeStop, EventRuntimeStart, EventLifecycleResult, EventHello, EventAck, EventPing:
+	case EventDispatched, EventCancel, EventChunk, EventCancelAck, EventOfferAck, EventProgress, EventResult, EventError, EventQuiescent, EventProfileState, EventRuntimeGrant, EventRuntimeWake, EventProfileDemand, EventSlotState, EventRuntimeStop, EventRuntimeStart, EventLifecycleResult, EventRuntimeRestart, EventRestartResult, EventHello, EventAck, EventPing:
 	default:
 		return Frame{}, NewWireError("invalid_frame", "unknown frame kind "+kind, severityHigh)
 	}

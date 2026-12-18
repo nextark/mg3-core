@@ -116,6 +116,18 @@ type entryBreaker struct {
 	// in-progress interruption instead of counting. recordServed clears it
 	// with the streak (a served terminal starts the count over).
 	lastInterruption map[entryKey]time.Time
+	// lastIncident is the key's last COUNTED incident identity (the queue-fixes
+	// design note): the execution owner's interruption ID (the arbiter
+	// stop-grant ID, carried on the terminal as wire.Err.IncidentID). A
+	// terminal whose incident id EQUALS the key's last counted id is ABORBED
+	// regardless of when it lands — no 60 s window, no demotion gate: the id
+	// IS the proof it is the same event (one arbiter-stop killing N jobs is
+	// ONE count, at any spacing). A terminal with a NEW id, or no id, counts
+	// normally: the unknown-cause class keeps per-attempt counting plus the
+	// existing 60 s post-demotion absorb (the timestamp fallback stands for
+	// the class the review says to retain per-attempt). recordServed clears
+	// it with the streak (a served terminal starts the count over).
+	lastIncident map[entryKey]string
 }
 
 // newEntryBreaker builds the breaker from the validated registry values
@@ -128,27 +140,43 @@ func newEntryBreaker(policy entryBreakerPolicy) *entryBreaker {
 		streaks:          map[entryKey]int{},
 		demoted:          map[entryKey]time.Time{},
 		lastInterruption: map[entryKey]time.Time{},
+		lastIncident:     map[entryKey]string{},
 	}
 }
 
 // recordRunFailed counts one accept-then-fail run on the key and reports the
-// notice when this failure demotes it. One backend interruption counts ONCE:
-// once the key's demotion stands, every
-// terminal strictly inside the key's burstCollapseWindow is ABORBED into the
-// in-progress interruption — the streak is not incremented (it reads the
-// threshold, never 3×), no notice fires (the zero notice, false) — the
-// interruption is already counted. A terminal on a key whose demotion has
-// NOT landed always counts: the consecutive-run contract (three
+// notice when this failure demotes it. One backend interruption counts ONCE
+// two ways (the queue-fixes design note (L140 + L337)):
+//
+//   - IDENTIFIED (incidentID != ""): a terminal whose incident id equals the
+//     key's last COUNTED id is ABORBED regardless of when it lands (no 60 s
+//     window, no demotion gate — the id IS the proof it is the same event);
+//     a new id counts and becomes the key's last counted incident. One
+//     arbiter-stop killing N jobs is ONE count at any spacing.
+//   - UNKNOWN (incidentID == ""): the CURRENT behavior stands unchanged —
+//     per-attempt count; once the key's demotion stands, every terminal
+//     strictly inside the key's burstCollapseWindow (60 s) is ABORBED into
+//     the in-progress interruption.
+//
+// A terminal on a key whose demotion has NOT landed always counts (no absorb
+// without an identity match): the consecutive-run contract (three
 // accept-then-fail runs demote) and the row's class (c) — three SEPARATED
 // independent failures still trip — both need every terminal counted until
 // the key falls.
-func (b *entryBreaker) recordRunFailed(k entryKey, now time.Time) (EntryBreakerNotice, bool) {
+func (b *entryBreaker) recordRunFailed(k entryKey, now time.Time, incidentID string) (EntryBreakerNotice, bool) {
 	if b == nil {
 		return EntryBreakerNotice{}, false
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if last, ok := b.lastInterruption[k]; ok {
+	if incidentID != "" {
+		// The identity absorb: the id IS the proof it is the same event —
+		// timestamp-independent, demotion-gate-independent.
+		if last, ok := b.lastIncident[k]; ok && last == incidentID {
+			return EntryBreakerNotice{}, false
+		}
+		b.lastIncident[k] = incidentID
+	} else if last, ok := b.lastInterruption[k]; ok {
 		if elapsed := now.Sub(last); elapsed > 0 && elapsed < burstCollapseWindow {
 			if _, demoted := b.demoted[k]; demoted {
 				// Absorbed: the interruption is already counted and its
@@ -183,6 +211,7 @@ func (b *entryBreaker) recordServed(k entryKey) bool {
 	defer b.mu.Unlock()
 	delete(b.streaks, k)
 	delete(b.lastInterruption, k)
+	delete(b.lastIncident, k)
 	_, was := b.demoted[k]
 	delete(b.demoted, k)
 	return was
@@ -279,9 +308,11 @@ func (o *priorityOrderer) breakerHoldDetail(j Job) string {
 }
 
 // noteEntryOutcome feeds one successful terminal write to the breaker: code
-// is the error terminal's typed code, "" for a done terminal. Only a row an
-// entry accepted (executed_entry) is counted.
-func (q *Queue) noteEntryOutcome(j Job, code string) {
+// is the error terminal's typed code, "" for a done terminal; incidentID is
+// the terminal's interruption identity (wire.Err.IncidentID — the execution
+// owner's stop-grant ID, the queue-fixes design note), "" for an unknown-
+// cause terminal. Only a row an entry accepted (executed_entry) is counted.
+func (q *Queue) noteEntryOutcome(j Job, code, incidentID string) {
 	if j.ExecutedEntry == "" {
 		return
 	}
@@ -298,7 +329,10 @@ func (q *Queue) noteEntryOutcome(j Job, code string) {
 		// broken entry is still demoted. The mid-run death (run_failed) and the
 		// launch-phase expiry (launch_budget_exceeded) are the two transient
 		// codes the breaker counts; both name the (entry, runtime) that accepted.
-		if notice, demoted := q.order.entries.recordRunFailed(k, q.clock.Now()); demoted {
+		// An IDENTIFIED incident (the execution owner's stop-grant ID) is
+		// absorbed by identity, timestamp-independent; an unknown-cause terminal
+		// keeps per-attempt counting plus the 60 s post-demotion absorb.
+		if notice, demoted := q.order.entries.recordRunFailed(k, q.clock.Now(), incidentID); demoted {
 			log.Print(notice.Line())
 		}
 	}

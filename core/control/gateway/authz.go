@@ -43,6 +43,7 @@ const (
 	routeQueueRows       = "queue_rows"
 	routeQueueMetrics    = "queue_metrics"
 	routeQueueDrain      = "queue_drain"
+	routeCardLock        = "card_lock"
 	routeLease           = "gpu_lease"
 	routeLeaseStatus     = "gpu_status"
 	routeResume          = "job_resume"
@@ -52,6 +53,7 @@ const (
 	routeDeviceStop      = "runtime_device_stop"
 	routeDeviceStart     = "runtime_device_start"
 	routeDeviceStatus    = "runtime_device_status"
+	routeRestart         = "runtime_restart"
 	routePreparedPrepare = "prepared_prepare"
 	routePreparedReplace = "prepared_replace"
 	routePreparedRelease = "prepared_release"
@@ -86,6 +88,19 @@ var routePolicies = []routePolicy{
 	// above has strict mirrors, so the drain is not one of its fields).
 	{name: routeQueueDrain, methods: []string{http.MethodGet, http.MethodPost, http.MethodDelete},
 		pattern: "/v1/queue/drain"},
+	// The operator card lock (cardlock.go): the read/set/clear door over the
+	// arbiter's standing card locks (arbiter.md D25). The arbiter enforces
+	// the lock; this route is the only surface that sets and clears it.
+	{name: routeCardLock, methods: []string{http.MethodGet, http.MethodPost, http.MethodDelete},
+		pattern: "/v1/card/lock"},
+	// The config-driven resident restart (restart.go): the operator's own
+	// sanctioned door for a resident restart — drain-then-restore around the stop,
+	// never a release of the interactive hold. The body names {entry, unit, epoch};
+	// the demand crosses the one control<->execution channel as the disclosed
+	// runtime.restart event and the correlated restart.result answers it. Open like
+	// every other route (operator ruling — no auth).
+	{name: routeRestart, methods: []string{http.MethodPost},
+		pattern: "/v1/runtime/restart"},
 	{name: routeLease, methods: []string{http.MethodPost},
 		pattern: "/api/gpu/lease"},
 	{name: routeLeaseStatus, methods: []string{http.MethodGet},

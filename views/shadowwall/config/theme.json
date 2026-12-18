@@ -1,0 +1,44 @@
+{
+  "background": "#05060e",
+  "surface": "#141830",
+  "hairline": "#2a2f52",
+  "colors": {
+    "hero": "#f7f4ff",
+    "ok": "#dcd9f0",
+    "active": "#5ff2da",
+    "notable": "#f0c56a",
+    "warn": "#ff8a52",
+    "crit": "#f4514a",
+    "stale": "#5a5d80",
+    "text": "#ece8fb",
+    "text_dim": "#8a86ac",
+    "cool": "#6a78e0"
+  },
+  "type_scale": {
+    "hero": 180,
+    "strip": 56,
+    "title": 30,
+    "detail": 34,
+    "micro": 28,
+    "value": 64
+  },
+  "motion": {
+    "tween_ms": 450,
+    "fade_ms": 200,
+    "transition_ms": 550,
+    "pulse_hz": 0.25
+  },
+  "night": {
+    "enabled": true,
+    "from": "19:00",
+    "to": "07:00",
+    "kelvin": 3600,
+    "ramp_minutes": 45
+  },
+  "fonts": {
+    "display": "FiraSansCondensed-Light.ttf",
+    "data": "FiraCode-Retina.ttf",
+    "label": "FiraSans-Medium.ttf",
+    "value": "FiraCode-Medium.ttf"
+  }
+}

@@ -297,6 +297,7 @@ func (m *Manager) actuateStop(g wire.RuntimeGrant, seq uint64) {
 		return
 	}
 	b.stopInProgress = true
+	b.stopGrantID = g.GrantID
 	b.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), unitPollBound+time.Second)
 	defer cancel()
@@ -305,6 +306,7 @@ func (m *Manager) actuateStop(g wire.RuntimeGrant, seq uint64) {
 	}
 	b.mu.Lock()
 	b.stopInProgress = false
+	b.stopGrantID = ""
 	b.mu.Unlock()
 }
 
@@ -318,18 +320,49 @@ func (m *Manager) actuateStop(g wire.RuntimeGrant, seq uint64) {
 // was waiting on for readiness (2026-12-01; the "stopped 4 s after its start" of).
 func (b *Backend) Reserve() bool { return b.beginCompletion() }
 
+// ReserveID is Reserve's identity-carrying twin for callers outside this
+// package (the queue-fixes design note): it reports the same win/lose answer
+// AND, when the reservation LOST to an in-flight instructed stop, the stop
+// grant's ID (wire.RuntimeGrant.GrantID) that is stopping this backend — the
+// interruption identity the loser rides on its run_failed. The plane's
+// readiness gate (cardclient) calls this seam because the unexported
+// beginCompletionID is lifecycle-private; the correctness boundary is the same
+// one beginCompletionID documents: the ID is carried ONLY while a stop is IN
+// FLIGHT, never a stale grant.
+func (b *Backend) ReserveID() (bool, string) { return b.beginCompletionID() }
+
 // Unreserve ends a reservation Reserve granted.
 func (b *Backend) Unreserve() { b.serving.Add(-1) }
 
 // beginCompletion atomically wins or loses against an instructed stop.
 func (b *Backend) beginCompletion() bool {
+	ok, _ := b.beginCompletionID()
+	return ok
+}
+
+// beginCompletionID is beginCompletion's identity-carrying twin
+// (the queue-fixes design note): it reports the same win/lose answer AND,
+// when the completion LOST to an in-flight instructed stop, the stop grant's
+// ID (wire.RuntimeGrant.GrantID) that is stopping this backend — the
+// interruption identity the lifecycle records at the stop (actuateStop sets
+// stopGrantID beside stopInProgress). The ID rides the racing completion's
+// run_failed (the execution half of the incident identity the queue's entry
+// breaker dedups on). The correctness boundary: the ID is carried ONLY while
+// a stop is IN FLIGHT (stopInProgress) — a completion that loses to an
+// ALREADY-completed stop (b.stopped, no in-flight stop) or to any other state
+// reads the EMPTY id, never a stale grant (the id is cleared with
+// stopInProgress at the stop's end).
+func (b *Backend) beginCompletionID() (bool, string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.stopped || b.stopInProgress {
-		return false
+		if b.stopInProgress {
+			return false, b.stopGrantID
+		}
+		return false, ""
 	}
 	b.serving.Add(1)
-	return true
+	return true, ""
 }
 
 // stopReason names an arbiter-instructed stop by the grant that drove it.
@@ -388,7 +421,7 @@ func (m *Manager) stopUnitResident(g wire.RuntimeGrant) {
 			// grant observes the in-flight/confirmed stop and skips the redundant
 			// appctl stop, but still emits its own stopped line.
 			stopped := true
-			if m.unitStopGate(peer.Name) {
+			if m.unitStopGate(ctx, peer.Name) {
 				err := m.unitControl.Stop(ctx, peer.Name)
 				m.unitStopFinished(peer.Name, err)
 				stopped = err == nil
@@ -404,7 +437,7 @@ func (m *Manager) stopUnitResident(g wire.RuntimeGrant) {
 	// grant for the same unit observes the in-flight/confirmed stop and skips the
 	// redundant appctl stop, but still emits its own phase=stopped (drain proven
 	// by the confirmed stop the first grant proved).
-	if m.unitStopGate(unit) {
+	if m.unitStopGate(ctx, unit) {
 		if err := m.unitControl.Stop(ctx, unit); err != nil {
 			m.unitStopFinished(unit, err)
 			m.emitUnitState(g.Runtime, PhaseStopped, false, stopReason(g))

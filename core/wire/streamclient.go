@@ -522,7 +522,7 @@ func decodeInbound(f Frame, epoch string) (Event, error) {
 			return d, err
 		}
 		return ev, err
-	case EventCancel, EventRuntimeGrant, EventRuntimeWake, EventProfileDemand:
+	case EventCancel, EventRuntimeGrant, EventRuntimeWake, EventProfileDemand, EventRuntimeRestart:
 		return DecodePayload(f.Kind, f.Payload)
 	default:
 		return nil, nil

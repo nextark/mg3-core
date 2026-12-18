@@ -96,6 +96,17 @@ const (
 	// EventLifecycleResult is the execution plane's correlated answer of one
 	// lifecycle verb (see lifecycle_result.go — the disclosed wire addition carrying the transition's drain proof or refusal back to the control side, so the caller reads stopped/started or switch_not_idle instead of only a submission receipt, review 2026-12-11 blocker 1).
 	EventLifecycleResult = "lifecycle.result"
+	// EventRuntimeRestart is the config-driven resident restart demand (see
+	// restartdemand.go — the disclosed wire addition carrying the restart
+	// verb's {entry, unit, epoch} demand to the execution plane's
+	// Manager.Restart: drain-then-restore around the stop, never a release of
+	// the interactive hold).
+	EventRuntimeRestart = "runtime.restart"
+	// EventRestartResult is the execution plane's correlated answer of one
+	// restart demand (see restartdemand.go — the disclosed wire addition
+	// carrying `restored` or the named refusal back to the control side, the
+	// lifecycle family's result shape with the demand's epoch echoed).
+	EventRestartResult = "restart.result"
 )
 
 // Event is one control<->execution boundary message. Exactly one concrete event
@@ -164,6 +175,10 @@ func DecodePayload(kind string, payload json.RawMessage) (Event, error) {
 		return decodeAs[RuntimeStart](kind, payload)
 	case EventLifecycleResult:
 		return decodeAs[LifecycleResult](kind, payload)
+	case EventRuntimeRestart:
+		return decodeAs[RuntimeRestart](kind, payload)
+	case EventRestartResult:
+		return decodeAs[RestartResult](kind, payload)
 	default:
 		return nil, NewWireError("unknown_event", "unknown event kind "+kind, severityHigh)
 	}
@@ -542,6 +557,17 @@ type Err struct {
 	Code  string  `json:"code"`
 	Msg   string  `json:"message,omitempty"`
 	At    float64 `json:"at"`
+	// IncidentID is the execution owner's interruption identity (the queue-fixes
+	// design note): the arbiter stop-grant ID of the in-flight stop that
+	// killed this run, when the run's failure WAS that stop. It is ADDITIVE
+	// and opaque — compared, never interpreted (INV-config-5): the queue's
+	// entry breaker dedups a common identified incident by it, independently
+	// of timestamps. EMPTY is the valid unknown-cause shape (a terminal that
+	// predates the field, or a failure with no identifiable incident — the
+	// missing-is-valid discipline, the Timings model): Validate is unchanged
+	// and an old peer's frame decodes exactly as before. Never sniffed from
+	// the message, never a new code (INV-execution-15).
+	IncidentID string `json:"incident_id,omitempty"`
 }
 
 // Kind implements Event.

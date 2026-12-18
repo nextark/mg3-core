@@ -123,6 +123,15 @@ func (a *Arbiter) takePendingRestore() *wire.RuntimeGrant {
 		if busy {
 			continue
 		}
+		// THE CARD LOCK'S RESTORE SUPPRESSION (the card-lock design note point 5
+		// / R4c): while a lock stands whose pinned unit is NOT the card's
+		// resident, a resident restore would flip the locked model out — so no
+		// restore ships and the debt STAYS pending (it fires at the next sweep
+		// after the unlock). The lock creates no new restore debt; it only gates
+		// this pre-existing one. Under a.mu (cardLockRestoreBlocked → cardLocked).
+		if a.cardLockRestoreBlocked(card) {
+			continue
+		}
 		// A waiter is about to take the card: restoring the resident now only
 		// loads 22 GiB that the waiter's flip stops again (PLAN.md F9,
 		// 2026-11-04 11:34: a restore shipped on the very refusal that answered

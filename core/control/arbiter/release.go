@@ -14,6 +14,16 @@ import (
 // lease-ending decision with: the execution plane actuates it by
 // materializing the resident (the original `start_unit` half).
 func (a *Arbiter) restoreStart(card, leaseID string, now time.Time) *wire.RuntimeGrant {
+	// THE CARD LOCK'S RESTORE SUPPRESSION (the card-lock design note point 5 /
+	// R4c): while a lock stands whose pinned unit is NOT the card's resident, a
+	// restore of the resident would flip the locked model out — so no restore
+	// START is minted. The lock creates no new restore debt (its out-of-band
+	// actuation is the CLI's); it only gates pre-existing debt, which stays owed
+	// and fires at the next sweep after the unlock. Under a.mu (cardLocked's
+	// contract).
+	if a.cardLockRestoreBlocked(card) {
+		return nil
+	}
 	c, ok := a.reg.Card(card)
 	if !ok {
 		return nil
@@ -177,7 +187,17 @@ func (a *Arbiter) release(req Request) Result {
 		_ = a.store.delete(h.id)
 		a.noteHoldEnded(req.Card)
 		a.clearFlipAnchor(req.Card)
-		if a.demandPressure(req.Card, now) {
+		// THE CARD LOCK'S RESTORE SUPPRESSION on the immediate path: a non-
+		// resident lock makes restoreStart return nil, so an immediate restore
+		// here would DROP the owed debt — the answer would be Restore:"immediate"
+		// with no record and no pending debt, breaking the card-lock design note's
+		// point 5 ("the suppressed debt stays owed and fires after the unlock").
+		// The lock-suppressed case is therefore an OWED case too: restoreOwed
+		// records the debt (notePendingRestore, when the holder carried a flip
+		// anchor) and ships the stop marker, and the debt fires at the next sweep
+		// after the unlock — exactly as takePendingRestore's suppression keeps it
+		// pending.
+		if a.demandPressure(req.Card, now) || a.cardLockRestoreBlocked(req.Card) {
 			return a.restoreOwed(req, h, h.start, rule)
 		}
 		return Result{State: "released", Restore: "immediate", Refusal: refuse(req, "provably-dead holder restored immediately"),
@@ -309,7 +329,13 @@ func (a *Arbiter) release(req Request) Result {
 			Grant: stopGrant,
 		}
 	}
-	if a.demandPressure(req.Card, now) {
+	// THE CARD LOCK'S RESTORE SUPPRESSION on the immediate path: a non-resident
+	// lock makes restoreStart return nil, so an immediate restore here would DROP
+	// the owed debt. As in the dead-holder branch above, a lock-suppressed restore
+	// is an OWED case: restoreOwed records the debt and ships the stop marker; it
+	// fires at the next sweep after the unlock (the card-lock design note's
+	// point 5).
+	if a.demandPressure(req.Card, now) || a.cardLockRestoreBlocked(req.Card) {
 		return a.restoreOwed(req, h, anchor, rule)
 	}
 	// The restore re-arms the flip window (the original's `_mark_flip(
@@ -405,7 +431,14 @@ func (a *Arbiter) ReleaseJob(jobID string) {
 			// reaps them immediately (INV-arbiter-5/8).
 			h := holderFromRow(r, card, a.liveness, a.hostram, now)
 			if !h.isDead(checker, now, bounds.HeartbeatTimeout) {
-				continue
+				// The stop-aware exception (ROW L52): the arbiter's own stop of
+				// the row's unit ended the lease's raison d'être, so a LIVE row
+				// of the stopped unit releases at its job's terminal too. The
+				// release body withdraws the (client, job) claim and ends the
+				// hold, so the card is grantable to the waiter at once.
+				if !a.stoppedUnit(card, r.role, now) {
+					continue
+				}
 			}
 			_ = a.release(Request{Card: r.cardID, Owner: r.ownerID, Priority: r.priority, JobID: r.jobID})
 		}

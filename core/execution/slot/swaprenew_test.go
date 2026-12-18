@@ -79,7 +79,7 @@ func admitThroughSwap(t *testing.T, heartbeat time.Duration, swap func(*renewLog
 			return QuiescenceProof{Quiescent: true, IdleSlots: []string{"slot-s"}}, nil
 		},
 		Completing: func(string, CompletionSignal) error { return nil },
-		Failing:    func(string, string, string) error { return nil },
+		Failing:    func(string, string, string, string) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)

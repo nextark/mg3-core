@@ -38,6 +38,13 @@ const (
 	refusalKindQueueBusy            = "queue_busy"
 	refusalKindStopFailed           = "stop_failed"
 	refusalKindHostLock             = "host_lock"
+	// refusalKindCardLocked is the operator card lock's refusal: a request
+	// that would switch a card the operator has pinned to a named model. It
+	// is distinct from priority_low (a priority refusal) and from the `other`
+	// gap bucket — the lock is a standing enforcement state, so the refusal
+	// names it. Maps to wire `busy` (refusalstate.go): the requester retries;
+	// no spec value is invented.
+	refusalKindCardLocked = "card_locked"
 )
 
 // yieldReasonIdleFlip is the yield reason the idle-flip rule (decision.go,

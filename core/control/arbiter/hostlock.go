@@ -293,6 +293,10 @@ func (a *Arbiter) orphanExcludedStop(req Request, now time.Time) *wire.RuntimeGr
 				now.Add(time.Duration(restoreActuationWindowSecs)*time.Second), nil)
 			if g == nil {
 				a.leaseEvent(card, &holder{id: req.Owner}, "runtime_record_invalid", why, req.Owner, "INV-arbiter-4")
+			} else {
+				// ROW L52: the arbiter's OWN stop of the excluded unit is on
+				// record (stoprecord.go).
+				a.noteStoppedUnit(card, g.Runtime, g.GrantID, g.JobID, now)
 			}
 			return g
 		}

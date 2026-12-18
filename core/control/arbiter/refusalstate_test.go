@@ -34,6 +34,7 @@ var allRefusalKinds = []string{
 	refusalKindQueueBusy,
 	refusalKindStopFailed,
 	refusalKindHostLock,
+	refusalKindCardLocked,
 }
 
 // specRefusalStates parses shared/spec/lease.json's RefusalState enum.

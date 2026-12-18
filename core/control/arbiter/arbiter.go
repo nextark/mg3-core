@@ -54,6 +54,35 @@ type Arbiter struct {
 	// per-card flip trackers (INV-arbiter-5).
 	flips map[string]*flipTracker
 
+	// cardLocks is the operator card lock's standing state (cardlock.go): one
+	// in-memory pin per card, set and cleared only by the operator route. It
+	// is enforcement state, not a lease (no PID, no TTL, no job; never in
+	// OpenLeases) and ends at a control restart (like the standing drain). All
+	// reads and writes are under a.mu — no new lock.
+	cardLocks map[string]*cardLock
+
+	// stoppedUnits is the arbiter's OWN stop record (the stop-record design note,
+	// stoprecord.go): per card, per unit the arbiter stopped, the grant
+	// that drove it and the mint moment. The job-terminal seam (release.go
+	// ReleaseJob) consults it: a finished job whose unit the arbiter STOPPED
+	// releases at its terminal without D5's isDead guard (the stop ended the
+	// lease's raison d'être); a finished job whose unit was NOT stopped keeps the
+	// guard verbatim (the plain failed run's warm-park lease stands). Bounded
+	// state: cleared at the unit's next grant on the card, expired at
+	// stopRecordTTL. All reads and writes under a.mu.
+	stoppedUnits map[string]map[string]stoppedUnitRecord
+
+	// restartWindows is the arbiter's bounded restart record (restart.go): per
+	// card, per unit a config-driven resident restart demand named, the window's
+	// epoch and mint moment. The grant path's ONE gate reads it (grant.go — a
+	// model-changing demand is refused restart_pending while a window stands; a
+	// demand for the restarting unit's own model passes to the warm adopt). The
+	// window is minted at the demand arrival and cleared at the correlated result,
+	// the TTL or a positive peer-model report — NEVER at "unit inactive" (the
+	// stoprecord law's own warning: a plain stop carries no demand and releases the
+	// hold exactly as today). Bounded state, all reads and writes under a.mu.
+	restartWindows map[string]map[string]restartWindow
+
 	// extOutcome is the last logged decision per external requester on a
 	// card (noteExternal): the decision log names every CHANGE of outcome,
 	// never every poll. A claim's lapse forgets its requester's entry
@@ -539,6 +568,7 @@ func newArbiter(
 		cards:        sorted,
 		liveness:     src,
 		flips:        make(map[string]*flipTracker),
+		cardLocks:    make(map[string]*cardLock),
 		store:        st,
 		vram:         vram,
 		hostram:      hostram,

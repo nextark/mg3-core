@@ -49,9 +49,9 @@ func (b *Backend) Complete(ctx context.Context, jobID string, payload json.RawMe
 // synthesized from the accumulated stream so ParseCompletion/ExtractTimings
 // see the same contract shape as the non-streaming path.
 func (b *Backend) CompleteStream(ctx context.Context, jobID string, payload json.RawMessage, entry string, onDelta func(string)) (slot.ClientResult, error) {
-	if !b.beginCompletion() {
-		return slot.ClientResult{}, slot.NewRunError(slot.ClassTransient,
-			wire.CodeRunFailed, "backend is stopped or an arbiter stop is in progress")
+	if ok, incidentID := b.beginCompletionID(); !ok {
+		return slot.ClientResult{}, slot.RunErrorf(slot.ClassTransient,
+			wire.CodeRunFailed, "backend is stopped or an arbiter stop is in progress", incidentID)
 	}
 	defer b.serving.Add(-1)
 	started := time.Now()

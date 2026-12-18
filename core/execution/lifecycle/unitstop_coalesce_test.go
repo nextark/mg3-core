@@ -36,12 +36,13 @@ import (
 type countingUnitControl struct {
 	mu       sync.Mutex
 	stops    map[string]int
+	starts   map[string]int
 	active   map[string]bool
 	failStop map[string]bool
 }
 
 func newCountingUnitControl(active map[string]bool) *countingUnitControl {
-	return &countingUnitControl{stops: map[string]int{}, active: active, failStop: map[string]bool{}}
+	return &countingUnitControl{stops: map[string]int{}, starts: map[string]int{}, active: active, failStop: map[string]bool{}}
 }
 
 func (c *countingUnitControl) Stop(_ context.Context, unit string) error {
@@ -58,8 +59,16 @@ func (c *countingUnitControl) Stop(_ context.Context, unit string) error {
 func (c *countingUnitControl) Start(_ context.Context, unit string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.starts[unit]++
 	c.active[unit] = true
 	return nil
+}
+
+// startCount reads the Start counter under the fake's lock.
+func (c *countingUnitControl) startCount(unit string) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.starts[unit]
 }
 
 func (c *countingUnitControl) IsActive(_ context.Context, unit string) (bool, error) {
@@ -305,6 +314,61 @@ func TestARestoreStartResetsTheConfirmedStopState(t *testing.T) {
 	if got := uc.stopCount(resident); got != 2 {
 		t.Fatalf("after a restore-side start, the next stop must actuate again (2 Stop calls across two grants), got %d", got)
 	}
+}
+
+// TestAnExternallyRestartedUnitInvalidatesTheConfirmedStop is the 2026-12-15
+// wedge pin (the permanent fix's regression): the confirmed-stopped state must
+// not outlive a start that never went through the manager's start paths. The
+// live incident: the arbiter's stop confirmed the card-2 model-s unit stopped
+// (a clean appctl stop), an operator's RAW `appctl restart` brought it back
+// outside every manager start path, the engine then crashed and Restart=always
+// resurrected it — and every stop record for the next 50+ minutes skipped the
+// actuator (the gate read confirmed=true) and emitted only its phase=stopped
+// line while the live unit held the card.
+//
+// The gate re-proves a confirmation against the unit's own is-active answer: an
+// ACTIVE unit invalidates it and the next stop record actuates. This test drives
+// exactly that: stop (confirm) -> the unit comes back with no manager path in
+// sight (externalStart) -> the next stop record must actuate again.
+func TestAnExternallyRestartedUnitInvalidatesTheConfirmedStop(t *testing.T) {
+	t.Parallel()
+	const resident = "mg3-llm-model-medium-27b.service"
+	uc := newCountingUnitControl(map[string]bool{resident: true})
+	var states []string
+	m, card := unitManagerCounting(t, uc, &states)
+
+	// Stop the resident through the unit path: it stops and CONFIRMS the unit
+	// (no backend record stands, so the record routes to the unit-stop path).
+	recordStopFor(m, card, "video-stop")
+	waitForUnit(t, func() bool { return uc.stopCount(resident) >= 1 })
+	m.unitStopMu.Lock()
+	confirmed := m.unitStops[resident].confirmed
+	m.unitStopMu.Unlock()
+	if !confirmed {
+		t.Fatalf("the first stop did not confirm the unit: %+v", m.unitStops[resident])
+	}
+
+	// The unit comes back with NO manager start path in sight: a raw
+	// `appctl restart` or systemd's Restart=always after a crash. No
+	// unitStopReset runs — the confirmed state stands, and that is exactly
+	// what the gate must now survive.
+	uc.mu.Lock()
+	uc.active[resident] = true
+	uc.mu.Unlock()
+
+	// The next stop record for the unit: the gate re-proves the confirmation
+	// against the unit's live is-active answer, finds the unit ACTIVE, and
+	// opens — the record's stop actuates on the live unit (a real appctl stop,
+	// not a cached confirm).
+	recordStopFor(m, card, "video-stop-again")
+	waitForUnit(t, func() bool { return uc.stopCount(resident) >= 2 })
+
+	if got := uc.stopCount(resident); got != 2 {
+		t.Fatalf("after an external restart the next stop must actuate again (2 Stop calls across two stop-completions), got %d", got)
+	}
+	// The record still emits its own phase=stopped line (the ledger-unchanged
+	// contract holds through the invalidation).
+	waitForUnit(t, func() bool { return countStoppedStates(&states) >= 2 })
 }
 
 // unitManagerCounting is unitManager over a countingUnitControl (the same

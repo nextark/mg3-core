@@ -36,7 +36,7 @@ func TestFailedStartReleasesTheGrantedLeaseWithoutReprobing(t *testing.T) {
 		Select:     batchSelector{},
 		Quiescence: func(string) (QuiescenceProof, error) { return QuiescenceProof{Quiescent: true}, nil },
 		Completing: func(string, CompletionSignal) error { return nil },
-		Failing:    func(string, string, string) error { return nil },
+		Failing:    func(string, string, string, string) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)

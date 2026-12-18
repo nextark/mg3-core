@@ -299,6 +299,32 @@ only component that may stop or start a resident model.
   the strongest demand end to end: it never waits (rank 0 ranks first, bars
   every claim) and never ages or becomes due in the queue (INV-queue-3 as
   amended). Owner: core/control/arbiter (the hold), core/config (the knob).
+- INV-arbiter-15 (2026-12-17, the restart design note): a config-driven
+  resident restart is a CODE-CONTROLLED VERB on the execution plane
+  (`Manager.Restart` — drain at the job boundary, restore the card's
+  CONFIGURED resident), NOT an arbiter decision and NOT gated by the arbiter.
+  The arbiter is TOLD: the demand arrival mints a bounded restart window keyed
+  on the (card, unit) pair the demand names (the demand's own unit — never the
+  lane-resident collapse, or the gate would be vacuous), and under that window
+  the card is CLOSED to a model change: a model-changing demand (a different
+  model, or a unit-less borrower) is refused `restart_pending` with its
+  durable claim standing (INV-arbiter-11) — the hold STANDS across the restart
+  instead of being released like a plain stop. A demand for the restarting
+  unit's OWN model passes the gate and lands at the warm adopt the moment the
+  unit is back. The window ends at the correlated restart result (the primary
+  clear), the TTL backstop (restartWindowTTL, 10 min — the verb's drain bound
+  plus margin), or a POSITIVE peer-model report on the card (a departure); it
+  never clears at "unit inactive" (the stoprecord law's warning). No flip, no
+  stop decision and no stop-record is minted for a restart (the drain proof
+  belongs to the plane; `stoppedUnits` keys on arbiter stops, and a restart is
+  not one). Re-minting the same (card, unit) refreshes the window's `at`,
+  never stacks a second entry. Owner: core/control/arbiter (the record + the
+  one gate in grant.go), core/execution/lifecycle (the verb),
+  core/control/gateway (the demand route). Pinned by
+  `core/control/arbiter/restart_test.go` (the hold pin, the three-restarts
+  pin, the plain-stop negative, the TTL backstop and the idempotency fold;
+  the gate removal, the window-read removal and the TTL removal each proven
+  RED here; the unit-inactive law is structural — one mint site).
 
 ## Wire / state
 
@@ -533,7 +559,9 @@ restore grace, the release-side flip-hold defer — stand; this is also the
 record where a holder row is already gone but no leaver mark stands),
 `release=cooloff` (a flip cool-off stands for the resident's hot model; a
 stronger waiter may take the card through it, the window keeps standing for
-its remainder); `-` where no release rule governs (a free card, a VRAM fence,
+its remainder), `release=rank_gate` (the rank gate stands: a unit-less external
+requester may not flip the resident over a standing coder claim of strictly
+stronger rank, 2026-12-16); `-` where no release rule governs (a free card, a VRAM fence,
 the host lock). A grant carries the rule on its Result the same way (`Rule`),
 captured before the batch-leaver mark's grant-side clear. The
 `external_claim` line's `why=` is the same fact by the same rule
@@ -575,6 +603,26 @@ withdrawal (`WithdrawDemand`, RecordDemand's other half), which withdraws that
 holder, whose next lease can name the very same job; a withdrawal through
 release ended that lease and shipped a stop against the start it had just
 admitted.
+
+THE ARBITER'S OWN STOP ENDS THE CLAIM AT THE STOP (2026-12-16): the warm-window
+law protects a lease a live actor still owns for the warm window — a PLAIN
+failed run keeps it. It does NOT protect a lease whose unit the ARBITER ITSELF
+stopped: the stop ended the lease's raison d'être, so the job-terminal seam
+(`ReleaseJob`) releases the stopped unit's standing lease at its terminal
+WITHOUT the provably-dead guard, and the release body withdraws the stopped
+unit's (client, job) claim (`withdrawClaim` + `noteHoldEnded`), so the card is
+grantable to the waiter the stop was made for AT the stop — never outlived to
+a dead-reap (`reap reason=dead`). The key is the arbiter's OWN stop of the unit
+(its stop-record, `stoprecord.go`), minted at every actuated stop site and
+cleared at the unit's next grant on the card; it is NEVER keyed on "unit
+inactive" or "run failed" alone — a plain failed run with no arbiter stop keeps
+its warm-park lease (INV-arbiter-8's guard stays verbatim for every
+non-stopped unit). The record is bounded state (`stoppedUnits`, cleared at the
+unit's next grant, expired at `stopRecordTTL`). The execution half is the
+boundary's no-park guard (`core/execution/slot/boundary.go`: a failed run
+carrying the stop's grant identity — `wire.Err.IncidentID` — never parks;
+docs/contracts/execution.md INV-execution-20a). Owner: core/control/arbiter +
+core/execution/slot.
 
 Lease release:
 
@@ -681,11 +729,38 @@ debt). A `card_locked` refusal is a standing claim (INV-arbiter-11): its
 journal line and the queue's entry-hold `hold_detail` carry the lock's
 substance, and the queue overview's `queue_lock` field carries its word.
 
+Restart-window surface (INV-arbiter-15, the restart design note,
+`core/control/arbiter/restart.go` — the config-driven resident restart):
+`NoteRestartDemand(card, unit, model, epoch, now)` mints the bounded window
+(the route's call at the demand arrival — the ONE mint site; a re-mint of the
+same (card, unit) refreshes `at`, never stacks), `NoteRestartResult(card,
+unit, ok, epoch, now)` clears it at the correlated result (the primary clear;
+a mismatched or missing window is a refused no-op), and the read
+`restartPending(card, req, now)` answers the grant gate: a model-changing
+demand (a different `req.Unit`, or a unit-less borrower) on a card whose
+restart window stands is refused `restart_pending` with its claim standing and
+`Rule "release=restart_pending"`; a demand for the window's own unit passes.
+The window ends also at the TTL backstop (`restartWindowTTL`, 10 min) or a
+positive peer-model report (the card is no longer the restarting unit's card —
+a departure, the same clear a peer start spends); it never clears at "unit
+inactive". Every path is under the arbiter's one lock; the journal carries
+`restart_mint` / `restart_result` lines through `leaseEvent`. Pinned by
+`core/control/arbiter/restart_test.go`.
+
 ## Who gets the card
 
 One rule set, in the order it is applied (operator rulings 2026-10-31,
 2026-11-01, 2026-11-09, 2026-11-11). "Claim" is a standing waiting claim on
 that card; "external" is a requester that names no runtime (`unit`).
+Before the rule set runs, the grant path carries the gates that sit ahead of
+it: the waiter bar, the operator card lock, and — ahead of the warm-adopt
+cool-off — the restart-pending gate (INV-arbiter-15, the restart design note,
+`core/control/arbiter/restart.go`): while a restart window stands on the
+card, a model-changing demand (a different model, or a unit-less borrower) is
+refused `restart_pending` with its claim standing and the hold STANDS across
+the restart instead of being released like a plain stop; a demand for the
+restarting unit's OWN model passes to the warm adopt. Pinned by
+`core/control/arbiter/restart_test.go`.
 
 1. **A running job is never interrupted.** Every hand-over happens at a job
    boundary: the holder's renewal reports the yield, the holder finishes its
@@ -760,6 +835,29 @@ that card; "external" is a requester that names no runtime (`unit`).
    `TestCrossRuntimeGraceLapseLetsFlipShip`,
    `TestStrongerCrossRuntimeDemandSwitchesAtOnce` and
    `TestExternalBorrowerKeepsTheFlipCooloff`.
+ 2c. **The rank gate: a unit-less requester never flips the resident over a
+   standing coder claim (operator 2026-12-16).** The 2026-12-14 rank model
+   (`rank = priority*10 + external*5`, `llmbatch.go`) is enforced on the
+   release-carry path but was NOT on the acquire/flip path: a unit-less
+   external requester flipped the card's resident over a standing equal-band
+   coder claim (live 2026-12-16: twelve external-requested flips in 90 min
+   while P1 coders queued; the coder escaped only via the 300 s turn bound).
+   The operator's law: a same-priority external never offsets a coder and a
+   coder never yields to an external at the same priority — with the queue
+   non-empty the decision is priority + grace, not whoever's model is loaded.
+   The gate (`grant.go`'s resident-flip branch, after the flip hold and before
+   the stop) refuses a unit-less request whose rank is WEAKER than a standing
+   coder claim's (`externalFlipBlockedByStrongerClaim`, the claim ledger read
+   WITHOUT the freshness filter: a coder claim that still stands is demand the
+   flip must not run over, however old — the incident's external requester
+   out-polled the coder's claim and the waiter bar failed open on it). The
+   refusal is `busy` (`release=rank_gate`) with the external's claim standing
+   (INV-arbiter-11) and NO stop decision shipped; the coder proceeds on its
+   own dispatch. It is the flip path's backstop: the waiter bar (`tieRefused`)
+   already refuses an equal-band external over a FRESH coder claim with
+   `higher_priority_waiter` before the flip is reached. A strictly stronger
+   external (P1 over a P2 coder claim) and a card with no coder claim are
+   unaffected. Pinned by `rank_gate_test.go`.
 3. **Inside a band the card stays with the batch it is running.**
    - An external batch: an external holder that goes on to its next job (a
      renewal naming a new job, or one job id ridden past the 300 s turn bound)

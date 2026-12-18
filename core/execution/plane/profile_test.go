@@ -747,7 +747,7 @@ func TestRequireRegisteredAnchor(t *testing.T) {
 // whose boundary is still open). A switch requires both empty; the claims are
 // sorted for deterministic evidence.
 func TestRouterEntryClaims(t *testing.T) {
-	r := newRouter(&wPSender{}, nil, func(string) {}, func(wire.RuntimeGrant) {}, func(wire.ProfileDemand) {}, nil, nil)
+	r := newRouter(&wPSender{}, nil, func(string) {}, func(wire.RuntimeGrant) {}, func(wire.ProfileDemand) {}, nil, nil, nil)
 	r.jobs["j2"] = &jobRecord{entry: wPEntry, running: true}
 	r.jobs["j1"] = &jobRecord{entry: wPEntry}
 	r.jobs["other"] = &jobRecord{entry: "remote-other", running: true}

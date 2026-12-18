@@ -749,7 +749,7 @@ func (q *Queue) completeWith(jobID string, result any, toolFollowup bool, execut
 	// the source's consecutive hard-refusal streak.
 	q.breaker.recordBenign(j)
 	// INV-queue-25: the entry that ran it served.
-	q.noteEntryOutcome(j, "")
+	q.noteEntryOutcome(j, "", "")
 	return &j, nil
 }
 
@@ -759,7 +759,14 @@ func (q *Queue) completeWith(jobID string, result any, toolFollowup bool, execut
 // extends the source's consecutive streak; any other code breaks it. The
 // breaker observes only SUCCESSFUL terminal writes (a write that loses the
 // terminal race is not a new run outcome).
-func (q *Queue) Fail(jobID, code, message string) (*Job, error) {
+//
+// The variadic incidentID is the terminal's interruption identity (CORE_
+// REQUESTS 2026-12-11 L337): the execution owner's stop-grant ID carried on
+// the job.error (wire.Err.IncidentID), fed to the entry breaker so one common
+// identified incident counts ONCE independent of timestamps. Omitted (the
+// overwhelming majority of terminals) reads the unknown-cause shape:
+// per-attempt counting, unchanged.
+func (q *Queue) Fail(jobID, code, message string, incidentID ...string) (*Job, error) {
 	defer q.syncDemand()
 	now := float64(q.clock.Now().Unix())
 	reason := code
@@ -812,8 +819,17 @@ func (q *Queue) Fail(jobID, code, message string) (*Job, error) {
 		q.breaker.recordBenign(j) // any other run outcome breaks the streak
 	}
 	// INV-queue-25: an accept-then-fail run counts on the entry that took it.
-	q.noteEntryOutcome(j, code)
+	q.noteEntryOutcome(j, code, firstIncident(incidentID))
 	return &j, nil
+}
+
+// firstIncident reads the variadic incident identity: "" when the terminal
+// carries none (the unknown-cause shape — per-attempt counting, unchanged).
+func firstIncident(incidentID []string) string {
+	if len(incidentID) > 0 {
+		return incidentID[0]
+	}
+	return ""
 }
 
 // FailRunning writes the named terminal error ONLY for a row that is STILL
@@ -829,7 +845,7 @@ func (q *Queue) Fail(jobID, code, message string) (*Job, error) {
 // The terminal bookkeeping mirrors Fail exactly (the turn-end anchor, the
 // breaker, the entry-outcome count): this is a terminal error like any other,
 // scoped to the one still-running row of the one entry.
-func (q *Queue) FailRunning(jobID, entry, code, message string) (*Job, error) {
+func (q *Queue) FailRunning(jobID, entry, code, message string, incidentID ...string) (*Job, error) {
 	defer q.syncDemand()
 	now := float64(q.clock.Now().Unix())
 	reason := code
@@ -873,7 +889,7 @@ func (q *Queue) FailRunning(jobID, entry, code, message string) (*Job, error) {
 	} else {
 		q.breaker.recordBenign(j)
 	}
-	q.noteEntryOutcome(j, code)
+	q.noteEntryOutcome(j, code, firstIncident(incidentID))
 	return &j, nil
 }
 
@@ -945,7 +961,7 @@ func (q *Queue) RequeueLaunch(jobID, entry string) (*Job, error) {
 	// count keys on the `entry` the attempt ran on (the caller's executing
 	// entry), not the (now-empty) row field — a re-queued row must still count
 	// on the entry whose launch expired.
-	q.noteEntryOutcomeOn(j, entry, wire.CodeLaunchBudgetExceeded)
+	q.noteEntryOutcomeOn(j, entry, wire.CodeLaunchBudgetExceeded, "")
 	// D47: the reroute's release transition — a re-queued attempt is no longer
 	// an occupying continuation candidate on the entry it launched on (the
 	// claim was bound to THIS job: on the next accept on any entry the
@@ -959,12 +975,12 @@ func (q *Queue) RequeueLaunch(jobID, entry string) (*Job, error) {
 
 // noteEntryOutcomeOn counts one launch expiry on the GIVEN entry (the re-queue path's executed_entry is already cleared, so it cannot read the row's field —, INV-queue-25). It mirrors noteEntryOutcome's
 // breaker feed for the launch_budget_exceeded code only.
-func (q *Queue) noteEntryOutcomeOn(j Job, entry, code string) {
+func (q *Queue) noteEntryOutcomeOn(j Job, entry, code, incidentID string) {
 	if entry == "" {
 		return
 	}
 	k := q.order.entryKeyOf(j, entry)
-	if notice, demoted := q.order.entries.recordRunFailed(k, q.clock.Now()); demoted {
+	if notice, demoted := q.order.entries.recordRunFailed(k, q.clock.Now(), incidentID); demoted {
 		log.Print(notice.Line())
 	}
 }

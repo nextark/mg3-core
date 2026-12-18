@@ -201,6 +201,48 @@ func (a *Arbiter) crossRuntimeGrace(card string, req Request, now time.Time) tim
 	return time.Time{} // the window lapsed: the flip is no longer held
 }
 
+// externalFlipBlockedByStrongerClaim reports whether a unit-less (external)
+// requester's flip of the resident is barred by a standing managed coder claim
+// of strictly stronger rank. The rank model (rank = priority*10 + external*5,
+// llmbatch.go) makes a managed coder claim at the same band always strictly
+// stronger than the equal-band external (coder P1 = 10 beats external P1 =
+// 15), so a coder never yields to an external requester at the same priority:
+// the resident is a readiness mechanism, not a flip-flop — when the queue is
+// non-empty the decision is priority + grace, not whoever's model is loaded.
+//
+// The claim ledger is the queue's own standing-demand record (queuedemand.go):
+// a claim stands for its (client, job) until the job stops waiting or withdraws.
+// The gap this gate closes was the freshness window — the waiter bar and the
+// release carry only weigh a claim INSIDE it, so a coder whose claim had aged
+// out (its job queued but not yet offered, the queue's next poll still ahead)
+// was invisible and an equal-band external flipped the resident over it. This
+// gate reads the ledger WITHOUT the freshness filter: a coder claim that still
+// stands is demand the flip must not run over, however old (the queue
+// re-signals and the claim's life is the queue's to manage). A WITHDRAWN claim
+// is gone (the job stopped waiting) and never bars. An unreadable ledger fails
+// closed (no flip on a guess), the same law as every other gate here. A managed
+// requester (Unit != "") is never barred here — its own rank-correct flip path
+// owns it.
+func (a *Arbiter) externalFlipBlockedByStrongerClaim(card string, req Request, now time.Time) bool {
+	if req.Unit != "" {
+		return false // a managed requester: its own rank-correct path owns it
+	}
+	reqRank := rankOf(req)
+	claims, err := a.store.waitClaimsView(card, now, 0) // 0 = no freshness filter
+	if err != nil {
+		return true // fail closed: an unreadable claim set cannot authorize a flip
+	}
+	for _, c := range claims {
+		if c.Withdrawn || c.Unit == "" || !a.coderClaim(c) {
+			continue // only coder (managed + coder-reporter) claims bar the flip
+		}
+		if holderRank(c.Unit, c.Priority) < reqRank {
+			return true // a strictly stronger coder claim stands
+		}
+	}
+	return false
+}
+
 // coolOffHolds reports whether the flip cool-off keeps a waiting claim off
 // the card now: its work would flip the card's loaded resident (an external
 // or excluded unit; every other managed unit runs under the lane, laneUnit)

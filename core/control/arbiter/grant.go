@@ -19,6 +19,50 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 		return a.refuse(ls, req, bounds, reason)
 	}
 
+	// THE OPERATOR CARD LOCK (the card-lock design note point 6): a card the
+	// operator has pinned to a named model refuses any request that would
+	// switch it. The gate runs AFTER the waiter bar (a lock-unit request stays
+	// subject to the normal priority bar — the lock pins the MODEL, not a
+	// priority) and BEFORE the warm-adopt/flip section (that is what stops the
+	// resident for a non-lock unit). cardLockAllows reads req.Unit DIRECTLY
+	// (never laneUnit): a same-unit request passes (L1 — the lock never
+	// deadlocks its own model's work); a different managed unit and a unit-less
+	// request on a card whose loaded report is not the locked unit are refused
+	// card_locked. The refusal leaves the claim standing like every other wait
+	// (INV-arbiter-11) and names the lock's own substance.
+	if allow, locked := a.cardLockAllows(ls.card, req); locked && !allow {
+		if lock, ok := a.cardLocked(ls.card); ok {
+			if err := a.standWaiting(ls, req); err != nil {
+				return Result{State: refusalKindOther, Refusal: refuse(req, sprintf("waiting claim not durable: %v", err))}
+			}
+			return Result{State: refusalKindCardLocked, RetryAfter: a.askAgainHint(ls.card),
+				Refusal: refuse(req, lockRefusal(lock))}
+		}
+	}
+
+	// THE RESTART PENDING GATE (restart.go): a config-driven resident restart
+	// stands as a bounded window, minted at the demand arrival. While it stands the
+	// card is CLOSED to a model change: a model-changing demand (a different model,
+	// or a unit-less borrower) is refused `restart_pending` and leaves its durable
+	// claim standing (INV-arbiter-11) — the hold STANDS across the restart instead
+	// of being released like a plain stop (the row's defect: the released hold let a
+	// queued different-model job flip the card seven times in 25 minutes). A demand
+	// for the restarting unit's OWN model passes the gate and lands at the warm adopt
+	// the moment the unit is back. The gate never mints a flip, a stop decision or a
+	// stop-record (the drain proof belongs to the plane; the `stoppedUnits` record
+	// keys on arbiter stops, and a restart is not one).
+	if rec, remaining := a.restartPending(ls.card, req, now); !rec.at.IsZero() {
+		if err := a.standWaiting(ls, req); err != nil {
+			return Result{State: refusalKindOther, Refusal: refuse(req, sprintf("waiting claim not durable: %v", err))}
+		}
+		return Result{State: "busy",
+			RetryAfter: min(remaining, a.askAgainHint(ls.card)),
+			Refusal:    refuse(req, sprintf("restart_pending: %s is restarting (%s left); the card's model is being restored", rec.model, remaining)),
+			// The refusal names the rule it used (the journal reads it back —
+			// release=restart_pending): the hold states its WHY, not a bare busy.
+			Rule: "release=restart_pending"}
+	}
+
 	// THE WARM ADOPT'S COOL-OFF (operator 2026-12-06: "a p5 has to give much
 	// more time cooloff (and used to) to a p1 before a p5 takes it after a p1
 	// last turn ended"). The flip cool-off bars a strictly weaker requester
@@ -220,6 +264,27 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 							// queued work: its warm holds stand).
 							Rule: "release=interactive_hold"}
 					}
+					// THE RANK GATE: a unit-less (external) requester may not
+					// flip the resident over a LIVE coder claim of strictly
+					// stronger rank — a coder never yields to an external
+					// requester at the same priority (the rank model: coder P1 =
+					// 10 beats external P1 = 15). The resident is a readiness
+					// mechanism, not a flip-flop: with the queue non-empty the
+					// decision is priority + grace, not whoever's model is
+					// loaded. It stands AFTER the flip hold (the hold's own
+					// refusal names itself, externalwhy_test) and BEFORE the
+					// flip. The refusal leaves the external's claim standing
+					// (INV-arbiter-11) and names the rule; the managed claim
+					// proceeds on its own dispatch (adopts the resident, or does
+					// its own rank-correct flip).
+					if a.externalFlipBlockedByStrongerClaim(ls.card, req, now) {
+						if err := a.standWaiting(ls, req); err != nil {
+							return Result{State: refusalKindOther, Refusal: refuse(req, sprintf("waiting claim not durable: %v", err))}
+						}
+						return Result{State: "busy", RetryAfter: a.askAgainHint(ls.card),
+							Refusal: refuse(req, "a stronger managed claim stands: the coder's turn holds the card"),
+							Rule:    "release=rank_gate"}
+					}
 					// THE FLIP (the ported turn-taking — the retired acquire
 					// stops the resident and tells the requester "go for it"):
 					// ONE grant family. The stop decision rides the Result; the
@@ -270,6 +335,25 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 					} else {
 						a.disarmResident(ls.card)
 						a.markPendingFlip(ls.card, req)
+						// ROW L52: the arbiter's OWN stop of the unit is on
+						// record, so the job-terminal seam releases the stopped
+						// unit's lease at its stop instead of leaving the claim
+						// to outlive the failed run to a dead-reap (stoprecord.go).
+						// THE KEY SPACE IS ONE: the stop's resolved runtime (the
+						// wedge-ruled identity the wire names). The pre-clear
+						// above reaped every row (released/yielded included), so
+						// no row role exists at this mint: the stop names the
+						// resident (or the loaded peer) — the unit whose row the
+						// seam releases, the resident's key IS a resident row's
+						// role — and a peer wedge stop with no row names the peer
+						// it stopped. The row-role alignment the terminal seam
+						// needs lives where a row exists: buildGrantRecord's stop
+						// family (the surrendering row's own role), the held-card
+						// and host-lock mints (the loaded runtime / the excluded
+						// unit's own key). The review's F1 (2026-12-16) traced
+						// every mint against the read/clear key space: no
+						// reachable mint diverges.
+						a.noteStoppedUnit(ls.card, grant.Runtime, grant.GrantID, grant.JobID, now)
 					}
 					// Item 6: the rule that governs the holder's handoff. A
 					// pre-cleared or already-released row left its rule behind
@@ -706,6 +790,10 @@ func (a *Arbiter) applyGrant(ls *leaseState, req Request, bounds config.ArbiterB
 	}
 	// once the runtime is gone (heldcards.go).
 	a.noteHeldRestores(req.Unit, req.Owner, now)
+	// ROW L52: the granted unit's stop is spent (the unit is loaded again under
+	// this grant), so its stop record is dropped — bounded state, no entry
+	// outlives the moment it described (stoprecord.go).
+	a.clearStoppedUnit(req.Card, req.Unit)
 	// The flip cool-off's hot-model evidence: a grant for the resident's own
 	// unit is model demand (helpers.go cardFlipCooloff). The INTERACTIVITY gate
 	// — only an INTERACTIVE turn (a coder/
@@ -830,6 +918,11 @@ func (a *Arbiter) buildGrantRecord(req Request, h *holder, winner *holder, stopp
 		if err := rec.Validate(); err != nil {
 			return nil, sprintf("runtime_record_invalid: %s", err)
 		}
+	} else {
+		// ROW L52: a grant family that stops the surrendered runtime records
+		// the arbiter's OWN stop of that unit (stoprecord.go), so the
+		// job-terminal seam releases the stopped unit's lease at the stop.
+		a.noteStoppedUnit(req.Card, rec.Runtime, rec.GrantID, rec.JobID, a.now())
 	}
 	return rec, ""
 }

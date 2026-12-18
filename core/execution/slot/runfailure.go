@@ -112,10 +112,44 @@ type RunError struct {
 	Class RefusalClass
 	Code  string
 	Msg   string
+	// IncidentID is the execution owner's interruption identity (the queue-fixes
+	// design note): the arbiter stop-grant ID of the in-flight stop that
+	// killed this run, when the run's failure WAS that stop (the lifecycle's
+	// racing-completion path — beginCompletionID). ADDITIVE and opaque:
+	// compared, never interpreted (INV-config-5); empty for every other
+	// failure (a genuine mid-run death, a transport EOF, an unknown fault —
+	// "retain per-attempt counting when cause is unknown"). It rides the
+	// boundary's job.error as wire.Err.IncidentID; never sniffed from the
+	// message, never a new code (INV-execution-15).
+	IncidentID string
 }
 
 // Error implements error.
 func (e *RunError) Error() string { return e.Code + ": " + e.Msg }
+
+// WithIncident returns a copy of the failure carrying the incident identity
+// (the execution owner's interruption ID — the lifecycle's stop-grant path).
+// It is the additive seam the racing-completion run_failed uses: the closed
+// vocabulary's constructors keep their signatures, and only the one path that
+// KNOWS the stop grant's ID attributes it. An empty id is the valid
+// unknown-cause shape and changes nothing.
+func (e *RunError) WithIncident(id string) *RunError {
+	if e == nil || id == "" {
+		return e
+	}
+	out := *e
+	out.IncidentID = id
+	return &out
+}
+
+// RunErrorf builds a typed run failure carrying an incident identity
+// (the queue-fixes design note): NewRunError's closed coercion plus the
+// additive IncidentID. The id is opaque data (INV-config-5): the caller names
+// the interruption (the arbiter stop-grant ID), never a minted counter and
+// never message text. An empty id reads the unknown-cause shape unchanged.
+func RunErrorf(class RefusalClass, code, msg, incidentID string) *RunError {
+	return NewRunError(class, code, msg).WithIncident(incidentID)
+}
 
 // NewRunError builds a typed run failure. Unknown class/code values fail
 // closed to the safe typed fallbacks (ClassTransient / RunFailedCode) — a

@@ -223,7 +223,7 @@ func TestOfferOnProfiledRemoteSlotAcceptsWhenThePinnedModelServed(t *testing.T) 
 				Select:     piActorSelector{key: rs.Key()},
 				Quiescence: func(string) (slot.QuiescenceProof, error) { return slot.QuiescenceProof{}, fmt.Errorf("unused") },
 				Completing: func(string, slot.CompletionSignal) error { return nil },
-				Failing:    func(string, string, string) error { return nil },
+				Failing:    func(string, string, string, string) error { return nil },
 			})
 			if err != nil {
 				t.Fatal(err)

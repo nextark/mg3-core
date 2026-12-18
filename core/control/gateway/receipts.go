@@ -363,6 +363,14 @@ func (s *Server) handleQueueOverview(w http.ResponseWriter, r *http.Request) {
 	// (the queued count, the longest-running row, the store-backed observed
 	// average — a fact about completed generations, not a prediction; with
 	// no completed generation the value is unknown and the flag says so).
+	// queue_lock carries the standing card lock's word (CardLockSummary:
+	// every standing lock's reason joined with "; "), null when none stands
+	// (docs/contracts/queue.md "queue_lock"; display only, INV-config-5).
+	lockSummary := s.arb.CardLockSummary()
+	var lockWord *string
+	if lockSummary != "" {
+		lockWord = &lockSummary
+	}
 	ov := queueOverview{
 		QueueDepth:         wins.QueuedCount,
 		QueuedDepth:        wins.QueuedCount,
@@ -370,7 +378,7 @@ func (s *Server) handleQueueOverview(w http.ResponseWriter, r *http.Request) {
 		RunningPriority:    wins.RunningPriority,
 		AvgJobSecs:         wins.AvgJobSecs,
 		AvgJobSecsKnown:    wins.AvgJobSecsKnown,
-		QueueLock:          nil,
+		QueueLock:          lockWord,
 		Jobs:               jobViews,
 		Cards:              cardViews,
 		ExecutionScheduler: execSchedulerView{Continuation: cont, Stages: map[string]any{}},

@@ -317,6 +317,12 @@ func wireGatewayWithHost(reg *config.Registry, stateDir, streamAddr string, list
 		// device control channel.
 		StopSink:  stopSender(sl),
 		StartSink: startSender(sl),
+		// The config-driven resident restart demand: the same stream outbox's sender
+		// — the disclosed runtime.restart event to the execution plane's
+		// Manager.Restart verb (drain at the job boundary, restore the card's
+		// CONFIGURED resident). A restart is NOT grant-family: no token gates it (the
+		// grant gate must never see one).
+		RestartSink: restartSender(sl),
 		// The client-gone clear path's running-job half (the original's
 		// request_job_cancel): the job.cancel frame to the execution peer.
 		CancelSink: sl.SendCancel,
@@ -333,6 +339,16 @@ func wireGatewayWithHost(reg *config.Registry, stateDir, streamAddr string, list
 	// the drain/idle guard against an offer in flight (the listener's busy marks
 	// include QUEUED outstanding offers).
 	gw.SetLifecycleResults(sl)
+	// The config-driven resident restart's correlated-result read: the route reads
+	// the execution plane's Manager.Restart drain proof (`restored`) or the named
+	// refusal so the caller reads restored or the refusal instead of only a
+	// submission receipt. The arbiter's bounded restart window clears at the
+	// correlated result (the PRIMARY clear — the unit is back): the stream listener's
+	// restart sink calls the arbiter's NoteRestartResult.
+	gw.SetRestartResults(sl)
+	sl.SetRestartSink(func(res wire.RestartResult) {
+		arb.NoteRestartResult(res.Entry, res.Unit, res.OK, res.Epoch, time.Now())
+	})
 
 	// The render lane: the pumps' seam
 	// offers render jobs through it and the profile truth reads its runtime
@@ -453,6 +469,18 @@ func stopSender(sl *gateway.StreamListener) func(string) error {
 func startSender(sl *gateway.StreamListener) func(string) error {
 	return func(slot string) error {
 		return sl.SendRuntimeStart(wire.RuntimeStart{Slot: slot})
+	}
+}
+
+// restartSender is the gateway's RestartSink: the stream-outbox sender for the
+// config-driven resident restart demand (SendRuntimeRestart — the runtime.restart
+// event to the execution plane's Manager.Restart verb). A restart is NOT
+// grant-family: no token gates it (the grant gate must never see one). A
+// SendRuntimeRestart error is the delivery status surfaced to the route as "not
+// delivered now" (the route answers 503, never a fake restored).
+func restartSender(sl *gateway.StreamListener) func(wire.RuntimeRestart) error {
+	return func(r wire.RuntimeRestart) error {
+		return sl.SendRuntimeRestart(r)
 	}
 }
 

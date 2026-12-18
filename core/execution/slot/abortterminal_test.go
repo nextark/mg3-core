@@ -100,7 +100,7 @@ func newAbortRig(t *testing.T, afterAbort func() ClientResult) *abortRig {
 			r.mu.Unlock()
 			return nil
 		},
-		Failing: func(jobID, code, msg string) error {
+		Failing: func(jobID, code, msg, incidentID string) error {
 			r.mu.Lock()
 			r.failed = append(r.failed, abortFailureRec{jobID, code, msg})
 			r.mu.Unlock()
