@@ -81,6 +81,22 @@ of them is registry data and an injected adapter — the kernel names none of th
 The `example-registry/` directory is a complete, generic, runnable version of
 exactly this shape, with placeholder identities.
 
+## The wall
+
+A deployment usually wants to *see* what the kernel is doing. The wall below is
+one such view: a read-only display of the same facts the kernel already reports
+over its own routes — host vitals, each card's resident model and rate, the
+queue's running/grace/waiting counts, alerts, and the other planes a deployment
+runs alongside it. It takes no input, holds no lease, and reads only what the
+gateway publishes; the kernel has no dependency on it. A deployment that has a
+monitor but no desktop can run one on the console display, which is exactly the
+case the wall is built for.
+
+![The wall: host vitals, per-card models and rates, queue counts, alerts](docs/images/shadowwall-live.png)
+
+The image above is a live capture from a real deployment, included as a
+visualization of what the kernel's facts look like when they are drawn.
+
 This is public-benefit work: a kernel other people can run, fork, self-host, and
 improve. It claims no corporate status. It is licensed under the Apache License
 2.0 (see `LICENSE` and `NOTICE`).

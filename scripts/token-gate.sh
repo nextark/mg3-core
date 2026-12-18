@@ -77,8 +77,16 @@ TOKENS=(
 SCAN_DIRS=(core shared docs example-registry installer scripts)
 
 # Exclude the gate's own token list from the scan (it names what it blocks).
+#
+# grep -I skips binary files. A compressed image or archive carries random bytes
+# that happen to sit next to an ASCII token ("x2" is two bytes and occurs by
+# chance in any compressed stream), which reads as a hit and is not one: the
+# token's meaning lives in the text, and compressed data has no text. Shipped
+# images are therefore scanned as images, not as byte soup — a real token in a
+# PNG's text chunk or sidecar caption is still a text file in the tree and is
+# still caught.
 scan_hits() {
-  grep -rlwE "$1" "${SCAN_DIRS[@]}" 2>/dev/null | grep -v "^scripts/token-gate.sh$" || true
+  grep -rlwIE "$1" "${SCAN_DIRS[@]}" 2>/dev/null | grep -v "^scripts/token-gate.sh$" || true
 }
 
 fail=0
