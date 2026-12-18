@@ -11,6 +11,10 @@ This is public-benefit work: a kernel other people can run, fork, self-host, and
 improve. It claims no corporate status. It is licensed under the Apache License
 2.0 (see `LICENSE` and `NOTICE`).
 
+The code replicates freely; the project is stewarded. Use it for good —
+commercial use is by agreement with us, as a published policy, not as a clause
+in the license.
+
 ## What ships
 
 - `core/` — the Go kernel: `control/gateway` (the single ingress),
