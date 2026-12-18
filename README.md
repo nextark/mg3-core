@@ -97,6 +97,16 @@ case the wall is built for.
 The image above is a live capture from a real deployment, included as a
 visualization of what the kernel's facts look like when they are drawn.
 
+> **STATUS: porting in progress.** The kernel itself (gateway, queue, arbiter,
+> execution, the RAM guard, LoRA serving) ships complete. The companion pieces
+> are being ported from the private deployment into this repo one declared
+> module at a time: the wall above is the first `views/` module (a display-only
+> dashboard over the kernel's read routes, shipped optional and disabled by
+> default); example-registry skeletons, the messaging seam and a knowledge/RAG
+> module follow. The private deployment stays one tree and keeps working
+> unchanged while this extraction proceeds; nothing here is a replacement until
+> it is switched over.
+
 This is public-benefit work: a kernel other people can run, fork, self-host, and
 improve. It claims no corporate status. It is licensed under the Apache License
 2.0 (see `LICENSE` and `NOTICE`).
