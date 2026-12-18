@@ -1,12 +1,22 @@
 # mg3-core
 
-The scheduling and lease kernel for a small pool of exclusive, switchable
-physical GPUs. Every request enters through one frontend — the gateway — and
-mg3-core decides, for every request, one of three things: **run now** (the
-request takes the card's lease and executes), **hold** (a bounded grace ends the
-hold), or **refuse** (a named refusal, never a silent drop). It ships the
-gateway, queue, arbiter, execution plane, control-wire protocol, contracts, and
-conformance tests — and nothing deployment-specific.
+**mg3 — an AI Management system.** Coding, chat, image generation (Comfy and
+more) on limited hardware.
+
+mg3-core is the scheduling and lease kernel at the heart of it: the part that
+runs a small pool of exclusive, switchable physical GPUs so many kinds of AI
+work can share a few cards without any of it falling over. Every request enters
+through one frontend — the gateway — and mg3-core decides, for every request,
+one of three things: **run now** (the request takes the card's lease and
+executes), **hold** (a bounded grace ends the hold), or **refuse** (a named
+refusal, never a silent drop). It ships the gateway, queue, arbiter, execution
+plane, control-wire protocol, contracts, and conformance tests — and nothing
+deployment-specific.
+
+**At a glance:** point your AI workloads at one port; mg3-core works out which
+model runs on which GPU, when to start or stop it, what waits, what is held for
+a follow-up, and what is politely refused — and it tells you *why* for every
+decision. It never drops a request quietly.
 
 ## How it schedules
 
@@ -41,6 +51,23 @@ everything else* — without ever dropping a request silently.
   (a console, a laptop with a GPU) are wired in through a device-adapter seam.
   Local GPUs, remote slots, and external holders all present through the same
   single ingress.
+- **Fallback: a chain, not a dead end.** A persona's `card_chain` is an ordered
+  list of the places its work may run — local cards first in preference order,
+  then remote slots, and a cloud pay-per-use endpoint can sit last. The order is
+  never reordered at runtime, and an entry can pin a specific model
+  (`<target>@<model>`). When a job cannot fit where the queue offers it
+  (`insufficient_vram` / `resource_mismatch`), the queue simply **walks to the
+  next entry in the chain** instead of failing; any other refusal leaves the job
+  queued with its claim standing, to be asked again. So "the primary GPU is busy
+  or full" is a route, not an error.
+- **A RAM guard, so the machine survives.** Two independent layers keep memory
+  bounded. (1) Each kernel service carries its own **memory ceiling and OOM
+  ranking** — "the process dies, not the machine": a leak becomes a fast, named
+  process death that `Restart=always` recovers, and the kernel OOM killer picks
+  the leaking service before it picks sshd, the model servers, or your session.
+  (2) The arbiter keeps a **host-RAM reserve** and refuses a load that would not
+  fit in it with a named `host_ram_fit need=… reserved=… available=…` — it will
+  not over-commit host memory and take the whole box down with it.
 
 ## A use case
 
