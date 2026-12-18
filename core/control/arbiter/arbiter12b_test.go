@@ -294,8 +294,7 @@ func TestINV12HostLockRefusalRecordsWaitingClaim(t *testing.T) {
 
 // TestINV11WaitingJobDemandBehindOwnLeaseIsRecorded pins the (client, job)
 // keying of the durable refusal residue (INV-arbiter-11) — the shape the
-// demand ledger's carrier depends on. The the original rule (mg3.bak
-// arbiter.py:822-824, 2026-10-31): the holder's own live lease is
+// demand ledger's carrier depends. The the original rule: the holder's own live lease is
 // IDEMPOTENTLY re-acquired ("held", reused:True) for any job — the actor
 // resumes its own card and is never self-refused (the post-restart ghost-row
 // wedge). POS: a DIFFERENT OWNER waiting behind the live lease is real

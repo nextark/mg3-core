@@ -3,7 +3,7 @@
 **Plane:** core
 **Owner invariant:** All physical and routing identity is versioned data in config/, validated at load, never compiled into code.
 **Status:** live; loaded by `mg3-control` and `mg3-execution` at boot and by `installer/validate` at install.
-**Depends on:** the registry files `config/{models,cards,personas,launchers}.json` (plus `config/llm/*` launch env), `docs/contracts/config-registry.md`; mirrored by `shared/spec/config-registry.json` and `shared/py/contract/config.py`.
+**Depends on:** the registry files `config/{models,cards,personas,launchers}.json` (plus `config/llm/*` launch env), `docs/contracts/config-registry.md`; mirrored by `shared/spec/config-registry.json`.
 **Process shape:** library
 
 A persona can declare `max_concurrent_jobs_by_model` with positive limits keyed
@@ -26,13 +26,13 @@ at run time: the queue, arbiter and execution read their facts from here.
 |---|---|---|
 | `docs/contracts/config-registry.md` (INV-config-1..15, 7 and 11 deleted) | spec | the contract this package implements |
 | `an internal design note` §7 (reconfig-not-recode), §4.3/§4.4 (install-time validation) | design | the origin of the registry split |
-| the original `the pre-rewrite source` `backend/gpu_arbiter/core/gpu_arbiter/card_config.py`, the old roles/persona config, `queue/_remote_profile_control.py` | REWRITE-GO | card identities, persona routing and remote-profile facts became data |
+| the original `the pre-rewrite source`, the old roles/persona config, | REWRITE-GO | card identities, persona routing and remote-profile facts became data |
 
 ## Decisions
 
 | # | Decision | Rationale |
 |---|---|---|
-| D1 | The registry file set is `models.json` · `cards.json` · `personas.json` (+ `launchers.json`); `roles.json` is refused by name | DOMAIN_DECISIONS O11; the pre-rename shape must fail, not half-load |
+| D1 | The registry file set is `models.json` · `cards.json` · `personas.json` (+ `launchers.json`); `roles.json` is refused by name | the pre-rename shape must fail, not half-load |
 | D2 | One concept, the PERSONA; capabilities and personas are the only names scheduler code may use | INV-config-5; operator 2026-10-25 retired the older concept name |
 | D3 | Every field has one named reader; an absent knob reads its documented default, a present malformed one refuses the load | INV-config-6/15: a wrong value never silently zeroes a grace |
 | D4 | Remote profiles carry pinned whole-file digests | INV-config-14 (device-b port, 2026-10-28) |
@@ -74,4 +74,4 @@ Model-Q4 primary and card-2 Model-S fallback apply to both text and vision.
 
 From `docs/contracts/config-registry.md`, `core/config/doc.go` and the operator rulings cited in
 the decisions. The registry and its `shared/spec` mirror can drift; `tests/contracts/config_*`
-and `shared/py/contract/config.py` are the cross-checks.
+are the cross-checks.

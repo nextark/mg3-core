@@ -6,8 +6,7 @@ import (
 )
 
 // TestQueueDemandBarsAWeakerSteal is the signal_demand port's end-to-end pin
-// at the arbiter (admission.py:25-31: "Release does not erase its claim, so a
-// fast weaker actor cannot steal the handoff"): the QUEUE's renewable waiting
+// at the arbiter (: "Release does not erase its claim, so a fast weaker actor cannot steal the handoff"): the QUEUE's renewable waiting
 // claim alone bars a weaker steal of the free card — no acquire attempt by the
 // waiting job is needed (the live failure class: an entry that busy-acks
 // before acquiring never becomes demand and the fence never forms).

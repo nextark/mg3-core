@@ -108,7 +108,7 @@
         "external_boundary_grace_secs": {"type": "integer", "description": "Minimum managed boundary wait before an equal-priority external claim may take the card. Absent or non-positive uses 120 seconds."},
         "abandoned_idle_secs": {"type": "integer", "description": "The abandoned-idle fence. Absent or non-positive = the arbiter's compiled default."},
         "restore_grace_secs": {"type": "integer", "description": "How long a freed card waits before its owed resident restore (operator 2026-11-06). Absent or non-positive = the arbiter's compiled default."},
-        "batch_gap_secs": {"type": "integer", "description": "The batch more-gap window (docs/BATCH_RELEASE_PLAN.md item 3, x-version 10): how long a model a batch job just left stays loaded against a weaker waiter; a stronger waiter ships at once. Absent or non-positive = the arbiter's compiled default (540)."},
+        "batch_gap_secs": {"type": "integer", "description": "The batch more-gap window (x-version 10): how long a model a batch job just left stays loaded against a weaker waiter; a stronger waiter ships at once. Absent or non-positive = the arbiter's compiled default (540)."},
         "_comment": {"type": "string", "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."}
       }
     },
@@ -126,7 +126,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["executors"],
-      "description": "The cards.json `render` block (docs/QUEUE_PLAN.md R8, C.1): who may register render jobs with the queue and on which cards. Absent, no executor is registered and every render registration is refused render_executor_unknown. core/config validates it at load naming the field (render.executors.<name>.cards[i]); its one reader is Registry.RenderExecutor.",
+      "description": "The cards.json `render` block (C.1): who may register render jobs with the queue and on which cards. Absent, no executor is registered and every render registration is refused render_executor_unknown. core/config validates it at load naming the field (render.executors.<name>.cards[i]); its one reader is Registry.RenderExecutor.",
       "properties": {
         "_comment": {"type": "string", "description": "Registry metadata (`_`-prefixed comment key, the metadata.go idiom). Carries no semantics."},
         "executors": {
@@ -141,7 +141,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["cards", "capacity"],
-      "description": "One render executor (QUEUE_PLAN C.1).",
+      "description": "One render executor.",
       "properties": {
         "cards": {
           "type": "array",
@@ -190,14 +190,14 @@
         "interactive_personas": {
           "type": "array",
           "items": {"type": "string", "minLength": 1},
-          "description": "The R1 \"his chat\" list (docs/BATCH_RELEASE_PLAN.md item 1, x-version 10): the persona names whose requests count as interactive and earn the warm hold after a turn. Every other request without a session is batch. Absent = none listed. A name with surrounding space fails the load."
+          "description": "The R1 \"his chat\" list (x-version 10): the persona names whose requests count as interactive and earn the warm hold after a turn. Every other request without a session is batch. Absent = none listed. A name with surrounding space fails the load."
         },
         "band_wait_secs": {
           "type": "object",
           "additionalProperties": false,
           "required": ["1", "2", "3", "4", "5"],
           "default": {"1": 300, "2": 900, "3": 1800, "4": 3600, "5": 7200},
-          "description": "The per-band wait windows W(1)..W(5) in seconds (INV-queue-6, docs/QUEUE_PLAN.md R2; x-version 7 replaced the retired starvation_limit_secs, which now fails the load by name). A job that has waited its band's window on its entry is due: it ages one band, releases its band's policy holds and, for another runtime, takes the card at the next job boundary. Absent = the defaults; present = exactly the keys 1..5, each an integer 60..86400 (no disabled value), validated at load naming the field (queue.band_wait_secs.3).",
+          "description": "The per-band wait windows W(1)..W(5) in seconds (INV-queue-6; x-version 7 replaced the retired starvation_limit_secs, which now fails the load by name). A job that has waited its band's window on its entry is due: it ages one band, releases its band's policy holds, for another runtime, takes the card at the next job boundary. Absent = the defaults; present = exactly the keys 1..5, each an integer 60..86400 (no disabled value), validated at load naming the field (queue.band_wait_secs.3).",
           "properties": {
             "1": {
           "type": "integer",
@@ -278,7 +278,7 @@
           "minimum": 30,
           "maximum": 3600,
           "default": 120,
-          "description": "Idle-with-work alarm (INV-queue-27, docs/QUEUE_PLAN.md R9; x-version 8): how long a chain entry may stay free while eligible work in no correctness hold waits for it before the spell is an alarm (the queue's entry_idle_with_work line, the sentinel's entry_idle_with_work incident, the wall's EVENTS row). Above every bounded hold that can keep a job off a free entry (canary 7 s, crossModelP1Grace 15 s, park grace 30 s, residency at most 30 s)."
+          "description": "Idle-with-work alarm (INV-queue-27; x-version 8): how long a chain entry may stay free while eligible work in no correctness hold waits for it before the spell is an alarm (the queue's entry_idle_with_work line, the sentinel's entry_idle_with_work incident, the wall's EVENTS row). Above every bounded hold that can keep a job off a free entry (canary 7 s, crossModelP1Grace 15 s, park grace 30 s, residency at most 30 s)."
         },
         "continuation": {
           "$ref": "#/$defs/ContinuationBlock",

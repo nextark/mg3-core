@@ -11,8 +11,7 @@
 // The package is intentionally dependency-free (encoding/json, fmt, strings,
 // regexp, time only). It does not know about the gateway, the arbiter, the
 // network, or any concrete model or card number. Naming a model or card here
-// would couple the wire to one deployment and is banned (see
-// docs/REWRITE_AND_HARDENING.md §3).
+// would couple the wire to one deployment and is banned (see).
 //
 // Files are split by domain, each small and cohesive:
 //

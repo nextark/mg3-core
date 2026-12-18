@@ -3,7 +3,7 @@
 //
 // It owns no GPU; the arbiter owns the card lease. The queue admits work,
 // assigns server-authoritative priority, orders it fairly under per-band wait
-// windows (docs/QUEUE_PLAN.md R2-R6), classifies why a job is held, persists
+// windows, classifies why a job is held, persists
 // every durable row in one SQLite file, and recovers strict-ly (a corrupt
 // queued row fails loud). The
 // dispatch decisions it reaches it emits through a caller-injected seam so a

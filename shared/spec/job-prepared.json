@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-prepared.json",
   "x-version": 1,
   "title": "mg3 prepared-reply surface",
-  "description": "The prepared-reply surface the old stack's worker surface owned, served on the one gateway (docs/contracts/gateway.md \"Prepared-reply surface\", `POST /v1/prepared/{prepare,replace,release,abandon,wait}`; the queue's prepared state machine docs/contracts/queue.md INV-queue-2). One Go owner of the shapes: `core/wire/prepared.go` (the AcquireRequest closed-shape discipline — every request body carries exactly the key set its type governs; the gateway decodes with DisallowUnknownFields). Six messages: the five closed request bodies and the typed state row every prepared verb answers. The durable row vocabulary (`already_released` / `replaced` / `already_abandoned` / `prepared_abandoned:<reason>` / the named `timeout waiting for job <id>`) is kept byte-faithful because callers branch on it. Prepared job ids ride `urn:mg3:spec:job.json#/$defs/JobId`. The file name rides the core `job-<topic>` inventory (CONVENTIONS.md naming).",
+  "description": "The prepared-reply surface the old stack's worker surface owned, served on the one gateway (docs/contracts/gateway.md \"Prepared-reply surface\", `POST /v1/prepared/{prepare,replace,release,abandon,wait}`; the queue's prepared state machine docs/contracts/queue.md INV-queue-2). One Go owner of the shapes: `core/wire/prepared.go` (the AcquireRequest closed-shape discipline — every request body carries exactly the key set its type governs; the gateway decodes with DisallowUnknownFields). Six messages: the five closed request bodies and the typed state row every prepared verb answers. The durable row vocabulary (`already_released` / `replaced` / `already_abandoned` / `prepared_abandoned:<reason>` / the named `timeout waiting for job <id>`) is kept byte-faithful because callers branch on it. Prepared job ids ride `urn:mg3:spec:job.json#/$defs/JobId`. The file name rides the core `job-<topic>` inventory (naming).",
   "anyOf": [
     { "$ref": "#/$defs/PreparedPrepareRequest" },
     { "$ref": "#/$defs/PreparedReplaceRequest" },
@@ -22,7 +22,7 @@
         "payload": {
           "type": "object",
           "additionalProperties": true,
-          "description": "The preserved worker payload — a JSON object stored verbatim; a missing, null, scalar or array payload is the named rejection `invalid_prepared_payload` at the wire boundary. Its member set is contract-silent (the queue stores the object without reading it), so this slot is intentionally open (CONVENTIONS.md openness case 2)."
+          "description": "The preserved worker payload — a JSON object stored verbatim; a missing, null, scalar or array payload is the named rejection `invalid_prepared_payload` at the wire boundary. Its member set is contract-silent (the queue stores the object without reading it), so this slot is intentionally open (openness case 2)."
         },
         "job_id": {
           "$ref": "urn:mg3:spec:job.json#/$defs/JobId",

@@ -101,8 +101,7 @@ func isUID(s string) bool {
 }
 
 // metaUIDField reads `meta.idempotency_uid` — the reference wire location of
-// the idempotency uid (idempotent_async.py idempotency_uid_from_body: that is
-// where the clients write it). A body with no `meta` object or no
+// the idempotency uid (idempotency_uid_from_body: that is where the clients write it). A body with no `meta` object or no
 // `meta.idempotency_uid` key yields "" (absent). A PRESENT value that is not
 // a JSON string (including null) is the named request-shape rejection
 // (400 `invalid_idempotency_uid`), never a silent absent; the 64-hex shape is

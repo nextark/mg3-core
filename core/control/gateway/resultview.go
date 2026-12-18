@@ -2,17 +2,12 @@ package gateway
 
 // The job-status `result` projection (docs/contracts/gateway.md): the
 // reference job status read carries the completed run's RESULT in the shape
-// the long-working clients parse (persona_a's video_prompt_rewrite reads
-// result.content / result.oai_raw / result.model / result.service /
-// result.timings.total_ms — the reference worker's result dict,
-// worker_core/_runner.py). This port stores the backend's retained
+// the long-working clients parse (persona_a's video_prompt_rewrite reads result.content / result.oai_raw / result.model / result.service / result.timings.total_ms — the reference worker's result dict). This port stores the backend's retained
 // chat.completion body on the queue row (Job.Result — slot.ParseCompletion
 // keeps it verbatim) beside the executed-runtime key and the telemetry
 // record; this file projects those DURABLE facts into the reference shape.
 //
-// Provenance is never invented: `model` is the recorded served-model key (on a
-// remote slot the identity the admission probe observed serving, never the
-// slot's declared anchor — CORE_REQUESTS 2026-11-24 R4),
+// Provenance is never invented: `model` is the recorded served-model key (on a remote slot the identity the admission probe observed serving, never the slot's declared anchor —),
 // `service` the recorded serving identity (the executed chain entry on the
 // row, resolved to the served model's unit — the reference result's service
 // names the serving backend service), and

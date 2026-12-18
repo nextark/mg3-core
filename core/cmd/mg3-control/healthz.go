@@ -67,8 +67,7 @@ func withHealthz(inner http.Handler, state func() healthzState) http.Handler {
 			})
 			return
 		}
-		// The RETIRED mg3 health contract (runtime_plane
-		// health_contract.py) — the exact shapes the deployed recovery
+		// The RETIRED mg3 health contract (runtime_plane) — the exact shapes the deployed recovery
 		// checker (the agent plane/opencode/recovery.js) reads. Shallow is
 		// liveness only; ?deep=1 projects the worker's readiness (here: the
 		// execution plane over the D15 stream) into the old worker shape.

@@ -66,10 +66,7 @@ type router struct {
 	// entry's idle runtime (INV-execution-18). Required at construction: a
 	// demand row is never silently dropped.
 	demand func(wire.ProfileDemand)
-	// ctlFor resolves one entry's device control channel (the Device-A lifecycle
-	// route family's stop/start demands — CORE_REQUESTS 2026-12-07 L307:
-	// runtime.stop -> ctl.Stop, runtime.start -> ctl.Start, the registered
-	// frozen startup). The plane owns the per-entry map (one device pack
+	// ctlFor resolves one entry's device control channel (the Device-A lifecycle route family's stop/start demands — : runtime.stop -> ctl.Stop, runtime.start -> ctl.Start, the registered frozen startup). The plane owns the per-entry map (one device pack
 	// instance per profiled entry, the same one the switch wiring and the
 	// wake-recover seam use); an entry without one (a local card) reads nil
 	// and the demand answers its named refusal — never a second Control.
@@ -163,14 +160,12 @@ func (r *router) handleEvent(ev wire.Event) {
 		// not start authority).
 		r.wake(e)
 	case wire.RuntimeStop:
-		// The Device-A lifecycle route family's stop demand (CORE_REQUESTS
-		// 2026-12-07 L307): the named slot's entry's device control channel's
+		// The Device-A lifecycle route family's stop demand: the named slot's entry's device control channel's
 		// graceful Stop — the device-side transition is the drain proof. A
 		// stop is NOT grant-family: the grant gate never sees one.
 		r.stop(e)
 	case wire.RuntimeStart:
-		// The Device-A lifecycle route family's start demand (CORE_REQUESTS
-		// 2026-12-07 L307): the named slot's entry's registered FROZEN
+		// The Device-A lifecycle route family's start demand: the named slot's entry's registered FROZEN
 		// startup (ctl.Start — no model or profile selection). A start is
 		// NOT grant-family either.
 		r.start(e)
@@ -275,8 +270,7 @@ func (r *router) wake(w wire.RuntimeWake) {
 	}
 }
 
-// stop routes one Device-A lifecycle stop demand (CORE_REQUESTS 2026-12-07 L307,
-// review 2026-12-11 blocker 1) to the NAMED slot's entry's SERIAL actor:
+// stop routes one Device-A lifecycle stop demand (review 2026-12-11 blocker 1) to the NAMED slot's entry's SERIAL actor:
 // the graceful Stop — the device-side transition is the drain proof (INV-
 // execution-19's transaction precondition family; the gateway answered the idle
 // guard's receipt). The router NEVER performs the device verb itself: the
@@ -298,8 +292,7 @@ func (r *router) stop(s wire.RuntimeStop) {
 	})
 }
 
-// start routes one Device-A lifecycle start demand (CORE_REQUESTS 2026-12-07 L307,
-// review 2026-12-11 blocker 1) to the NAMED slot's entry's registered
+// start routes one Device-A lifecycle start demand (review 2026-12-11 blocker 1) to the NAMED slot's entry's registered
 // FROZEN startup (ctl.Start — the wake seam's own relaunch; no model or profile
 // selection). Same discipline as stop: the router never performs the verb, the
 // named entry's serial actor does (off the stream receive loop, behind the

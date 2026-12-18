@@ -1,8 +1,6 @@
 package gateway
 
-// GET /v1/queue/metrics — the queue's metrics read (docs/contracts/gateway.md
-// "Queue metrics read", shared/spec/job-queue-metrics.json, docs/QUEUE_PLAN.md §7
-// Packet E): per chain entry how often it switched runtime and what a switch
+// GET /v1/queue/metrics — the queue's metrics read (docs/contracts/gateway.md "Queue metrics read", shared/spec/job-queue-metrics.json, Packet E): per chain entry how often it switched runtime and what a switch
 // cost in full, the measured load times, the time it sat idle with work and
 // its standing spell; per band the waits of the last day against the band's
 // window; the render lane's figures (zero until the render lane exists).
@@ -17,8 +15,8 @@ import (
 // queueMetricsResponse is the route's closed shape.
 type queueMetricsResponse struct {
 	Since                 float64            `json:"since"`
-	// P1DecisionsSince is when the P1 rotation decision tallies started
-	// (CORE_REQUESTS 2026-12-10 L318): the control start the per-entry
+	// P1DecisionsSince is when the P1 rotation decision tallies started:
+	// the control start the per-entry
 	// outcome counters run from. Always present (the stamp always exists).
 	P1DecisionsSince        float64            `json:"p1_decisions_since"`
 	IdleWithWorkAlarmSecs   int                `json:"idle_with_work_alarm_secs"`

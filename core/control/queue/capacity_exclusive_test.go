@@ -16,7 +16,7 @@ import (
 //     whole gate and the capacity check never fires (the old default load of 0
 //     read a busy entry as free-for-a-capacity-two model);
 //   - a negative load (the seam reports the occupant exclusive — a render-busy
-//     entry, QUEUE_PLAN C.4 — or unknown): no LLM offer goes there.
+// entry, — or unknown): no LLM offer goes there.
 //
 // The positive case (a shareable load under capacity) is already pinned by
 // TestCapacityGateTakesASecondJobOntoABusyButCapableEntry.

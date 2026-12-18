@@ -6,9 +6,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// The served-identity clause of INV-execution-8 (CORE_REQUESTS 2026-11-24 R5
-// and R4, the persona_n incident: a persona pinned to `card-b-q4` was served by
-// model-d on remote-device-b and its result was labeled `card-b-q4`).
+// The served-identity clause of INV-execution-8 (and R4, the persona_n incident: a persona pinned to `card-b-q4` was served by model-d on remote-device-b and its result was labeled `card-b-q4`).
 //
 // On an entry whose served runtime is an OBSERVED fact rather than the
 // offer's choice — a remote slot: the device holds what it holds, and for a

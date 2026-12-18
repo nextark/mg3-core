@@ -1,6 +1,6 @@
 package arbiter
 
-// grantfit_test.go: AA-6 (CORE_REQUESTS 2026-11-26) — a grant logs its host-RAM
+// grantfit_test.go: AA-6 — a grant logs its host-RAM
 // fit numbers as a refusal does, and a grant whose runtime record cannot be
 // completed is refused, never answered granted-without-record.
 //

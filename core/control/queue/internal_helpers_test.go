@@ -166,7 +166,7 @@ func newHarnessRegistry(t *testing.T, clk Clock, reg *config.Registry) *Queue {
 	return q
 }
 
-// defaultBandWaits is W(1)..W(5) of docs/QUEUE_PLAN.md R2, the fixtures'
+// defaultBandWaits is W(1)..W(5), the fixtures'
 // declared table.
 var defaultBandWaits = [5]int{300, 900, 1800, 3600, 7200}
 

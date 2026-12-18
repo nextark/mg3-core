@@ -1,8 +1,6 @@
 package arbiter
 
-// resident_flip.go — the resident flip's state (the turn-taking the retired
-// arbiter's acquire owned: gpu_arbiter arbiter.py `stop_q6_and_prove_free` /
-// `_stop_resident` — that code is the spec). One concern per file: the flip
+// resident_flip.go — the resident flip's state (the turn-taking the retired arbiter's acquire owned: gpu_arbiter `stop_q6_and_prove_free` / `_stop_resident` — that code is the spec). One concern per file: the flip
 // hold's remaining window, the resident's armed/pending state, and the
 // side-effect-free legacy lease read.
 //
@@ -19,16 +17,13 @@ import (
 	"time"
 )
 
-// adoptsResident reports whether this request is the WARM ADOPT (the ported
-// resident.py:43-44 / arbiter.py:868-873 rule: "A loaded Q6 can be adopted
-// without reloading; residency itself is not activity"): the request's own
+// adoptsResident reports whether this request is the WARM ADOPT (the ported / rule: "A loaded Q6 can be adopted without reloading; residency itself is not activity"): the request's own
 // declared demand (Request.Unit — the MODEL/DEVICE axis declared at the
 // source) names this card's configured resident AND that resident is loaded.
 // Such a grant runs ON the resident — nothing loads and nothing stops, so the
 // VRAM floor (INV-arbiter-6's load gate) and the flip do not apply. An
 // unnamed demand is borrower admission and takes the full cold-swap/flip path
-// unchanged (the retired handler.py-borrowers vs resident.py-reservations
-// split); a demand naming another runtime is a peer swap and never adopts
+// unchanged (the retired -borrowers vs -reservations split); a demand naming another runtime is a peer swap and never adopts
 // (a runtime its slot swaps in itself reads as the lane's resident: laneUnit).
 // A demand naming the lane peer the card has LOADED runs on that peer the
 // same way (2026-11-17, R1-d): the host-lock spare passes it as work on the
@@ -204,8 +199,7 @@ func (a *Arbiter) residentActive(card string) bool {
 // lease id ONLY, so a card occupied by its loaded resident read unproven and
 // cold_start_denied hot-looped). A card whose managed resident is loaded is
 // OCCUPIED — in the original the resident's own queue-ownership lease WAS
-// that proof (arbiter.py's reap: "Expiring queue ownership does not unload
-// healthy idle residency"). The proof is the resident's own model key
+// that proof (reap: "Expiring queue ownership does not unload healthy idle residency"). The proof is the resident's own model key
 // (opaque identity, INV-config-5); "" = no residency evidence, never a guess.
 func (a *Arbiter) ResidentBusyProof(card string) string {
 	a.mu.Lock()
@@ -255,8 +249,7 @@ func (a *Arbiter) markPendingFlip(card string, req Request) {
 	}
 }
 
-// noteRestore records the restore-side flip mark (the original restore.py's
-// `_mark_flip("to_resident")` at every restore): the window RE-ARMS from the
+// noteRestore records the restore-side flip mark (the original `_mark_flip("to_resident")` at every restore): the window RE-ARMS from the
 // restore moment ("either unlock re-arms the window"), so the opposite flip
 // is again held for the card's flip_hold_secs.
 func (a *Arbiter) noteRestore(card string) {

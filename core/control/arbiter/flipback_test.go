@@ -1,9 +1,7 @@
 package arbiter
 
 // The flip hold guards the card's resident against a borrower's flip; the flip
-// BACK to the resident is the resident demand itself (the original
-// arbiter.py:997-1012 defers only a borrower while another client's resident
-// demand waits). 2026-11-17 13:43:56-13:51:33: the card-1 had swapped to
+// BACK to the resident is the resident demand itself (the original defers only a borrower while another client's resident demand waits). 2026-11-17 13:43:56-13:51:33: the card-1 had swapped to
 // card-a-q6 for a P4 job, the job ended, and the operator's P1 job for the
 // resident card-a-q5 was answered `busy` "flip hold" every 30 s for 7.5 minutes
 // on an idle card — barred by the queue's own waiting claim for that same job

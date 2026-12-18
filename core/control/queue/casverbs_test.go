@@ -64,7 +64,7 @@ func TestAVerbThatLostItsTransitionAnswersTheRowAsItStands(t *testing.T) {
 }
 
 // A prepared row's interactive classification is its payload's session fact
-// (docs/BATCH_RELEASE_PLAN.md R1). A renewal or a replacement that changes
+//. A renewal or a replacement that changes
 // the session moves the classification with it: one fact, never two.
 func TestAPreparedRowsClassFollowsItsSession(t *testing.T) {
 	t.Parallel()

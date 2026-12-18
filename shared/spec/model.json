@@ -114,7 +114,7 @@
         "ready_wait_secs": {
           "type": "integer",
           "minimum": 0,
-          "description": "The model's readiness ceiling in seconds (models.json ready_wait_secs, CORE_REQUESTS 2026-12-12 row 69): how long a load may take before the readiness probe gives up. 0/absent = the default."
+          "description": "The model's readiness ceiling in seconds (models.json ready_wait_secs): how long a load may take before the readiness probe gives up. 0/absent = the default."
         }
       }
     },

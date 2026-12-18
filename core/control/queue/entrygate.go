@@ -18,10 +18,10 @@ import "strings"
 // job's aged band or stronger. The job keeps its place and its age, may take
 // another entry of its chain, and goes once no such work is left. Escapes,
 // the same as the rank's: a stronger aged band than all of that work, its
-// band's window on that entry at the batch's own band (QUEUE_PLAN R4, B11: a
+// band's window on that entry at the batch's own band (B11: a
 // weaker due job waits for the batch), a band-1 coder turn past its window.
 // The batch counts only work that could dispatch on the entry this pass
-// (QUEUE_PLAN A.2-9, R9: a fall-through job is never deferred for a batch
+// (a fall-through job is never deferred for a batch
 // that is itself held).
 
 // entryGate is one dispatch pass's gate state, built from the pass's queued
@@ -54,7 +54,7 @@ type entryGate struct {
 // newEntryGate builds the pass's gate. A row counts toward an entry's batch
 // when that entry is in its chain, its runtime there is the loaded one and
 // the row could take the entry in this pass. A row that cannot dispatch this
-// pass keeps nobody waiting (QUEUE_PLAN A.2-9, R9): a correctness hold (named
+// pass keeps nobody waiting: a correctness hold (named
 // model, source breaker), its refusal cooldown (no live-canary exemption
 // here), the deploy drain, an entry the pass's own availability test bars to
 // it (eligible: held for its band, barred by a P1 demand or an elastic

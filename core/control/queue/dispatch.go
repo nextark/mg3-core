@@ -80,7 +80,7 @@ type JobEntryHold interface {
 	JobEntryHeld(entry, jobID string) bool
 }
 
-// RenderAdmit is the render executors' offer channel (docs/QUEUE_PLAN.md R8). A
+// RenderAdmit is the render executors' offer channel. A
 // seam without it never sees a render job: render rows stay queued, held
 // executor_absent.
 //
@@ -117,7 +117,7 @@ type RenderHoldDetail interface {
 
 // ExecutorAbsent is the hold of a render job no executor slot waits for (no
 // slot of its executor lists the entry, or the seam has no render channel):
-// the job waits for the executor's next poll (QUEUE_PLAN C.4).
+// the job waits for the executor's next poll.
 const ExecutorAbsent = "executor_absent"
 
 // OfferOutcome is the card's response to an Offer (drives INV-queue-8 backoff).

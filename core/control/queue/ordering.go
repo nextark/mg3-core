@@ -9,7 +9,7 @@ import (
 	"github.com/nextark/mg3-core/core/config"
 )
 
-// Dispatch ordering (INV-queue-5, INV-queue-6; docs/QUEUE_PLAN.md R1-R6).
+// Dispatch ordering (INV-queue-5, INV-queue-6).
 //
 // INV-queue-4: the lease carries the admitted priority unchanged. Ordering
 // selects which queued job is dispatched next, but it does not itself promote
@@ -30,7 +30,7 @@ import (
 // never ping-pong job by job (R5).
 
 // bandWaitSource is the single owner of the per-band wait windows
-// (INV-queue-6, docs/QUEUE_PLAN.md R2). Dispatch ordering, the hold gate and
+// (INV-queue-6). Dispatch ordering, the hold gate and
 // the drain bound read through it. The registry implements it.
 type bandWaitSource interface {
 	// BandWaitSecs returns W(band) in seconds (band clamped to 1..5).
@@ -49,10 +49,7 @@ type priorityOrderer struct {
 	// freeze the Device-A lane).
 	refusalMu sync.Mutex
 	refused   map[string]float64
-	// refusedAt records WHEN each cooldown was armed (INV-queue-6/7's stale
-	// residue rule: a due job never sits out a cooldown armed before it
-	// became due — but a FRESH refusal parks it, the operator's 2026-10-30
-	// anti-livelock ruling, queue.py:660).
+	// refusedAt records WHEN each cooldown was armed (INV-queue-6/7's stale residue rule: a due job never sits out a cooldown armed before it became due — but a FRESH refusal parks it, the operator's 2026-10-30 anti-livelock ruling).
 	refusedAt map[string]float64
 	// refStreak counts consecutive refusals per job (the escalating
 	// leave-the-line park; cleared on accept like the cooldown).
@@ -106,8 +103,7 @@ type priorityOrderer struct {
 	// one (operator 2026-12-06: "a 512k p1 is always higher prio than 256k p1").
 	// nil = no ranking (every candidate reads 0, the old age-only order).
 	contextOf func(j Job, entry string) int
-	// kvRankOf is G6's KV-cache affinity rank (the original's locality_rank,
-	// _cache_policy.py:30-33 — warm-affine: warm < parked < cold). nil = the
+	// kvRankOf is G6's KV-cache affinity rank (the original's locality_rank, — warm-affine: warm < parked < cold). nil = the
 	// tier is off (all equal).
 	// kvRanker builds the pass-scoped rank reader (one estimator per pass).
 	kvRanker func() func(Job, string) int
@@ -128,7 +124,7 @@ type priorityOrderer struct {
 	switchedAt    map[string]float64 // entry -> when the loaded runtime changed
 	// lostAt is entry -> runtime -> when the entry last switched away from
 	// that runtime (unix seconds): a foreign job's wait clock starts there
-	// (waitStart, QUEUE_PLAN R3). In memory only: after a control restart
+	// (waitStart). In memory only: after a control restart
 	// every clock starts at queued_ts.
 	lostAt        map[string]map[string]float64
 	canarySession map[string]string  // entry -> the canary CONVERSATION (conversationOf)
@@ -217,8 +213,7 @@ type priorityOrderer struct {
 
 // The coder's windows (the scheduling study's recommendation table rows 1-2;
 // the operator's floor: same-model canary 10-15s). Each is anchored at the
-// observed runtime switch or the canary's own activity (foreign sessions never
-// extend it — queue/_runtime.py:109-158). Row 3, the 30s window after which
+// observed runtime switch or the canary's own activity (foreign sessions never extend it —). Row 3, the 30s window after which
 // any cross-runtime job fell back to FIFO, is gone (operator 2026-11-11: "We
 // NEVER wanna have FIFO causing ABABABAB queue processing"): outside a band-1
 // coder turn nothing here is a clock (runtimeStickyRank).
@@ -411,7 +406,7 @@ func (o *priorityOrderer) setContextOf(fn func(j Job, entry string) int) {
 }
 
 // foreignLocked reports the job's runtime on entry and whether the job is
-// FOREIGN there (QUEUE_PLAN R6): its runtime is non-empty, the entry's loaded
+// FOREIGN there: its runtime is non-empty, the entry's loaded
 // runtime is non-empty and they differ. P1 is never foreign (its clock is
 // always queued_ts, R3). rankMu must be held.
 func (o *priorityOrderer) foreignLocked(j Job, entry string) (rt string, foreign bool) {
@@ -422,7 +417,7 @@ func (o *priorityOrderer) foreignLocked(j Job, entry string) (rt string, foreign
 	return rt, j.Priority != 1 && rt != "" && loaded != "" && rt != loaded
 }
 
-// waitStartLocked is the job's wait clock anchor on entry (QUEUE_PLAN R3): 0
+// waitStartLocked is the job's wait clock anchor on entry: 0
 // for a row with no queued timestamp (it cannot prove its wait), queued_ts
 // when the job is not foreign there, else the later of queued_ts and the
 // moment the entry last switched away from the job's runtime. rankMu must be
@@ -438,8 +433,8 @@ func (o *priorityOrderer) waitStartLocked(j Job, entry string) float64 {
 	return max(j.QueuedAt, o.lostAt[entry][rt])
 }
 
-// dueLocked reports whether the job has waited its band's window on entry
-// (QUEUE_PLAN R4): now − waitStart ≥ W(band). A job that cannot prove its
+// dueLocked reports whether the job has waited its band's window on entry:
+// now − waitStart ≥ W(band). A job that cannot prove its
 // wait is never due. rankMu must be held. P0 is NEVER due (INV-queue-3 as
 // amended 2026-12-14): a zero window would make every P0 "due" by arithmetic;
 // P0 dispatches at once, it never needs the due path.
@@ -499,7 +494,7 @@ func (o *priorityOrderer) isDue(j Job) bool {
 }
 
 // dueReleases reports whether the job's window releases a policy hold on
-// entry whose holder stands at band holder (HANDOVER §5.2 B11, operator
+// entry whose holder stands at band holder (operator
 // 2026-11-14: "a starved job takes a card at the holder's job boundary only
 // at the same priority, and without back and forth"; if weaker automated jobs
 // still starve, "the priorities change instead"). The job must be due on the
@@ -550,8 +545,7 @@ func (o *priorityOrderer) noteRefused(jobID string, until float64) {
 }
 
 // refusalParkStartSecs / refusalParkCapSecs are the ORIGINAL reservation
-// backoff (mg3.bak queue/_backoff.py: DEFAULT_START_SECS=0.25,
-// DEFAULT_CAP_SECS=5.0), ported verbatim: a single bounded per-job
+// backoff, ported verbatim: a single bounded per-job
 // exponential — the first refusal costs 0.25s, each consecutive refusal
 // doubles to the 5s cap, and progress resets it. The original's own words:
 // "a single refusal must not slow a loop that will make progress on its next
@@ -563,8 +557,7 @@ const (
 )
 
 // refusalPark renders ONE refused job's leave-the-line park: the original
-// system's reservation backoff verbatim (mg3.bak queue/_backoff.py
-// BoundedBackoff.defer): start at 0.25s, double per consecutive refusal,
+// system's reservation backoff verbatim: start at 0.25s, double per consecutive refusal,
 // cap at 5s, reset on progress (clearRefused). "A single refusal must not
 // slow a loop that will make progress on its next attempt; while fully
 // backed off a loop makes at most one attempt per cap seconds."
@@ -632,14 +625,11 @@ func (o *priorityOrderer) clearRefused(jobID string) {
 // the entry once it lapses (the job becomes selectable again).
 func (o *priorityOrderer) refusalHeld(j Job, now float64) bool {
 	// INV-queue-6/7 + the operator's 2026-10-30 anti-livelock ruling
-	// (queue.py:660: "A refused job must leave the selection line so other
-	// jobs and the other lane keep flowing; a fast hint here re-eligibilizes
-	// the top-priority loser and it monopolizes the claim loop (livelock
-	// observed 00:32-00:35)"). Two rules, one seam:
+	// (: "A refused job must leave the selection line so other jobs and the other lane keep flowing; a fast hint here re-eligibilizes the top-priority loser and it monopolizes the claim loop (livelock observed 00:32-00:35)"). Two rules, one seam:
 	//
 	//   - BEFORE the job is due the cooldown holds as designed (INV-queue-8
 	//     pacing): a refused job cools and peers dispatch.
-	//   - ONCE DUE (its band's window, QUEUE_PLAN R4) the job never sits out
+	// - ONCE DUE (its band's window) the job never sits out
 	//     STALE residue (a cooldown armed before it became due — the
 	//     2026-10-30 exponential-bounce class:
 	//     3-hour-old P2/P3s behind max-kept cooldowns with both GPUs idle),
@@ -719,7 +709,7 @@ func (o *priorityOrderer) selectWalk(eligible func(j Job, entry string) bool, ca
 
 // selectWalkSeam is selectWalk with the pass's render channel (render.go's
 // renderSeam): without one every render job waits, held executor_absent
-// (QUEUE_PLAN C.4); with one a render job whose cards are all unavailable is
+// ; with one a render job whose cards are all unavailable is
 // named by the channel's cause. detail names the hold's substance in words
 // beside the cause (2026-12-10, FINDINGS-card-a-flip-wedge); nil names none.
 // kept is the fallback gate's reason for each job the caller's eligibility kept
@@ -786,7 +776,7 @@ func (o *priorityOrderer) selectWalkSeam(eligible func(j Job, entry string) bool
 		// gate; a job the entry gate alone keeps off every free entry is
 		// named by the gate's reason.
 		chainOK := o.chainDispatchable(j, walk)
-		// QUEUE_PLAN C.4: a render job reaches no entry without the render
+		// a render job reaches no entry without the render
 		// channel (and never through the legacy single offer).
 		absent := j.IsRender() && (!rs.ok || walk == nil)
 		if absent {
@@ -803,7 +793,7 @@ func (o *priorityOrderer) selectWalkSeam(eligible func(j Job, entry string) bool
 				laned = kept[j.JobID]
 			}
 		}
-		// INV-queue-25's hold made visible (CORE_REQUESTS 2026-12-06 L140):
+		// INV-queue-25's hold made visible:
 		// the demotion gate lives INSIDE the walk closure, so the gate's why
 		// never knows about it and a job whose whole chain is demoted read an
 		// empty hold. When the job could not dispatch AND every entry it
@@ -1030,7 +1020,7 @@ func (o *priorityOrderer) preferredOverWithRuntime(a, b Job, now float64, runtim
 	if pa != pb {
 		return pa < pb
 	}
-	// P1 LLM always beats Persona-A (operator 2026-11-25, QUEUE_PLAN C.4): at an
+	// P1 LLM always beats Persona-A (operator 2026-11-25): at an
 	// aged band of 1 every LLM job goes before a render job; below P1 the
 	// kind never matters.
 	if ra, rb := o.renderP1Rank(a, now), o.renderP1Rank(b, now); ra != rb {
@@ -1041,7 +1031,7 @@ func (o *priorityOrderer) preferredOverWithRuntime(a, b Job, now float64, runtim
 	}
 	// A job that has waited its window for another runtime takes the card
 	// at the next boundary even against a warm KV or a live canary of its
-	// own band (QUEUE_PLAN A.2-8; P1 is never foreign, so P1 rules are
+	// own band (; P1 is never foreign, so P1 rules are
 	// untouched).
 	if fa, fb := o.foreignDueRank(a, now), o.foreignDueRank(b, now); fa != fb {
 		return fa < fb
@@ -1141,7 +1131,7 @@ func (o *priorityOrderer) initRankMapsLocked() {
 // observeRank records the G5/G6 anchors once per dispatch pass: a change in a
 // chain entry's loaded runtime is the runtime SWITCH (crossModelP1Grace's
 // anchor, and the losing runtime's lostAt — its jobs' wait clock restarts
-// there, QUEUE_PLAN R3); the canary's own activity is recorded at its accept
+// there); the canary's own activity is recorded at its accept
 // (recordAccept).
 func (o *priorityOrderer) observeRank(rows []Job, now float64) {
 	if o.profiles == nil {
@@ -1183,7 +1173,7 @@ func (o *priorityOrderer) observeRank(rows []Job, now float64) {
 			}
 			// The loaded runtime CHANGED (or was first observed): the
 			// switch anchor is this moment — crossModelP1Grace starts here.
-			// Foreign activity never moves it (_runtime.py:109-158). The
+			// Foreign activity never moves it. The
 			// runtime it changed away from lost the entry now (R3).
 			if prev != "" {
 				if o.lostAt[entry] == nil {
@@ -1208,7 +1198,7 @@ func (o *priorityOrderer) observeRank(rows []Job, now float64) {
 			o.switchedAt[entry] = now
 		}
 	}
-	// The switch log (switchlog.go, QUEUE_PLAN §7) reads every entry the
+	// The switch log (switchlog.go) reads every entry the
 	// queue knows once per pass, whether or not work is queued for it, so a
 	// switch is timed when it happens, not when work next names the entry.
 	// It is evidence only: nothing above reads it.
@@ -1784,8 +1774,7 @@ func (o *priorityOrderer) armResidency(jobID string, now float64) float64 {
 // foreignToLiveCanaryLocked is the canary-affinity gate (P0 0c, lane B-D5):
 // FOREIGN activity never touches a live canary window — it neither extends
 // the grace nor steals or kills it. The grace extends only by the canary's
-// OWN activity ("the window is extended ONLY by the canary's own activity",
-// queue/_runtime.py:109-158). Foreign is another FAMILY (session_id): an
+// OWN activity ("the window is extended ONLY by the canary's own activity"). Foreign is another FAMILY (session_id): an
 // event of another conversation of the canary's own family hands the window
 // to that conversation (one owner of the entry's follow-up window, the
 // family-internal hand-off, 2026-11-17). A foreign event with NO live window
@@ -2073,7 +2062,7 @@ func (o *priorityOrderer) canaryRank(j Job, now float64) int {
 // runtimes' work in one band the old 30s lapse allowed a model swap every
 // 30s, each a model load and a cold prefill. What still gets a waiting job
 // through sits above this tier: a stronger band, aging, its band's window
-// (dueRank, foreignDueRank: QUEUE_PLAN R4-R5).
+// (dueRank, foreignDueRank).
 //
 // The one clock left is the coder's: a band-1 coder turn for another runtime
 // ranks 0 once crossModelP1Grace has passed since the runtime switch or the
@@ -2135,7 +2124,7 @@ func (o *priorityOrderer) dueRank(j Job, now float64) int {
 	return 1
 }
 
-// foreignDueRank is the foreign-due rank (R4c, QUEUE_PLAN A.2-8): 0 for a
+// foreignDueRank is the foreign-due rank (R4c): 0 for a
 // job that is foreign on its slot and due there, 1 otherwise — a due job for
 // another runtime goes before the loaded runtime's due work.
 func (o *priorityOrderer) foreignDueRank(j Job, now float64) int {

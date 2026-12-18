@@ -66,7 +66,7 @@ func (d *drainHold) standing(now time.Time) (DrainStatus, bool) {
 // drain standing already is replaced (the one deployer holds the deploy lock,
 // so a second call is that deployer moving its own deadline). The deadline
 // must lie in the future and within the shortest window of the bands it holds
-// (min W(2..5), QUEUE_PLAN A.2-10).
+// (min W(2..5)).
 func (q *Queue) Drain(until time.Time, reason string) (DrainStatus, error) {
 	return q.setDrain(until, reason, false)
 }

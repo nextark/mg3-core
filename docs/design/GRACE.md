@@ -88,7 +88,7 @@ default.
 | **cross-runtime reload-cost** `reloadCostGrace` | max(measured median switch, 45 s floor) | `queue p1turn.go reloadCostGrace` | A different-runtime P1 waiter may not flip an entry that still has a P1 active; it waits the reload cost. The self-adjusting grace — the measured median can only raise it. The grace is the FRESH side's release of the cross-runtime wait window (D46, 2026-12-12): `held = graceTerm && (st.live || !waited)` — a challenger that has WAITED its band window W(1) releases the grace term over a still-warm, non-live incumbent (the waited side's release, the 21:17 starvation fix); a live generation is held at any grace and any wait (no mid-generation interrupt). The fairness batch release no longer zeroes the grace for a fresh challenger (BUG 2, the 20:31 incident). |
 | **mid-sequence liveness** `p1SeqHoldSecs` | 60 s (cap) | `queue p1turn.go` | While a conversation is mid-sequence (generating, or a pending tool round within the bound), an established peer does not take the entry mid-sequence. The tool-round bound caps at 60 s; a generating turn holds at any age. |
 | **liveness fallback** `p1SeqLiveFallbackSecs` | 420 s | `queue p1turn.go` | The no-config fallback for the mid-sequence bound (a card with no configured `abandoned_idle_secs`). |
-| **idle park** `idle_hold_secs` | 300 s (per persona) | `config/personas.json` | How long a persona's idle lease holds its entry before a same-or-higher external request may take it (warm join, INV WORKSTATE-3). |
+| **idle park** `idle_hold_secs` | 300 s (per persona) | `config/personas.json` | How long a persona's idle lease holds its entry before a same-or-higher external request may take it (warm join, INV -3). |
 
 **The free-slot proof releases the serialization holds on an idle entry** (PLAN D44,
 2026-12-11): the queue's free-slot predicate (`capacityRoom`, queue.go) proves parallel
@@ -205,13 +205,13 @@ maps each bucket onto `shared/spec/lease.json`'s closed `RefusalState` enum at t
 
 | If you are working on | Read |
 |---|---|
-| the queue's holds, ordering, band windows, P1 turns | `core/control/queue/PLAN.md`, `docs/SCHEDULING.md`, `docs/P1_TURN_MODEL.md`, `docs/contracts/queue.md` |
+| the queue's holds, ordering, band windows, P1 turns | `core/control/queue/PLAN.md`, `docs/design/SCHEDULING.md`, `docs/design/P1_TURN_MODEL.md`, `docs/contracts/queue.md` |
 | the arbiter's leases, flips, card demand, graces | `core/control/arbiter/PLAN.md`, `docs/contracts/arbiter.md` |
 | the gateway's admission, wire, refusal mapping | `core/control/gateway/PLAN.md`, `docs/contracts/gateway.md`, `arbiter/refusalstate.go` |
 | execution, backends, readiness, drain | `core/execution/PLAN.md`, `docs/contracts/execution.md` |
 | the registry data the graces read | `core/config/PLAN.md`, `docs/contracts/config-registry.md`, `config/cards.json` |
-| the batching rule behind the band windows | `docs/BATCH_RELEASE_PLAN.md`, `docs/an internal design note` |
+| the batching rule behind the band windows |, `docs/an internal design note` |
 
-The knobs themselves are one table in `docs/SCHEDULING.md` §11 and the per-card values in
+The knobs themselves are one table in `docs/design/SCHEDULING.md` §11 and the per-card values in
 `config/cards.json`. This page never records a value the registry owns; it names the grace, its owner
 and its question, and points at the registry for the number.

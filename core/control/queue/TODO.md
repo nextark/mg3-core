@@ -37,14 +37,14 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       `executed_entry`). `launchrequeue_test.go`
       `TestARequeueRetiresTheLiveMarkOnTheOriginalEntry` (RED before, GREEN after) + place
       preserved. INV-queue-30.
-- [x] CORE_REQUESTS 2026-12-12 row 70 (launch-timeout re-queue): `Queue.RequeueLaunch`
+- [x] (launch-timeout re-queue): `Queue.RequeueLaunch`
       (CAS running→queued on executed_entry=entry, PRESERVE queued_ts, clear started_ts/
       executed_entry, recordTurnEnd, heap.remove, noteEntryOutcomeOn(launch_budget_exceeded),
       notifyWakes) + `LaunchRetryLimit()` + the entry breaker counts launch_budget_exceeded
       (INV-queue-25). `launchrequeue_test.go` (re-queue not terminal + place; bounded-retry
       demotes; mid-run death terminal no re-queue; three mutations RED). INV-queue-30.
 - [x] Per-conversation continuation claims + ONE capacity decision (2026-12-13,
-      D47, CORE_REQUESTS 2026-12-13 row — the 04:40 incident): the `contClaim`
+      D47, — the 04:40 incident): the `contClaim`
       machine (create at the turn-end funnel, bind at Admit, consume at the
       authoritative accept, release at the terminal/cancel/reroute sites or the
       lazy expiry sweep), `hasSlot` as the ONE capacity decision on both gates
@@ -53,8 +53,8 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       reconciliation (`ReconcileClaims`), the `MG3_P1_TURNS`-gated knob
       (`Options.P1Claims`, zero value = old behavior). Pinned by
       `xslot_grace_test.go` (23 tests; the knob-off sub-test is the mutation
-      proof). INV-queue-15 amendment; docs/GRACE.md §3.2 row;
-      docs/P1_TURN_MODEL.md §5; docs/contracts/queue.md. The gateway half (the
+      proof). INV-queue-15 amendment; docs/design/GRACE.md §3.2 row;
+      docs/design/P1_TURN_MODEL.md §5; docs/contracts/queue.md. The gateway half (the
       serialized per-entry transition + the reconcile gate) landed in
       `core/control/gateway/xslot_transition_test.go` (D3/D5) and
       `docs/contracts/execution.md`.
@@ -78,15 +78,15 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       The coder is never blocked; when the P1 coder clears, yield to P2. Same
       rule for the P2-different-card-on-the-card-1 case. Belongs with the 512K
       coder-only ceiling work (an internal design note
-      addendum; CORE_REQUESTS 2026-12-06 card-1 Model-Q4 routing row) — design with
+      addendum; card-1 Model-Q4 routing row) — design with
       the operator before implementing. Acceptance: queue test — hot entry,
       P1 occupant, P2 different-model pending, P3 fitting queued: the P3 runs
       while P2 waits; nothing holds the free slot. SLICE SHIPPED 2026-12-06
-      (CHANGELOG, PLAN D28): the SAME-MODEL half — a same-model joiner with a
+      (PLAN D28): the SAME-MODEL half — a same-model joiner with a
       free slot + budget room is no longer held by the residency / sole-P1 gate
       when a P1 is present (the 63fd8cc7 2h starvation; operator ruling: bypass
       only for same model with a P1 present). SECOND HALF SHIPPED 2026-12-07
-      (CHANGELOG, core/execution PLAN D19): the MIXED-BAND JOIN GATE — the
+      (core/execution PLAN D19): the MIXED-BAND JOIN GATE — the
       actor's `ev.priority != st.leasePriority` refusal no longer holds a
       weaker band under a P1 anchor in a free same-model slot (the 294×
       `ack=busy` that followed the residency fix; operator ruling: "C can
@@ -94,7 +94,7 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       chat"). The remaining slice is the different-model (runtime-swap) case
       above.
 - [~] KV-grace addendum (offline slice, operator ruling 2026-12-05 recorded in
-      docs/CORE_REQUESTS.md): per-session grace. The orderer stored one canary
+): per-session grace. The orderer stored one canary
       conversation + timestamp per entry, so two conversations' grace shared one
       anchor set. Make the grace state per-conversation (only a conversation's own
       accept/turn-end advances its window); controlled-clock acceptance: alternate A
@@ -131,13 +131,13 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       `updated_at - queued_ts` of released rows) and whether any persona binding matches a remote profile
       without that entry in its chain, then fix or close each.
 ## Waiting on a live observation
-- [ ] QUEUE_PLAN Packet C live acceptance comes with Packet D (the External session registers its jobs): a
+- [ ] live acceptance comes with Packet D (the External session registers its jobs): a
       registered render-model job runs on the card-2 while the card-1 is busy and it fits; two render-model jobs in a row keep one lease
       (no LLM reload between them, one `render_handover … outcome=parked` line); the wall header shows
       `EXTERNAL · model-render` and its it/s; a killed render backend turns its job `render_stalled` within 180 s and the card
       serves the next job. Until then `POST /v1/render/jobs` has no caller (external's executor block is in config).
       Owner: the core session with the External session.
-- [ ] QUEUE_PLAN Packet E live: after the deploy `curl -s 127.0.0.1:9090/v1/queue/metrics` answers every
+- [ ] live: after the deploy `curl -s 127.0.0.1:9090/v1/queue/metrics` answers every
       entry and five bands; the wall's QUEUE title reads `RELOADS 1H n`; `mg3-sentinel health` lists `queue_idle`
       with `error: ""`; the first midnight writes one `queue_daily` line. A week of `switch_secs` and band waits
       is the evidence R7 asks for before any cost-aware exemption is proposed. Owner: the core session.
@@ -160,6 +160,6 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
 - [?] The starved-job rule: a weaker job no longer breaks a live stronger session's hold (R6, `8895009`). Does he
       want the 30-minute turn back? Meanwhile the new rule stands (D8). Owner: operator. Expiry: his ruling.
 - [?] Reservation vs residency: mg3 splits RESERVATION (actor-owned lease) from RESIDENCY (warm/KV state that
-      survives lease end; `the pre-rewrite source` arbiter.py:686-695), mg3's standing lease conflates them. Any
+      survives lease end; `the pre-rewrite source`), mg3's standing lease conflates them. Any
       KV-size-aware residency work must decide the split. Owner: operator's core session. Expiry: the next
       residency redesign.

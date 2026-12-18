@@ -12,7 +12,7 @@ import (
 // pair identifies the record", wire/runtimegrant.go) — for the entry's
 // resident runtime. It is what "the release-side restore rides" the
 // lease-ending decision with: the execution plane actuates it by
-// materializing the resident (the original restore.py's `start_unit` half).
+// materializing the resident (the original `start_unit` half).
 func (a *Arbiter) restoreStart(card, leaseID string, now time.Time) *wire.RuntimeGrant {
 	c, ok := a.reg.Card(card)
 	if !ok {
@@ -121,14 +121,14 @@ func (a *Arbiter) release(req Request) Result {
 	moreGap := false // the more-gap hold was armed at this release (the rule is batch_gap, not batch_done)
 	// The flip cool-off's hot-model evidence: releasing a resident-unit lease
 	// is the end of model demand — its activity window starts here. The
-	// INTERACTIVITY gate (docs/BATCH_RELEASE_PLAN.md R2) applies at this call
+	// INTERACTIVITY gate applies at this call
 	// site: only an INTERACTIVE (coder/session) turn notes the evidence; a
 	// batch job's end notes nothing, so the card goes to the best waiter at
 	// once (unknown is batch — coderturn.go).
 	if a.managedGrace(h.jobID) {
 		a.noteResidentActivity(req.Card, h.role, h.jobID, h.priority, now)
 	}
-	// THE BATCH MORE-GAP (docs/BATCH_RELEASE_PLAN.md R3): the release of the
+	// THE BATCH MORE-GAP: the release of the
 	// job whose LATEST hint for its model said more: true arms the model's gap
 	// hold (the card keeps the model loaded for at most the card's
 	// batch_gap_secs against a strictly weaker waiter); a release of a model
@@ -144,7 +144,7 @@ func (a *Arbiter) release(req Request) Result {
 	}
 	a.forgetYield(h.id) // the lease ends here: its next grant's advice is news
 	boundary := a.boundarySince[h.id]
-	// THE BATCH-LEAVER MARK (docs/BATCH_RELEASE_PLAN.md item 3, R2): a batch
+	// THE BATCH-LEAVER MARK (R2): a batch
 	// leaver (its last job batch, its model's queue empty) leaves the card's
 	// warm-hold timers (the release-side flip-hold defer below, the restore
 	// grace in takePendingRestore) off its handoff: the batch's end is known,
@@ -155,7 +155,7 @@ func (a *Arbiter) release(req Request) Result {
 	if leaver && !moreGap {
 		a.noteBatchLeaver(req.Card, h.id)
 	}
-	// Item 6 (docs/BATCH_RELEASE_PLAN.md): the release's own journal line names
+	// Item 6: the release's own journal line names
 	// the rule that governs this handoff — release=batch_gap when the more-gap
 	// hold was just armed (the model stays loaded for at most the gap, against
 	// a strictly weaker waiter), release=batch_done when the leaver's warm
@@ -185,7 +185,7 @@ func (a *Arbiter) release(req Request) Result {
 			// record (wire/runtimegrant.go): a start claiming no job — the
 			// on-demand resident load form — for the entry's resident
 			// runtime. The execution plane actuates it (materialize the
-			// resident), the original restore.py's `start_unit` half.
+			// resident), the original `start_unit` half.
 			Grant: a.restoreStart(req.Card, h.id, now),
 			// Item 6: the regime that governed this handoff (the release
 			// line above names the same rule for the journal).
@@ -193,8 +193,7 @@ func (a *Arbiter) release(req Request) Result {
 		}
 	}
 
-	// INV-arbiter-5: the live release is the restore-or-defer decision (the
-	// the original restore.py's restore_or_defer): `held = (flip_ts or acquired_ts)
+	// INV-arbiter-5: the live release is the restore-or-defer decision (the the original restore_or_defer): `held = (flip_ts or acquired_ts)
 	// within FLIP_MIN_HOLD_SECS` — a fresh lease defers its restore behind
 	// the minimum hold (the anti-thrash: a borrower loop cannot make the
 	// resident flap) and the released row is the durable restore debt.
@@ -224,7 +223,7 @@ func (a *Arbiter) release(req Request) Result {
 	// loaded runtime's own work, and the one exception (an equal P1 persona_a vs a
 	// P1 LLM) take the card at once.
 	//
-	// THE P0 ROOT LANE (operator 2026-12-14, docs/GRACE.md §3.1): a release of
+	// THE P0 ROOT LANE (operator 2026-12-14, docs/design/GRACE.md §3.1): a release of
 	// the OPERATOR's P0 turn (h.priority == 0, rank 0) arms the card's root-lane
 	// keep-warm hold instead (rootLaneHoldUntil, decision.go acquireInner):
 	// inside the window the card stays warm for the operator's follow-up and
@@ -254,7 +253,7 @@ func (a *Arbiter) release(req Request) Result {
 	if moreGap {
 		held = true
 	}
-	// THE BATCH-LEAVER RULE (docs/BATCH_RELEASE_PLAN.md item 3, R2): a BATCH
+	// THE BATCH-LEAVER RULE (R2): a BATCH
 	// holder whose model has no queued work (the batchLeaver mark, set above at
 	// this release) does not defer the switch behind the flip hold — the hold's
 	// "a flip should stick" assumes the model's next request is coming, and a

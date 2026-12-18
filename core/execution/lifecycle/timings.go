@@ -13,12 +13,7 @@ import (
 // backend completion body's `timings`/`usage` block onto the wire.Timings
 // record that rides the D15 job.result event beside the retained payload.
 //
-// The backend shape is the real llama-server shape the deployment serves (the
-// the original is the kernel tree worker_core/_runner.py:1314-1316, which reads the raw
-// response's top-level `timings` object into result.timings.llama, and
-// QueueTimingDB.job_timing which reads prompt_n / cache_n / predicted_n /
-// ttft_ms / prompt_per_second / predicted_per_second|tokens_per_sec /
-// prompt_ms / predicted_ms from it). The OpenAI `usage` object is the fallback
+// The backend shape is the real llama-server shape the deployment serves (the the original is the kernel tree, which reads the raw response's top-level `timings` object into result.timings.llama, and QueueTimingDB.job_timing which reads prompt_n / cache_n / predicted_n / ttft_ms / prompt_per_second / predicted_per_second|tokens_per_sec / prompt_ms / predicted_ms from it). The OpenAI `usage` object is the fallback
 // token-count source when the `timings` object omits a count.
 //
 // Extraction discipline (the packet's rules):

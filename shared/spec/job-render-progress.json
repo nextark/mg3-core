@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-render-progress.json",
   "x-version": 1,
   "title": "mg3 render progress (POST /v1/render/jobs/{id}/progress)",
-  "description": "A running render job's beat (docs/QUEUE_PLAN.md C.5): stores the progress, renews the lease, answers running or cancel; 400 render_progress_invalid, 404 not_found, 409 render_lease_mismatch, 410 render_job_finished. A job with no beat for its card's heartbeat_timeout_secs fails render_stalled and frees its card.",
+  "description": "A running render job's beat: stores the progress, renews the lease, answers running or cancel; 400 render_progress_invalid, 404 not_found, 409 render_lease_mismatch, 410 render_job_finished. A job with no beat for its card's heartbeat_timeout_secs fails render_stalled and frees its card.",
   "anyOf": [
     {
       "$ref": "#/$defs/RenderProgressRequest"

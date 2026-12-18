@@ -13,9 +13,7 @@ import (
 // prepared decisions onto the row (the lease surface's layering: the wire owns
 // the FORM, the queue owns the state).
 //
-// Semantics (ported from the old worker's prepared-reply surface,
-// backend/runtime_plane/core/workers/_prepared_jobs_context.py — the read-only
-// the original — and pinned by converse/turn/prepared's typed rows):
+// Semantics (ported from the old worker's prepared-reply surface, — the read-only the original — and pinned by the turn plane/prepared's typed rows):
 //
 //   - prepare: durably reserve a NON-RUNNABLE reply job under a caller-stable
 //     job id (empty id = the durable side mints one). A successful reserve

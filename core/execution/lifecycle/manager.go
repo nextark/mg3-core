@@ -133,8 +133,7 @@ type Manager struct {
 	mu       sync.Mutex
 	backends map[string]*Backend
 
-	// unitStopMu guards unitStops, the per-unit stop-coalescing state (INV-
-	// execution-24, CORE_REQUESTS 2026-12-12 row 71): the unit-stop path
+	// unitStopMu guards unitStops, the per-unit stop-coalescing state (INV- execution-24): the unit-stop path
 	// actuates ONE unitControl.Stop per unit per stop-completion. A unit that
 	// is already stopped (confirmed) or has a stop in flight is not appctl
 	// stop-ed again by a later stop record for the same unit — but every record
@@ -213,7 +212,7 @@ func (m *Manager) HostResident() string {
 }
 
 // ModelReadyWaitSecs is the registry fact behind the demand-start readiness
-// ceiling (CORE_REQUESTS 2026-12-12): the model's declared ready_wait_secs
+// ceiling: the model's declared ready_wait_secs
 // (0 = none — the plane falls back to its own default).
 func (m *Manager) ModelReadyWaitSecs(modelKey string) int {
 	if model, ok := m.reg.Model(modelKey); ok {
@@ -222,8 +221,7 @@ func (m *Manager) ModelReadyWaitSecs(modelKey string) int {
 	return 0
 }
 
-// unitStopGate is the per-unit stop-coalescing gate (INV-execution-24,
-// CORE_REQUESTS 2026-12-12 row 71). It reports whether the caller must actuate
+// unitStopGate is the per-unit stop-coalescing gate (INV-execution-24). It reports whether the caller must actuate
 // the unitControl.Stop for `unit`:
 //
 //   - a stop already IN FLIGHT for the unit: false (a later stop record for the

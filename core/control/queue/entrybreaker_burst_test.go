@@ -1,7 +1,6 @@
 package queue
 
-// The burst collapse and the visible breaker hold (CORE_REQUESTS 2026-12-06
-// L140): one backend interruption manifests as N concurrent `run_failed`
+// The burst collapse and the visible breaker hold: one backend interruption manifests as N concurrent `run_failed`
 // terminals seconds apart — one restart = one count — and a queued job whose
 // only entries are demoted reads the hold the walk names for it, never an
 // empty `hold`.

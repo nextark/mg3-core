@@ -1,7 +1,7 @@
 package queue
 
 // INV-queue-6 internal: the band wait windows have exactly one owner and one
-// table (docs/QUEUE_PLAN.md R2); dispatch ordering and the hold gate read that
+// table; dispatch ordering and the hold gate read that
 // same registry table. The seam test below pins the single-source wiring; the
 // behavioral pair pins the OBSERVABLE effect: both readers flip at exactly the
 // registry's window, for two different tables (no reader keeps a private

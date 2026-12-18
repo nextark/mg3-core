@@ -18,8 +18,7 @@ import (
 // reasoning streaming is untouched (the strip is admission-side only). Owner:
 // core/control/gateway.
 //
-// The rebuild is CLOSED (the mg3 the original's
-// core/workers/worker_core/_history_messages.py assistant branch, ported): it
+// The rebuild is CLOSED (the mg3 the original's assistant branch, ported): it
 // keeps exactly `role`, `content` and `tool_calls`, so no spelling list of
 // thinking keys is needed and none can hide from it. Two deliberate rules:
 //

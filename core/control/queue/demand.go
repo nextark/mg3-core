@@ -50,9 +50,7 @@ type DemandLedger interface {
 	// next reconciliation retries; the ledger never pretends demand vanished).
 	WithdrawDemand(entry string, jobIDs []string) error
 	// SignalWait publishes/refreshes ONE queued job's general waiting demand
-	// on entry (the original's signal_demand — _lease_wait.py publish_demand ->
-	// arbiter.signal_demand: a renewable waiting claim per (client, job),
-	// refreshed while the work waits, independent of any acquire attempt).
+	// on entry (the original's signal_demand — publish_demand -> arbiter.signal_demand: a renewable waiting claim per (client, job), refreshed while the work waits, independent of any acquire attempt).
 	// This is the demand class the handoff fence reads: it needs no
 	// live-owner proof (it is queue-owned demand, not the exclusion class's
 	// lease-holder row) and its liveness is the queue's refresh cadence.
@@ -133,11 +131,8 @@ func (q *Queue) waitingDemandRows() (map[string]demandPublished, error) {
 // seam makes it a no-op. It is also the queued-set-mutation trigger point for
 // the INV-queue-17 profile-demand publisher (profiledemand.go), which rides
 // the same trigger and keeps its own retry discipline.
-// waitSignalRefresh is the queue-owned demand refresh cadence (the original's
-// signal_demand republishes continuously — _lease_wait.py's 1s boundary poll;
-// here the dispatch pump's pass IS the cadence and this interval bounds how
-// stale a claim's freshness clock may get). It is well inside the arbiter's
-// REFUSAL_FRESH_SECS=300 claim window (arbiter.py:413), so a waiting job's
+// waitSignalRefresh is the queue-owned demand refresh cadence (the original's signal_demand republishes continuously — 1s boundary poll; here the dispatch pump's pass IS the cadence and this interval bounds how stale a claim's freshness clock may get). It is well inside the arbiter's
+// REFUSAL_FRESH_SECS=300 claim window, so a waiting job's
 // demand never lapses between refreshes however long its job parks.
 const waitSignalRefresh = 60 * time.Second
 
@@ -244,7 +239,7 @@ func (q *Queue) syncWaitClaims() {
 		}
 		if j.IsRender() {
 			// A render job's claim is the render lane's own, made when an
-			// executor slot waits for it (owner render:<job_id>, QUEUE_PLAN
+			// executor slot waits for it (owner render:<job_id>, 
 			// C.4): a render job with no slot to run it is no demand on a card.
 			continue
 		}

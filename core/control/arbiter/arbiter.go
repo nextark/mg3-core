@@ -87,7 +87,7 @@ type Arbiter struct {
 	vram vramProbe
 
 	// pendingRestore is the owed resident restore per card (restore.go) —
-	// the original's recorded deferred restore (restore.py `_defer_restore`).
+	// the original's recorded deferred restore (`_defer_restore`).
 	pendingRestore map[string]string
 	// restoreFreedAt is when each card's last debt-bearing holder left: the
 	// owed restore waits the card's restore grace from it (restore.go).
@@ -97,8 +97,7 @@ type Arbiter struct {
 	// else rides the card while that claim stands, as with a flip in flight.
 	heldEmptying map[string]string
 
-	// blockingProcs counts REAL GPU work processes on a card (the original's
-	// gpu_blocking_procs, arbiter.py:132-163): non-exempt, non-backend
+	// blockingProcs counts REAL GPU work processes on a card (the original's gpu_blocking_procs): non-exempt, non-backend
 	// processes holding more than DRAIN_SLACK_MB. It is the activity truth for
 	// EXTERNAL/unit-less holders (persona_a's gpuctl window holds) — "for persona_a
 	// we don't use a grace period" (operator ruling 2026-10-31): a renewal is
@@ -167,8 +166,7 @@ type Arbiter struct {
 	// INV-arbiter-13); nil means this composition has no ledger.
 	ramProbe *HostRAMProbe
 
-	// idleSince is the G2 abandoned-idle countdown (the original's
-	// _abandoned `idle_since` — arbiter.py:543-556, ABANDONED_IDLE_SECS=420):
+	// idleSince is the G2 abandoned-idle countdown (the original's _abandoned `idle_since` —, ABANDONED_IDLE_SECS=420):
 	// a LIVE holder whose lease shows no backed GPU work for 420 s is
 	// abandoned even with a live process ("a worker stuck between jobs with a
 	// live process but no GPU work pins the card to TTL"). The anchor is
@@ -234,7 +232,7 @@ type Arbiter struct {
 	releasedExternalBand map[string]int
 
 	// rootLaneHoldUntil is the P0 root lane's post-turn keep-warm window
-	// (operator 2026-12-14, docs/GRACE.md §3.1): after the operator's P0 (rank 0)
+	// (operator 2026-12-14, docs/design/GRACE.md §3.1): after the operator's P0 (rank 0)
 	// turn finishes, one deadline per card — the card stays warm 180 s (default)
 	// for the operator's follow-up and nobody else takes it. It REPLACES the
 	// persona_a boundary carry for a P0 release (release.go: rank 0 is never weaker
@@ -245,8 +243,7 @@ type Arbiter struct {
 	// ReleaseRootLaneHold (follow-up).
 	rootLaneHoldUntil map[string]time.Time
 
-	// batchMore is the batch hint's live more-gap holds (docs/BATCH_RELEASE_PLAN.md
-	// R3): per card, per lane model, the end of the last `more: true` batch job's
+	// batchMore is the batch hint's live more-gap holds (R3): per card, per lane model, the end of the last `more: true` batch job's
 	// gap window with its band. A live entry keeps the card's model warm against
 	// a WEAKER waiter until its end; a stronger (or equal) waiter ships at once
 	// (more never outranks it). Armed by the release of a job whose hint said
@@ -257,15 +254,14 @@ type Arbiter struct {
 
 	// batchMoreReq records, per card and per lane model, whether the LAST granted
 	// job for that model carried the batch hint's more: true
-	// (docs/BATCH_RELEASE_PLAN.md item 4, "keep the latest more per (card,
-	// model)"). The release side reads it to arm or clear the model's
+	// ("keep the latest more per (card, model)"). The release side reads it to arm or clear the model's
 	// more-gap hold (release.go). A later job's grant supersedes the earlier
 	// record for the same model; nothing is keyed on the hint's id (opaque,
 	// display/log only).
 	batchMoreReq map[string]map[string]bool
 
 	// batchLeaver marks, per card, that the card's most recent holder left as a
-	// BATCH leaver (docs/BATCH_RELEASE_PLAN.md item 3, R2): its last job was
+	// BATCH leaver (R2): its last job was
 	// batch and its model had no queued work when it left. While it stands,
 	// the warm-hold timers that assume the model's next request is coming do
 	// not delay the card's handoff to a waiting claim: the release-side

@@ -282,7 +282,7 @@ only component that may stop or start a resident model.
   ledger: every request is undeclared. Owner: core/control/arbiter (the
   ledger), core/config (the declarations and the reserve).
 - INV-arbiter-14 (operator directive 2026-12-14, the P0 root lane;
-  docs/an internal design note "The P0 root lane", docs/GRACE.md §3.1): after the
+  docs/an internal design note "The P0 root lane", docs/design/GRACE.md §3.1): after the
   operator's P0 turn (rank 0) finishes and RELEASES the card without yielding,
   the card's root-lane keep-warm hold arms (`rootLaneHoldUntil`, one deadline
   per card) for the card's `root_lane_hold_secs` (default 180 s,
@@ -312,15 +312,15 @@ Lease acquire (HTTP 200):
   the acquire-mapping spec gap; the `profile.state` / `profile.demand` /
   `runtime.wake` precedent): the registered model key the request DEMANDS —
   the MODEL/DEVICE axis declared at the source (exact parity with the retired
-  arbiter's `target_unit`, resident.py). A demand naming the card's own
+  arbiter's `target_unit`,). A demand naming the card's own
   configured resident that is LOADED adopts it — nothing loads and nothing
-  stops, so no VRAM floor and no flip apply (resident.py:43-44 /
-  arbiter.py:868-873 "residency itself is not activity"). So does a demand
+  stops, so no VRAM floor and no flip apply (/
+   "residency itself is not activity"). So does a demand
   naming the lane peer the card has loaded (2026-11-17, R1-d: the host-lock
   spare passed such a job as work on the loaded runtime and the flip then
   stopped that runtime, leaving the card-1 empty beside an excluded runtime, 2026-11-13
   17:06-17:15). An absent `unit` is
-  borrower admission (the retired handler.py borrower surface — external's
+  borrower admission (the retired borrower surface — external's
   legacy dialect never sets one) and takes the full cold-swap/flip path. It
   is never a card number or a caller model name (INV-config-5).
 - `host_ram_bytes` is a DISCLOSED optional addition (2026-11-14, INV-arbiter-13):
@@ -329,7 +329,7 @@ Lease acquire (HTTP 200):
   recorded with the figure on its row and its waiting claim; absent, the
   borrower is undeclared and keeps INV-arbiter-12's blanket exclusion. An acquire
   naming a `unit` never carries it (its model's config declares the figure).
-- `batch` is a DISCLOSED optional addition (2026-11-27, docs/BATCH_RELEASE_PLAN.md
+- `batch` is a DISCLOSED optional addition (2026-11-27, 
   R3, O33): the caller's batch hint for its own sequence of calls to the same
   model — `{"id": "<string>", "more": true}`, the closed key set (id/more only,
   additionalProperties:false). `id` is the caller's opaque batch identity
@@ -400,7 +400,7 @@ arrival), the live managed holder it waits behind and that holder's phase
 hold; its lease still names the LAST job), the seconds until the idle flip
 would yield to this claim by priority (same-or-higher; null otherwise), the
 seconds until the claim's band window runs out (W(its priority) minus
-`waited_secs`, floored at zero; `queue.band_wait_secs`, docs/QUEUE_PLAN.md
+`waited_secs`, floored at zero; `queue.band_wait_secs`, 
 A.3) and makes it strong enough whatever its priority, and the estimator's
 claimable-free window for the card. Numbers are the arbiter's facts; null is
 "unknown / not applicable", never a guessed zero.
@@ -495,7 +495,7 @@ external requester gets (granted, yielded, any refusal, `host_lock` and
 `fenced` included) is one `external_claim card= requester= priority= outcome=
 holder= holder_priority= holder_idle_secs= host_ram_bytes= why= rule=` line per
 change of outcome, of the refusing fact, or of the rule (2026-11-26,
-docs/BATCH_RELEASE_PLAN.md item 6 — a change of regime, a leaver mark cleared,
+ — a change of regime, a leaver mark cleared,
 a cool-off expired, is a line like a change of outcome); a
 waiting claim purged for age is one `wait_claim card= owner= job= unit=
 priority= event=lapsed withdrawn= stood_from= last_refresh= lapsed_at=` line,
@@ -503,7 +503,7 @@ and its requester's next poll logs again. Together they give every wait as
 [first poll, last poll + claim life]. A managed requester's acquire that does
 not take the card is one `managed_claim card= owner= job= unit= priority=
 outcome= why= rule= holder= holder_priority=` line per change of (job, outcome,
-why, rule) — the rule (2026-11-26, docs/BATCH_RELEASE_PLAN.md item 6) is the
+why, rule) — the rule (2026-11-26) is the
 warm-hold regime the answer was decided under, its first space-word (`release`,
 so `release=batch_done` and `release=batch_gap` never split lines on moving
 figures) — and one `outcome=granted` line when that wait ends in a grant
@@ -515,7 +515,7 @@ names one (the host lock's: `held_by=`, `excluded_loaded=`,
 `gpu_work_observed`, `excluded_claim_owed=`), else the refusal's own message
 quoted (`why="flip hold"`, `why="flip cool-off: …"`, 2026-11-17: the bare
 `busy` of both read `why=-`); `-` on a grant or a refusal with no message. `rule`
-is the decision's RULE (2026-11-26, docs/BATCH_RELEASE_PLAN.md item 6: a batch
+is the decision's RULE (2026-11-26, : a batch
 job's end earns no warm hold — the card goes to the best waiter at once unless
 its caller said `more: true`, then at most the card's `batch_gap_secs` against
 a strictly weaker waiter): `release=batch_done` (the holder left as a batch
@@ -792,7 +792,7 @@ that card; "external" is a requester that names no runtime (`unit`).
 5. **An idle card is nobody's batch.** A managed holder that is in no job (its
    warm park) for `managed_idle_flip_secs` yields to a same-or-stronger external
    claim (`idle_flip`), and to any external claim past its band's wait window
-   (`W(its priority)`, docs/QUEUE_PLAN.md A.3).
+   (`W(its priority)`).
 6. **A requester's own claims are its batch, never its competitor.** A claim
    whose requester is the holder's own (the client a `gpu-<client>-<12hex>`
    lease id names; any other id is its own requester) arms no yield against
@@ -865,7 +865,7 @@ card's protection against weaker work (rule 2), the batch (rule 3: the next
 equal queue job takes the card), and the wait already served (the band window
 restarts at the next ask).
 
-### The render lane's claims (docs/QUEUE_PLAN.md C.4-C.5, INV-queue-26)
+### The render lane's claims (-C.5, INV-queue-26)
 
 A render job registered with the queue claims its card through the gateway's
 render lane (`core/control/gateway/render_lane.go`), in-process, through the
@@ -949,7 +949,7 @@ this contract owns the meaning). Three things are fixed here (2026-11-11):
   `next_error` (the release's `next`, CO-62, built for this dialect's client)
   and the state `other` (an internal error, never a guess at a retired word).
   The dialect's one client is external's, outside mg3: what it does with them is
-  its own to carry (docs/HANDOVER.md), and the route keeps them (verified
+  its own to carry, and the route keeps them (verified
   2026-11-13 against the pre-rewrite source: every other state word is the original's).
 
 ## Provenance

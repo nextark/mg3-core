@@ -1,9 +1,6 @@
 package arbiter
 
-// resident_flip_test.go — the resident flip's turn-taking (the ported
-// behavior of the retired arbiter's acquire: stop the resident, tell the
-// requester "go for it"; gpu_arbiter arbiter.py `stop_q6_and_prove_free` /
-// `_stop_resident` is the original). One concern: the flip family's flow and
+// resident_flip_test.go — the resident flip's turn-taking (the ported behavior of the retired arbiter's acquire: stop the resident, tell the requester "go for it"; gpu_arbiter `stop_q6_and_prove_free` / `_stop_resident` is the original). One concern: the flip family's flow and
 // its gates.
 
 import (
@@ -13,7 +10,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// borrower builds the EXTERNAL BORROWER shape: the retired handler.py borrower
+// borrower builds the EXTERNAL BORROWER shape: the retired borrower
 // surface (personaA's legacy dialect) NEVER names a unit — the unnamed demand
 // takes the full cold-swap/flip path (the disclosed `unit` rides only the
 // execution plane's own runtime lanes).
@@ -62,10 +59,8 @@ func TestResidentFlipStopsTheResidentAndGrants(t *testing.T) {
 // TestResidentFlipRespectsTheFlipHold is the INV-arbiter-5 grant-side gate:
 // inside the flip-hold window the arbiter answers the instructed busy — with
 // NO stop record — exactly while same-card resident work waits and the
-// requester does not strictly outrank it (the original arbiter.py:997-1014;
-// arbiter.md's refusal table: `deferred (flip_hysteresis)` = "recent flip with
-// pending same-card resident demand"). NEG: idle weights alone do not block a
-// live borrower (the original config.py comment), and the requester's own claim
+// requester does not strictly outrank it (the original; arbiter.md's refusal table: `deferred (flip_hysteresis)` = "recent flip with pending same-card resident demand"). NEG: idle weights alone do not block a
+// live borrower (the original comment), and the requester's own claim
 // is not other resident work.
 func TestResidentFlipRespectsTheFlipHold(t *testing.T) {
 	a, _, _, vr, _ := newArb(t, false)
@@ -180,9 +175,7 @@ func TestUnmanagedHogIsFencedNotFlipped(t *testing.T) {
 	}
 }
 
-// TestWarmResidentIsAdoptedNotFlipped is the WARM ADOPT (the ported
-// resident.py:43-44 / arbiter.py:868-873 rule: "residency itself is not
-// activity"): a demand naming the card's OWN loaded resident runs ON it —
+// TestWarmResidentIsAdoptedNotFlipped is the WARM ADOPT (the ported / rule: "residency itself is not activity"): a demand naming the card's OWN loaded resident runs ON it
 // granted with no VRAM floor, no flip, and nothing stopped.
 func TestWarmResidentIsAdoptedNotFlipped(t *testing.T) {
 	a, _, _, vr, _ := newArb(t, false)

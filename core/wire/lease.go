@@ -21,8 +21,7 @@ import (
 // the profile.state / profile.demand / runtime.wake disclosed-addition
 // precedent): the registered model key the request demands (the retired
 // arbiter's target_unit) — never a card number, never a caller model name
-// (INV-config-5). Absent = borrower admission (the old handler.py borrower
-// surface); present = the named demand of the requester's own runtime lane.
+// (INV-config-5). Absent = borrower admission (the old borrower surface); present = the named demand of the requester's own runtime lane.
 //
 // Priority is the job's ADMITTED priority carried UNCHANGED (INV-queue-4):
 // admission clamps 1-5 (INV-queue-3 / job.json's Priority) and the lease
@@ -50,9 +49,7 @@ type LeaseAcquire struct {
 	// borrower keeps INV-arbiter-12's blanket exclusion. A request naming a
 	// unit never carries it: its model's config declares it.
 	HostRAMBytes int64 `json:"host_ram_bytes,omitempty"`
-	// Batch is the caller's batch hint (shared/spec/lease.json's
-	// AcquireRequest.batch — the R3 disclosed addition,
-	// docs/BATCH_RELEASE_PLAN.md): `{"id": "<string>", "more": true}`. The
+	// Batch is the caller's batch hint (shared/spec/lease.json's AcquireRequest.batch — the R3 disclosed addition): `{"id": "<string>", "more": true}`. The
 	// `more` hint is what the arbiter's more-gap reads (Request.Batch): a
 	// batch request that still has calls for the same model coming keeps its
 	// model loaded for at most the card's batch_gap_secs, against a strictly

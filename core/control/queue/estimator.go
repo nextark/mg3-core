@@ -879,7 +879,7 @@ func recentCompleted(rows []Job, persona string) []Job {
 		if persona == "" && r.IsRender() {
 			// The every-persona average is the LLM job time (the overview's
 			// avg_job_secs): a render job's minutes are its executor's, read
-			// by persona (QUEUE_PLAN C.3: a render row's persona is its
+			// by persona (a render row's persona is its
 			// executor).
 			continue
 		}

@@ -4,13 +4,13 @@ package arbiter
 //
 // THE THE ORIGINAL: mg3's queue publishes its runnable demand on the card
 // CONTINUOUSLY and independently of any acquire attempt —
-// runtime_plane/core/services/queue/_lease_wait.py publish_demand ->
+// publish_demand ->
 // gpu_arbiter.signal_demand(client, priority) -> _write_card_demand ->
 // waiters.updated: ONE renewable row per (client, job), refreshed while the
 // work waits (the row's ts renews; since_ts anchors the wait) and removed only
 // when the work stops waiting. "Demand is a renewable waiting claim, not GPU
-// ownership" (waiters.py) and "Release does not erase its claim, so a fast
-// weaker actor cannot steal the handoff" (admission.py). The queue's own
+// ownership" and "Release does not erase its claim, so a fast
+// weaker actor cannot steal the handoff". The queue's own
 // demand carries the QUEUE's live identity as its authority — it is not the
 // exclusion class's typed row (INV-arbiter-12's live-owner proof belongs to
 // lease-holder demand, recorddemand.go); its liveness is the queue's own

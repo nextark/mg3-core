@@ -16,7 +16,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// Managed-unit runtimes (docs/contracts/excluded_runtime.md): a swappable peer whose only
+// Managed-unit runtimes (docs/contracts/): a swappable peer whose only
 // runner is a sandboxed mg3-* unit. It is started and stopped through the
 // sanctioned UnitControl seam under the same grant and host-RAM rules as a
 // child, and the unit outlives this process, so a restart reconciles against
@@ -185,7 +185,7 @@ func (m *Manager) DrainOrphanUnits(ctx context.Context) {
 // stopManagedUnit stops one managed unit named by a decision record whose
 // Backend record is gone (a plane restart): that unit and nothing else.
 //
-// Stop coalescing (INV-execution-24, CORE_REQUESTS 2026-12-12 row 71): the
+// Stop coalescing (INV-execution-24): the
 // per-unit gate lets the FIRST stop record own the unit's appctl stop; a later
 // record for the SAME unit observes the in-flight/confirmed stop and skips the
 // redundant round-trip, but still emits its own phase=stopped line (the

@@ -132,7 +132,7 @@ func (r *RemoteSlot) ServesIdentity(name string) bool {
 }
 
 // ObserveIdentity is the slot's typed readiness observation together with the
-// identity serving now (slot.ServedIdentity, CORE_REQUESTS 2026-11-24 R4/R5):
+// identity serving now (slot.ServedIdentity):
 // for a PROFILED slot the registered profile NAME whose pinned model the
 // endpoint positively serves (the one shared matcher, ProfileIdentity — the
 // plane's profile tracker reads the same), "" when the observation shows

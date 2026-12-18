@@ -15,7 +15,7 @@ import "time"
 //   - a strictly stronger claim always wins at the job boundary (renew.go);
 //   - a coder turn's claim wins the tie at the job boundary (coderClaim);
 //   - any other equal claim waits for the batch, until it has waited its
-//     band's window (claimStarved, docs/QUEUE_PLAN.md R2-R4).
+// band's window (claimStarved).
 
 // claimStarved reports whether a claim has waited its band's wait window
 // W(c.Priority) (config's BandWaitSecs, the queue's INV-queue-6), counted
@@ -31,8 +31,7 @@ func (a *Arbiter) claimStarved(c waitClaim, now time.Time) bool {
 
 // externalClaimStarved is claimStarved for an EXTERNAL claim weighed against
 // MANAGED work of its band: an external claim at band 1 is never starved
-// against managed band-1 work (operator 2026-11-25: "P1 LLM always beats
-// Persona-A", docs/QUEUE_PLAN.md A.3).
+// against managed band-1 work (operator 2026-11-25: "P1 LLM always beats Persona-A").
 func (a *Arbiter) externalClaimStarved(c waitClaim, now time.Time) bool {
 	return c.Priority != 1 && a.claimStarved(c, now)
 }

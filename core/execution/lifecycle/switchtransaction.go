@@ -51,7 +51,7 @@ const (
 	// requires no running job on the entry.
 	CodeSwitchRunningJob = "switch_running_job"
 	// CodeSwitchUnresolvedOwnership: unresolved ownership claims are open on
-	// the entry (_remote_profile_control.py's _admitted semantics): unknown
+	// the entry (_admitted semantics): unknown
 	// or unproven ownership is never a switch authority.
 	CodeSwitchUnresolvedOwnership = "switch_unresolved_ownership"
 	// CodeSwitchNotIdle: the endpoint is not POSITIVELY idle (a fresh

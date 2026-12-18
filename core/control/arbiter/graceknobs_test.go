@@ -65,7 +65,7 @@ func newArbAt(t *testing.T, knobs string, at time.Time) (*Arbiter, *fakeClock) {
 // defaulting contract: absent fields read as today's compiled values
 // 120/30/420 (behavior-identical), configured values win verbatim, and a
 // wrong (0 / negative) field falls back to the default — it never silently
-// zeroes a grace. The batch more-gap (docs/BATCH_RELEASE_PLAN.md R3) is a
+// zeroes a grace. The batch more-gap is a
 // fourth such knob: absent or non-positive `batch_gap_secs` reads the
 // compiled 540 s (the journal's p90 507 s rounded).
 func TestGraceKnobReadersDefaultToTheCompiledValues(t *testing.T) {

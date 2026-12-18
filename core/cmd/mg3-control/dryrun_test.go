@@ -1,6 +1,6 @@
 package main
 
-// The `--dry-run` verify mode (the nine stems' boot contract, the CHANGELOG's
+// The `--dry-run` verify mode (the binaries' boot contract, the 
 // boot-layer entry): the WHOLE production composition is constructed from the
 // deployed config shape and the readiness summary printed, without binding
 // any port or serving — proved by pointing every bind flag at a port this

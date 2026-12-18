@@ -96,7 +96,7 @@ type Job struct {
 	// by more than one entry (INV-execution-8). Empty for a row that has not
 	// completed, or that completed before store schema v7.
 	ExecutedEntry string `json:"executed_entry,omitempty"`
-	// The render job's facts (docs/QUEUE_PLAN.md R8, C.2; store schema v8).
+	// The render job's facts (C.2; store schema v8).
 	// Kind is KindLLM or KindRender (every pre-v8 row reads llm). A render row
 	// stores the executor as its persona (the role column) and the
 	// registration's subject; Chain is its declared cards in preference order
@@ -111,7 +111,7 @@ type Job struct {
 	Chain        []string `json:"chain,omitempty"`
 	MinVRAMMB    int      `json:"min_vram_mb,omitempty"`
 	HostRAMBytes int64    `json:"host_ram_bytes,omitempty"`
-	// Interactive is the job's classification under docs/BATCH_RELEASE_PLAN.md
+	// Interactive is the job's classification under 
 	// R1 (item 1; store schema v10): true only for HIS coding (a job carrying
 	// a native session) or his chat (a configured `interactive_personas`
 	// persona); every other job is BATCH. The arbiter's warm holds (the flip
@@ -137,7 +137,7 @@ type Job struct {
 	MaxOutputTokens int `json:"max_output_tokens,omitempty"`
 }
 
-// The job kinds (QUEUE_PLAN C.2): an LLM job runs on the execution plane, a
+// The job kinds: an LLM job runs on the execution plane, a
 // render job on a render executor's slot (the gateway's RenderLane).
 const (
 	KindLLM    = "llm"
@@ -185,7 +185,7 @@ var ErrStateMismatch = newConfigError("cas", "job is not in the expected state")
 var ErrHeapUnreadable = newConfigError("heap", "dispatch-heap liveness is unreadable")
 
 // ErrInjectedStore is the injected store-write failure of the failCasOnce test
-// seam (review 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322): the
+// seam (review 2026-12-11 blocker 2): the
 // slot-idle reconcile must treat a TRANSIENT store error on its attempt-scoped
 // terminalize as retryable (keep the mark for the next report), never as a
 // silent loss. It is a plain error so a caller can distinguish an injected
@@ -237,8 +237,7 @@ type store struct {
 	// the savings review) use it: a read route must pay for a full row
 	// only when it needs the row's blobs, never to test one field of it.
 	fullRowReads atomic.Int64
-	// failCasOnce is a TEST SEAM (same-package or the exported seam below,
-	// review 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322): when
+	// failCasOnce is a TEST SEAM (same-package or the exported seam below, review 2026-12-11 blocker 2): when
 	// set, the next cas write fails once with ErrInjectedStore (a TRANSIENT
 	// store error) and the flag clears — so a test can prove the slot-idle
 	// reconcile keeps its mark for a retryable reconcile instead of silently
@@ -264,7 +263,7 @@ const storeColumns = `rowid, job_id, subject, role, capability, priority, status
 		native_session, repository, named_model, tool_followup, executed_runtime,
 		executed_entry, ` + renderColumns + `, interactive, ` + fitColumns + `, updated_at, payload, error, result`
 
-// renderColumns are the render job's columns (schema v8, QUEUE_PLAN C.2), in
+// renderColumns are the render job's columns (schema v8), in
 // the order scanRender reads them.
 const renderColumns = `kind, executor, external_ref, render_model, media, workflow,
 		chain_json, min_vram_mb, host_ram_bytes`
@@ -295,7 +294,7 @@ func Open(path string) (*store, error) {
 		return nil, newConfigError("open", "store path is required")
 	}
 	// busy_timeout(10000) is the old system's exact store-open pragma
-	// (runtime_plane/core/gateway/__main__.py: `PRAGMA busy_timeout=10000`):
+	// (: `PRAGMA busy_timeout=10000`):
 	// a burst of writers on one store file (coder sessions + probes +
 	// boot-recovery writes) queues on the write lock instead of failing with
 	// SQLITE_BUSY. The bounded busyRetry below is the belt above it — never a
@@ -396,8 +395,8 @@ const telemetryDDL = `CREATE TABLE job_telemetry (
 // schemaVersion is the current schema revision (PRAGMA user_version).
 const schemaVersion = 11
 
-// v8Migration is the v7 -> v8 step, the plan's DDL as written
-// (docs/QUEUE_PLAN.md C.2): the jobs table's render columns (every existing
+// v8Migration is the v7 -> v8 step, the plan's DDL as written:
+// the jobs table's render columns (every existing
 // row reads kind 'llm'), one registration per (executor, external_ref), the
 // render job's live progress (one row per job, deleted with it by the
 // retention sweep) and the telemetry ledger's render columns.
@@ -442,7 +441,7 @@ var v8Migration = []string{
 // index is recreated, the old table is dropped and the new one renamed, so
 // the column names and every query are untouched.
 // v9Migration is the A1 rebuild, and v10Migration the
-// docs/BATCH_RELEASE_PLAN.md item 1 (R1) step that adds the interactivity
+// (R1) step that adds the interactivity
 // column (see the migrate ladder above). Each runs in one transaction (the
 // caller's migrateTx): a half-applied step must never leave a stale version
 // stamp over a partly-new shape.
@@ -496,7 +495,7 @@ var v9Migration = []string{
 	`CREATE UNIQUE INDEX jobs_render_ref ON jobs(executor, external_ref) WHERE kind = 'render'`,
 }
 
-// v10Migration is the docs/BATCH_RELEASE_PLAN.md item 1 (R1) rebuild: the
+// v10Migration is the (R1) rebuild: the
 // jobs table gains the interactivity classification column.
 //
 // The column is INTEGER 0/1 (not TEXT) and NOT NULL DEFAULT 0: a pre-existing
@@ -611,15 +610,14 @@ const schemaV10 = 10
 //   - 6   -> v6: add the nullable executed_entry column (SE-9: the chain
 //     entry that ran the job, recorded at completion beside the runtime
 //     key), set user_version=7. Pre-existing rows read as no recorded entry.
-//   - 7   -> v7: the render job (docs/QUEUE_PLAN.md C.2, v8Migration), in one
+// - 7 -> v7: the render job (v8Migration), in one
 //     transaction, set user_version=8. Every existing row reads kind 'llm'.
 //   - 8   -> v8: the v9Migration rebuild : the
 //     jobs table's blob columns (payload, error, result) become its last
 //     three columns, so a scan that names no blob never walks a blob's
 //     overflow pages, in one transaction, set user_version=9. A failure
 //     leaves the v8 store untouched (the step is rolled back as a whole).
-//   - 9   -> v10: the v10Migration rebuild (docs/BATCH_RELEASE_PLAN.md item
-//     1, R1): the jobs table gains the interactive classification column
+// - 9 -> v10: the v10Migration rebuild (item 1, R1): the jobs table gains the interactive classification column
 //     (before the blobs — the blobs stay the last three), in one
 //     transaction, set user_version=10. Pre-existing rows read as NOT
 //     interactive (batch; the R2 fail-safe direction). A failure leaves the
@@ -717,7 +715,7 @@ func (s *store) migrate() error {
 				return newConfigError("schema", "cannot set schema version: "+err.Error())
 			}
 		case schemaV7:
-			// QUEUE_PLAN C.2: the render job, in one transaction (a step that
+			// the render job, in one transaction (a step that
 			// half-applied would leave a v7 stamp over a partly v8 shape).
 			if err := s.migrateTx(v8Migration, `PRAGMA user_version=8`); err != nil {
 				return newConfigError("schema", "render migration: "+err.Error())
@@ -731,7 +729,7 @@ func (s *store) migrate() error {
 				return newConfigError("schema", "blob-last rebuild: "+err.Error())
 			}
 		case schemaV9:
-			// docs/BATCH_RELEASE_PLAN.md item 1 (R1): carry the job's
+			// (R1): carry the job's
 			// interactivity classification (interactive = his coding or chat;
 			// everything else is batch) so it survives recovery. A v9 store
 			// rebuilds into the v10 shape with the new column before the blobs
@@ -910,13 +908,11 @@ func nullString(s sql.NullString) string {
 // retainFinishedRows is the finished-state retention cap: the newest N
 // terminal rows (done/error/cancelled) keep their durable receipt and
 // result; older terminal rows are pruned. It is the reference's
-// DEFAULT_QUEUE_STATE_RETAIN_FINISHED (queue/_persistence.py:34 —
-// `keep = max(100, retain_finished or 1000)`), pinned at its default 1000.
+// DEFAULT_QUEUE_STATE_RETAIN_FINISHED (— `keep = max(100, retain_finished or 1000)`), pinned at its default 1000.
 const retainFinishedRows = 1000
 
 // pruneTerminalRetention applies the reference's finished-state lifecycle
-// (queue/_persistence.py keep-trim + queue/_retention.py
-// delete_terminal_payload) to the terminal rows:
+// (keep-trim + delete_terminal_payload) to the terminal rows:
 //
 //   - the REQUEST PAYLOAD of every terminal row is dropped — the payload is
 //     dispatch-time work and a terminal row never dispatches. The big bytes
@@ -976,7 +972,7 @@ func (s *store) pruneTerminalRetention(keep int) error {
 		if n, rerr := res.RowsAffected(); rerr == nil {
 			changed += int(n)
 		}
-		// A render job's progress row goes with its job (QUEUE_PLAN C.2).
+		// A render job's progress row goes with its job.
 		res, err = s.db.Exec(`DELETE FROM job_progress WHERE job_id NOT IN (SELECT job_id FROM jobs)`)
 		if err != nil {
 			return err
@@ -1166,7 +1162,7 @@ func (s *store) scanLight(row rowScanner) (Job, error) {
 // prepared). Running (in-flight) rows are excluded: they are live work, so
 // they reserve headroom and never count against the capacity cap (queue
 // Capacity bullet). Render rows have their executor's own capacity
-// (countRenderLive, QUEUE_PLAN C.1) and never count here.
+// (countRenderLive) and never count here.
 // countHoldableAtOrAbove is the capacity count: the LLM rows the queue holds at
 // priority prio or stronger (numerically lower or equal). Weaker rows never
 // count against a stronger admission.
@@ -1343,7 +1339,7 @@ func (s *store) cas(jobID, query string, args ...any) (Job, bool, error) {
 	}
 	if j.Status.terminal() {
 		// The reference runs its finished-state keep-trim at the terminal
-		// write (queue/_persistence.py); a trim failure is loud but never
+		// write; a trim failure is loud but never
 		// rewrites history — the terminal transition already stands and the
 		// next pass (or the next open) retries.
 		if err := s.pruneTerminalRetention(0); err != nil {

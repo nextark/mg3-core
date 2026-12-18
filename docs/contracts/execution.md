@@ -91,7 +91,7 @@ nothing across slots.
   (`slot.abortResult`), read by both the serial floor and the concurrent run
   set. Owner: core/execution/slot.
 - INV-execution-4: Lease release requires a quiescence resolution before it.
-  Lease-lifetime ownership is ACTOR-owned (docs/DOMAIN_DECISIONS.md O21; see
+  Lease-lifetime ownership is ACTOR-owned (; see
   docs/contracts/arbiter.md): a job-terminal event is never lease authority —
   only the holder releases at its own boundary, and the arbiter's ReleaseJob
   seam reaps provably-dead rows only.
@@ -147,7 +147,7 @@ nothing across slots.
   caller used — `withServedModel`, 2026-11-25, the resident-adopt branch
   included (2026-11-30: the adopt path built its backend with a nil managed
   unit and was exempted from the rewrite; a persona-named request then 404'd
-  on the card-1's alias-only `card-1-model-q` resident — docs/CORE_REQUESTS
+  on the card-1's alias-only `card-1-model-q` resident — docs/
   2026-11-28 persona-n row, closed)) and a drain
   proof after stop: the unit stop confirmed by its own is-active answer, plus,
   for a host-RAM-excluded runtime, the card's free-VRAM floor
@@ -324,7 +324,7 @@ nothing across slots.
   refused, never served by another runtime. A bare entry of a `current`
   persona still runs what the device holds and never swaps; an un-targeted
   offer names no entry and is never pinned. SERVED-IDENTITY CLAUSE
-  (2026-11-25, CORE_REQUESTS 2026-11-24 R4/R5): on an entry whose served
+  (2026-11-25): on an entry whose served
   runtime is observed — a remote slot (`slot.ServedIdentity`), which for a
   profiled slot serves one registered profile at a time — the identity that
   serves a job is what the admission's fresh probe observed (a profiled
@@ -540,7 +540,7 @@ nothing across slots.
   the idle return — its job is queued for exactly this profile, and flipping
   to the anchor under it livelocked with the named hold (2026-10-30, the Device-A
   port's demand pin); the pin ends with the row (release or terminal).
-  Amendment (2026-11-25, docs/QUEUE_PLAN.md A.4): a demand row the queue
+  Amendment (2026-11-25): a demand row the queue
   marks `preempt` (wire.ProfileDemand, INV-queue-17: the demanding job's aged
   band outweighs the loaded profile's queued work, or it is a foreign job past
   its band's window) is the switch target at once, before the idle grace and
@@ -589,7 +589,7 @@ nothing across slots.
   is highest intent — it outranks every queue demand regardless of priority
   band — then the queue's admitted priority, band 1 first, ties the longest
   continuous unmet wait; the idle-grace and preemption rules are INV-execution-12/17/18;
-  mg3 `_remote_profile_policy.py` divergences, named: the both-cards-busy
+  mg3 divergences, named: the both-cards-busy
   overflow gate is mg3's queue chain routing (INV-queue-15) — demand rows
   exist only for jobs already routed to the entry; the cold path is
   INV-execution-10's evidence gate; the continuous-unmet window is per demand
@@ -652,7 +652,7 @@ nothing across slots.
   by the job's band window (INV-queue-7, CO-63d 2026-11-13; the one starvation
   bound until 2026-11-25): an offer the queue marks `starved` (`job.dispatched`,
   meaning due — it has waited W(its band), the queue's one window table,
-  docs/QUEUE_PLAN.md R4) passes them, a P1 park included, exactly as the
+) passes them, a P1 park included, exactly as the
   queue's sole-P1 hold (`residency_deferred`) releases at the window; it still asks the arbiter like any join or acquire,
   and a running generation is never interrupted.
   Owner: core/execution/slot (the lease wire half:
@@ -673,7 +673,7 @@ nothing across slots.
   core/execution/plane.
 
 - INV-execution-22: The Device-A lifecycle verbs (`runtime.stop` / `runtime.start`,
-  the gateway's `/v1/runtime/device-a/*` family — CORE_REQUESTS 2026-12-07 L307) run
+  the gateway's `/v1/runtime/device-a/*` family —) run
   on the NAMED entry's SERIAL actor, never on the shared stream receive loop.
   The router (`core/execution/plane/router.go`) resolves the demand's slot to
   the entry, resolves the entry's device control channel (the `ctlFor` resolver

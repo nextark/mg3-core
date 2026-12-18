@@ -1,7 +1,6 @@
 package wire
 
-// Lifecycle transition result (the Device-A lifecycle route family's correlated
-// answer — review 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11 L307).
+// Lifecycle transition result (the Device-A lifecycle route family's correlated answer — review 2026-12-11 blocker 1).
 //
 // The stop route's HTTP receipt only acknowledged SUBMISSION (`{"state":
 // "stopping"}`) and the router DISCARDED the device's result body, so the

@@ -827,7 +827,7 @@ func TestWireGatewayWakeWiringIsTheStreamOutboxSender(t *testing.T) {
 		}
 		// 2026-10-29 wake-receipt parity (decided semantics): the fail-closed
 		// no-token answer is the original's 503 {"state":"pending","code":...}
-		// vocabulary (device_watchdog/http.py gateway_wakeup) — pending keeps the
+		// vocabulary (gateway_wakeup) — pending keeps the
 		// caller's bounded wait; never a fake ready. The pre-change pin asserted
 		// the generic error envelope (wake_unavailable) whose shape the caller
 		// reads as an invalid_receipt throw.

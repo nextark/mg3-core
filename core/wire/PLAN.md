@@ -11,7 +11,7 @@
 The pure data contracts of the core and the D15 transport that carries them. A type here
 validates its own fields on decode, serializes back to exact bytes, and names why it failed
 (`WireError`); it knows no gateway, arbiter, network policy, model name or card number
-(`doc.go`, `docs/REWRITE_AND_HARDENING.md` §3). The D15 stream (`stream.go`,
+(`doc.go`, §3). The D15 stream (`stream.go`,
 `streamclient.go`) is the one control↔execution channel: length-prefixed JSON envelopes,
 per-direction sequence numbers, at-least-once ordered delivery, a bounded handshake. The
 lease API stays HTTP for out-of-tree callers; its shapes still live here.
@@ -21,7 +21,7 @@ lease API stays HTTP for out-of-tree callers; its shapes still live here.
 | Source | Disposition | Notes |
 |---|---|---|
 | `docs/contracts/gateway.md` "Wire / state", `arbiter.md` "Wire / state", `execution.md` "Wire / state" | spec | the frozen vocabulary this package encodes; a change is a contract change first |
-| `shared/spec/job-hop.json`, `shared/py/wire/hop.py` | mirror | hop-failure vocabulary (`hopfailure.go`), one owner of the strings for Go and Python |
+| `shared/spec/job-hop.json`, | mirror | hop-failure vocabulary (`hopfailure.go`), one owner of the strings for Go and Python |
 | the original `the pre-rewrite source` receipt and lease JSON (`backend/gpu_arbiter`, the queue worker receipts) | REWRITE-GO | shapes kept where callers depend on them; the D15 stream has no the original (new in mg3) |
 
 ## Decisions

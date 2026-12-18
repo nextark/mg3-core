@@ -62,7 +62,7 @@ type Model struct {
 	// effective persona ceiling for context fit and KV reservation alike.
 	defaultRouteContext int
 	// readyWaitSecs is the model's declared demand-start readiness ceiling
-	// in seconds (models.json `ready_wait_secs`, CORE_REQUESTS 2026-12-12):
+	// in seconds (models.json `ready_wait_secs`):
 	// a heavier model (a 36 GiB pack whose measured cold load exceeds the
 	// 180 s backendReadyWait constant) names the ceiling its launch needs.
 	// 0 = not declared: the plane keeps the backendReadyWait fallback.
@@ -157,7 +157,7 @@ func (m *Model) KVBudgetTokens() int { return m.kvBudgetTokens }
 func (m *Model) DefaultRouteContext() int { return m.defaultRouteContext }
 
 // ReadyWaitSecs is the model's declared demand-start readiness ceiling in
-// seconds (models.json `ready_wait_secs`, CORE_REQUESTS 2026-12-12): a
+// seconds (models.json `ready_wait_secs`): a
 // heavier model (a 36 GiB pack whose measured cold load exceeds the
 // 180 s backendReadyWait constant) names the ceiling its launch needs.
 // 0 = not declared: the plane keeps the backendReadyWait fallback.
@@ -251,7 +251,7 @@ type rawModel struct {
 	// absent or 0 reads 0 (no runtime-level cap). Validated >= 0 when present.
 	DefaultRouteContext int `json:"default_route_context"`
 	// ReadyWaitSecs is the model's declared demand-start readiness ceiling in
-	// seconds (CORE_REQUESTS 2026-12-12); absent or 0 reads the plane's
+	// seconds; absent or 0 reads the plane's
 	// backendReadyWait fallback. Validated >= 0 when present.
 	ReadyWaitSecs int `json:"ready_wait_secs"`
 	// Launch is read only to refuse the retired child launch spec by name.

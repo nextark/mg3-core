@@ -11,7 +11,7 @@ import "time"
 // The queue reads each correctness hold's named-condition state through an
 // injected provider and applies the hold taxonomy + band windows itself.
 // INV-queue-6: the hold gate and dispatch ordering read the same window
-// table (QUEUE_PLAN R2). A reason exists here only while code produces it: a vocabulary entry
+// table. A reason exists here only while code produces it: a vocabulary entry
 // with no producer is a contract with no owner (2026-11-12, CO-16 deleted four
 // that no code ever set).
 
@@ -142,7 +142,7 @@ const (
 	// occupant's turn ends, or a same-model occupant is the entry's live load.
 	// A walk filter for one pass, like CapacityHeld.
 	ModelHeld HoldReason = "model_held"
-	// EntryBreakerHeld (CORE_REQUESTS 2026-12-06 L140) is the hold the row
+	// EntryBreakerHeld is the hold the row
 	// sees while the accept-then-fail breaker's demotion stands (INV-queue-25):
 	// the job's entry for its runtime is demoted by the accept-then-fail
 	// breaker — the hold the row sees while the demotion stands. The hold ends
@@ -218,7 +218,7 @@ type Decision struct {
 //     condition is met (holdState.Unblock). While the condition is unmet the
 //     job holds and never yields, whatever the window.
 //   - policy hold: yield (defer) until the hold's age reaches W(band); then
-//     release. There is no disabled window (QUEUE_PLAN A.1).
+// release. There is no disabled window.
 func (g *holdGate) Gate(h holdState, band int, now time.Time) Decision {
 	switch h.Reason.category() {
 	case CorrectnessHold:

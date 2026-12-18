@@ -265,8 +265,8 @@ func (q *Queue) profileDemandCurrent() ([]wire.ProfileDemand, error) {
 	return out, nil
 }
 
-// demandPreempts is the band-window verdict a demand row carries
-// (docs/QUEUE_PLAN.md A.2-11): the demanding job j outweighs the entry's
+// demandPreempts is the band-window verdict a demand row carries:
+// the demanding job j outweighs the entry's
 // loaded runtime's queued work when its aged band there is strictly stronger
 // than the strongest aged band of that work, or when j is foreign and due
 // there. With no queued work for the loaded runtime it is false: the

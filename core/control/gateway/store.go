@@ -71,7 +71,7 @@ type store struct {
 	path string
 
 	// launchAttempts is the in-memory per-generation launch-budget attempt
-	// counter (CORE_REQUESTS 2026-12-12, INV-queue-30): the bounded per-job
+	// counter (INV-queue-30): the bounded per-job
 	// launch re-queue count the gateway's launchBudget reads. It is the
 	// gateway's own bookkeeping (the gen store owns the generation lifecycle),
 	// never a durable column — a restarted control loses the count and the job
@@ -127,8 +127,7 @@ func openGenStore(path string) (*store, error) {
 	return s, nil
 }
 
-// attemptsFor reads the generation's launch-budget attempt count (the bounded
-// per-job launch re-queue count, CORE_REQUESTS 2026-12-12). Absent reads 0.
+// attemptsFor reads the generation's launch-budget attempt count (the bounded per-job launch re-queue count). Absent reads 0.
 func (s *store) attemptsFor(genID string) int {
 	s.launchMu.Lock()
 	defer s.launchMu.Unlock()
@@ -340,8 +339,7 @@ func (s *store) markReleased(genID string, now float64) error {
 // caller's stream disconnected (the ESC law's cancel) and the generation's
 // work may resume under its deterministic successor id. It is the durable
 // reason the RETRY reads after a restart — a deliberate cancel never marks
-// interrupted and therefore never resumes (the original's
-// coder_stream_interrupted semantics, idempotent_async.py:346-351).
+// interrupted and therefore never resumes (the original's coder_stream_interrupted semantics).
 func (s *store) markInterrupted(genID, successorID string, now float64) error {
 	_, err := s.db.Exec(`UPDATE generations SET state='interrupted', successor_id=?,
 		released=1, updated_ts=? WHERE gen_id=?`, successorID, now, genID)
@@ -358,8 +356,7 @@ func (s *store) setResult(genID, result string, now float64) error {
 
 // markTerminal marks a generation terminal (used by the quiescent/result release
 // path and on a terminal error) without changing its result. A missing id is a
-// no-op. It also clears the generation's launch-budget attempt count (the
-// bounded retry has ended, CORE_REQUESTS 2026-12-12).
+// no-op. It also clears the generation's launch-budget attempt count (the bounded retry has ended).
 func (s *store) markTerminal(genID string, now float64) error {
 	_, err := s.db.Exec(`UPDATE generations SET terminal=1, updated_ts=? WHERE gen_id=?`, now, genID)
 	if err == nil {

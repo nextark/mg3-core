@@ -27,8 +27,7 @@ import (
 // `cancelled` / `error`, never a folded "done" (terminal-exactly-once).
 
 // asyncReceipt is the HTTP 202 receipt for a new admit. Status and Priority
-// are the reference receipt fields (queue/_payloads.py
-// enqueue_response_payload: `{"status","job_id","priority",...}`) the
+// are the reference receipt fields (enqueue_response_payload: `{"status","job_id","priority",...}`) the
 // long-working clients hard-require (mg3_client.submit_chat validates the
 // status vocabulary and the callers pin the echoed priority).
 type asyncReceipt struct {
@@ -120,8 +119,7 @@ func rejectMessage(err error) string {
 // --- job status read (INV-gateway-6) ---------------------------------------
 
 // jobStatus is the HTTP 200 job status read. Priority is the reference
-// job_status_payload's top-level priority (queue/_payloads.py: `"priority":
-// int(st.get("priority") or 1)`) — the clients' retry-adopt path reads it off
+// job_status_payload's top-level priority (: `"priority": int(st.get("priority") or 1)`) — the clients' retry-adopt path reads it off
 // this body (persona_a's video_prompt_rewrite adopts `queued = prior` and
 // compares `queued.get("priority")` against the requested priority; a missing
 // member fails that comparison and kills the one-shot job). Error and Result

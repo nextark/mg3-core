@@ -9,8 +9,7 @@ import "strings"
 // journal names changes, never state (CO-12), so a run of identical refusals is
 // one line; a grant that ends no logged wait logs nothing. why is the fact that
 // refused it where the decision names one (the host lock's), else "-". rule
-// names the decision's RULE (docs/BATCH_RELEASE_PLAN.md item 6:
-// release=batch_done | batch_gap | interactive_hold | cooloff) — the warm-hold
+// names the decision's RULE (: release=batch_done | batch_gap | interactive_hold | cooloff) — the warm-hold
 // regime the answer was decided under; "-" when no release rule governs (a
 // free card, a VRAM fence, the host lock).
 //
@@ -24,7 +23,7 @@ func (a *Arbiter) noteManaged(req Request, outcome, why, rule string, h *holder)
 	last, waiting := a.managedOutcome[key]
 	if outcome == "granted" {
 		if !waiting {
-			// AA-6 (CORE_REQUESTS 2026-11-26): a grant that weighed host RAM
+			// AA-6: a grant that weighed host RAM
 			// logs its fit numbers as a refusal does even when it ends no
 			// logged wait (CO-12's one exception: the grant line IS the fit
 			// line; an unweighed grant keeps CO-12's silence).
@@ -48,7 +47,7 @@ func (a *Arbiter) noteManaged(req Request, outcome, why, rule string, h *holder)
 		a.managedOutcome[key] = sig
 	}
 	if why == "" {
-		// AA-6 (CORE_REQUESTS 2026-11-26): a grant that weighed host RAM logs
+		// AA-6: a grant that weighed host RAM logs
 		// its fit numbers as a refusal does — an empty why BECOMES the fit
 		// line. The no-wait grant is CO-12's one exception: its grant line is
 		// the fit line itself (the refusal it ends, if any, already named its

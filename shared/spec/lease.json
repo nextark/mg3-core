@@ -111,7 +111,7 @@
         "unit": {
           "type": "string",
           "minLength": 1,
-          "description": "DISCLOSED addition (the profile.state / profile.demand / runtime.wake precedent) — the MODEL/DEVICE axis declared at the source: the registered model key this request demands (the retired arbiter's target_unit, resident.py). Presence contract-silent and optional: an acquire naming the card's own configured resident that is loaded ADOPTS it (nothing loads, nothing stops — no VRAM floor, no flip; arbiter.py 'residency itself is not activity'); every unnamed demand is borrower admission and takes the full cold-swap/flip path (handler.py borrowers vs resident.py reservations). Never a card number or a caller model name (INV-config-5)."
+          "description": "DISCLOSED addition (the profile.state / profile.demand / runtime.wake precedent) — the MODEL/DEVICE axis declared at the source: the registered model key this request demands (the retired arbiter's target_unit). Presence contract-silent and optional: an acquire naming the card's own configured resident that is loaded ADOPTS it (nothing loads, nothing stops — no VRAM floor, no flip; 'residency itself is not activity'); every unnamed demand is borrower admission and takes the full cold-swap/flip path (borrowers vs reservations). Never a card number or a caller model name (INV-config-5)."
         },
         "host_ram_bytes": {
           "type": "integer",
@@ -121,7 +121,7 @@
         "batch": {
           "type": "object",
           "additionalProperties": false,
-          "description": "DISCLOSED addition (2026-11-27, docs/BATCH_RELEASE_PLAN.md R3, O33): the caller's batch hint for its own sequence of calls to the same model. Absent or `more: false` = no hint: the R2 rule applies at the job boundary (the card goes to the best waiter at once). Presence contract-silent and optional.",
+          "description": "DISCLOSED addition (2026-11-27, O33): the caller's batch hint for its own sequence of calls to the same model. Absent or `more: false` = no hint: the R2 rule applies at the job boundary (the card goes to the best waiter at once). Presence contract-silent and optional.",
           "properties": {
             "id": {
               "type": "string",
@@ -344,7 +344,7 @@
                 "null"
               ],
               "minimum": 0,
-              "description": "Seconds until the claim's band window runs out (W(its priority) from queue.band_wait_secs minus waited_secs, floored at zero; docs/QUEUE_PLAN.md A.3): then it is strong enough to flip an idle park whatever its priority. Always a number since 2026-11-25 (every band has a window); null is kept in the type for older answers."
+              "description": "Seconds until the claim's band window runs out (W(its priority) from queue.band_wait_secs minus waited_secs, floored at zero): then it is strong enough to flip an idle park whatever its priority. Always a number since 2026-11-25 (every band has a window); null is kept in the type for older answers."
             },
             "card_free_secs": {
               "type": "object",

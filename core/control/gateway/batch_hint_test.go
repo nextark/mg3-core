@@ -1,7 +1,6 @@
 package gateway
 
-// The chat ingress's `batch` object (R3, docs/BATCH_RELEASE_PLAN.md item 4,
-// O33): the caller's hint that more of its calls for the same model are
+// The chat ingress's `batch` object (R3, O33): the caller's hint that more of its calls for the same model are
 // coming. The admission parses and validates its shape (a named 400, never a
 // silent drop — a dropped `more: true` would quietly make the R2 rule apply
 // at the job boundary where the caller expected its model to stay warm for

@@ -66,7 +66,7 @@ type Queue struct {
 	// breaker is the doomed-source circuit breaker (INV-queue-18): its
 	// in-memory streak/trip state and the source_budget_exhausted hold.
 	breaker *sourceBreaker
-	// launchRetryLimit is queue.launch_retry_limit (CORE_REQUESTS 2026-12-12):
+	// launchRetryLimit is queue.launch_retry_limit:
 	// the bounded per-job launch re-queue count (INV-queue-30). Read once at
 	// construction through the registry's named reader (INV-config-6).
 	launchRetryLimit int
@@ -97,8 +97,7 @@ type Queue struct {
 	// idle is the idle-with-work tracker (idlework.go, INV-queue-27): one
 	// spell per chain entry free while eligible work waits for it.
 	idle *idleTracker
-	// liveRate is the per-entry live aggregate decode tracker (liverate.go,
-	// CORE_REQUESTS 2026-12-10 L316): the rows read's live_decode_tps source.
+	// liveRate is the per-entry live aggregate decode tracker (liverate.go): the rows read's live_decode_tps source.
 	// nil = no tracker wired: every rate reads 0 and the view omits the field.
 	liveMu   sync.Mutex
 	liveRate *LiveRate
@@ -283,7 +282,7 @@ type Options struct {
 	// transition (done/cancelled/error). The composition feeds the arbiter's
 	// ReleaseJob seam through it â the old arbiter's _clear_card_demand at
 	// request end, ported as the queue's job-lifecycle hook. Lease-lifetime
-	// ownership (docs/contracts/arbiter.md; DOMAIN_DECISIONS O21): a
+	// ownership (docs/contracts/arbiter.md;): a
 	// job-terminal event never releases a lease the actor still holds; the
 	// ReleaseJob seam reaps provably-dead rows only.
 	OnTerminal func(jobID string)
@@ -345,8 +344,8 @@ func newFromStore(reg *config.Registry, st *store, opts Options) *Queue {
 	if personaChainFor == nil {
 		personaChainFor = func(j Job) []string { return personaChain(reg, j.Persona) }
 	}
-	// A render job's chain is the cards it declared, in its order
-	// (QUEUE_PLAN C.3): it has no persona chain.
+	// A render job's chain is the cards it declared, in its order:
+	// it has no persona chain.
 	chainFor := func(j Job) []string {
 		if j.IsRender() {
 			return j.Chain
@@ -369,8 +368,8 @@ func newFromStore(reg *config.Registry, st *store, opts Options) *Queue {
 	// persona's binding, INV-config-10/12).
 	runtimeOn := func(j Job, entry string) string {
 		if j.IsRender() {
-			// A render job's runtime is its model on every entry
-			// (QUEUE_PLAN C.3): render batches group like LLM batches.
+			// A render job's runtime is its model on every entry:
+			// render batches group like LLM batches.
 			return RenderRuntimePrefix + j.RenderModel
 		}
 		if j.NamedModel != "" {
@@ -395,7 +394,7 @@ func newFromStore(reg *config.Registry, st *store, opts Options) *Queue {
 		est := NewEstimator(qref, nil, DefaultEstimatorParams())
 		return func(j Job, entry string) int {
 			if j.IsRender() {
-				// A render job has no KV cache (QUEUE_PLAN C.3, kvRank
+				// A render job has no KV cache (kvRank
 				// neutral): it reads the default class every uninferred job
 				// reads, so the tier neither lifts nor sinks it against LLM
 				// work and the runtime grouping below decides.
@@ -420,7 +419,7 @@ func newFromStore(reg *config.Registry, st *store, opts Options) *Queue {
 		// and the bounded residency_defer hold. OWNED-PATH DEVIATION
 		// (approved 2026-11-01): queue.go wiring mirrors kvRankOf's.
 		//
-		// The fairness-driven batch release (CORE_REQUESTS 2026-12-10 L314):
+		// The fairness-driven batch release:
 		// an entry whose last completed P1 job was a fairness-driven admit
 		// reads NO residency evidence — the batch is done, nothing is
 		// expected to return, so the residency defer does not stand on the
@@ -472,10 +471,7 @@ func newFromStore(reg *config.Registry, st *store, opts Options) *Queue {
 		// log, R7 — the stop+load the flip actually pays) and the
 		// p1CrossRuntimeReloadSecs absent-cost floor (a card with no measured
 		// switch yet is not "cheap"). The card's flip cool-off is NO LONGER a
-		// term (CORE_REQUESTS 2026-12-10 L315: the measured per-card median is
-		// the deciding term; the floor is the absent-cost case; the arbiter's
-		// own per-card 120 s flip cool-off still protects the actual flip in
-		// the absent case — that is the arbiter's knob, not this grace's). A
+		// term (: the measured per-card median is the deciding term; the floor is the absent-cost case; the arbiter's own per-card 120 s flip cool-off still protects the actual flip in the absent case — that is the arbiter's knob, not this grace's). A
 		// non-card entry (a remote slot, whose profiles switch per job) reads 0:
 		// no grace. A hand-built orderer never wires this reader (nil = the
 		// rotate path is exactly as before).
@@ -637,7 +633,7 @@ func (q *Queue) Admit(in AdmitInput) AdmitResult {
 		NativeSession: in.NativeSession,
 		Repository:    in.Repository,
 		NamedModel:    in.NamedModel,
-		// The R1 classification (docs/BATCH_RELEASE_PLAN.md item 1): the gateway
+		// The R1 classification: the gateway
 		// computes it at admission; the queue only carries it onto the durable
 		// row so recovery and the arbiter's holder view read the same fact.
 		Interactive: in.Interactive,
@@ -821,8 +817,7 @@ func (q *Queue) Fail(jobID, code, message string) (*Job, error) {
 }
 
 // FailRunning writes the named terminal error ONLY for a row that is STILL
-// RUNNING on exactly `entry` (the attempt-scoped terminalize — review
-// 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322). The slot-idle reconcile
+// RUNNING on exactly `entry` (the attempt-scoped terminalize — review 2026-12-11 blocker 2). The slot-idle reconcile
 // must terminalize the ONE attempt that departed, never the entry's whole current
 // set: Fail's CAS accepts queued/running/prepared (`readyStates`), so a report
 // with no departed-attempt identity could terminalize a job a later accept had
@@ -883,13 +878,13 @@ func (q *Queue) FailRunning(jobID, entry, code, message string) (*Job, error) {
 }
 
 // LaunchRetryLimit is the bounded per-job launch re-queue count
-// (queue.launch_retry_limit, CORE_REQUESTS 2026-12-12, INV-queue-30): the
+// (queue.launch_retry_limit, INV-queue-30): the
 // number of CONSECUTIVE launch budget expiries a job is re-queued for before
 // its bounded retry expires and the job terminalizes. One reader of the
 // registry's named reader (INV-config-6).
 func (q *Queue) LaunchRetryLimit() int { return q.launchRetryLimit }
 
-// RequeueLaunch is the launch-phase re-queue (CORE_REQUESTS 2026-12-12): an
+// RequeueLaunch is the launch-phase re-queue: an
 // admitted job whose backend was LAUNCHED by its own grant and is not ready
 // by the readiness ceiling (the typed launch_budget_exceeded) is RE-QUEUED —
 // it stays a queue row, keeps its place, and is re-offered — instead of
@@ -962,9 +957,7 @@ func (q *Queue) RequeueLaunch(jobID, entry string) (*Job, error) {
 	return &j, nil
 }
 
-// noteEntryOutcomeOn counts one launch expiry on the GIVEN entry (the re-queue
-// path's executed_entry is already cleared, so it cannot read the row's field —
-// CORE_REQUESTS 2026-12-12, INV-queue-25). It mirrors noteEntryOutcome's
+// noteEntryOutcomeOn counts one launch expiry on the GIVEN entry (the re-queue path's executed_entry is already cleared, so it cannot read the row's field —, INV-queue-25). It mirrors noteEntryOutcome's
 // breaker feed for the launch_budget_exceeded code only.
 func (q *Queue) noteEntryOutcomeOn(j Job, entry, code string) {
 	if entry == "" {
@@ -1636,7 +1629,7 @@ func (q *Queue) occupantIDs(occupantJobs func(string) []string, entry string) st
 // CLEARED — the queue's durable truth wins over the lagging seam mark.
 // known=false when the seam carries no occupant set (the caller keeps the
 // seam's raw count): nil occupantJobs, or a nil set answer (a render-busy
-// entry reports NO set — QUEUE_PLAN C.4, the caller's fallback stands).
+// entry reports NO set —, the caller's fallback stands).
 func (q *Queue) liveOccupantCount(occupantJobs func(string) []string, entry string) (int, bool) {
 	if occupantJobs == nil {
 		return 0, false
@@ -1795,7 +1788,7 @@ func (q *Queue) claimFactsFor(entry string, now float64) string {
 // 6: the old default load of 0 read a busy entry as free-for-a-capacity-two
 // model). A non-nil load answers the entry's live SHAREABLE load; a negative
 // answer (the seam reports the occupant exclusive or unknown — a render-busy
-// entry, QUEUE_PLAN C.4) takes nothing either.
+// entry) takes nothing either.
 //
 // occupantModel resolves the occupying entry's model identity (2026-12-05
 // review, finding 6): a busy-but-capable entry takes another job ONLY when the
@@ -2092,7 +2085,7 @@ func (q *Queue) Dispatch(seam CardAdmit) (wire.Dispatched, OfferOutcome, error) 
 		}
 		eligible = func(j Job, entry string) bool {
 			if j.IsRender() {
-				// QUEUE_PLAN C.4: the render channel's own availability,
+				// the render channel's own availability,
 				// with the same fallback and elastic gates.
 				rfree := func(e string) bool { return rs.free(e, j.Executor, j.Priority) }
 				return rs.ok && rfree(entry) && snap.admit(j, entry, q.order.chainsFor(j), rfree)
@@ -2235,7 +2228,7 @@ func (q *Queue) offerPick(seam CardAdmit, pick *Job, walk func(j Job, entry stri
 		Payload:    job.Payload,
 		// The due fact rides the offer (wire name `starved`) so the slot's
 		// park, a policy hold, yields at the same window (INV-queue-7,
-		// CO-63d, QUEUE_PLAN R4).
+		// CO-63d).
 		Starved: q.order.isDue(*job),
 		// The named model rides the offer: the entry holds the run to exactly
 		// that identity (INV-execution-8's served-identity clause, R5).

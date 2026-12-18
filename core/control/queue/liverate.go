@@ -1,6 +1,6 @@
 package queue
 
-// The live aggregate decode rate (CORE_REQUESTS 2026-12-10 L316): the rows
+// The live aggregate decode rate: the rows
 // read's per-entry "TOTAL tok/s across the entry's concurrent slots while it
 // serves". The gateway feeds one arrived token per chunk; the window — not a
 // job table — is the state: every tick stamps the entry, the rate is the

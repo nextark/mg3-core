@@ -1,7 +1,7 @@
 package arbiter
 
 // A warm, unleased Comfy in the way of an excluded grant is stopped only on
-// the cards the grant needs (system/excluded_runtime/TODO.md, HANDOVER §5.6 "Per-card
+// the cards the grant needs (the excluded-runtime admission, "Per-card
 // Comfy eviction"): until 2026-11-17 the arbiter stopped both Comfy services,
 // so the card-2's image Comfy went down whenever the card-1's was in the way.
 

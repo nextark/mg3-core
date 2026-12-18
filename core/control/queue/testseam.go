@@ -3,8 +3,7 @@ package queue
 // Test seam (external test packages only).
 //
 // FailCasOnceForTest injects ONE transient store-write failure on the queue's
-// CAS path (review 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11
-// L322). The next cas write fails once with ErrInjectedStore and the flag
+// CAS path (review 2026-12-11 blocker 2). The next cas write fails once with ErrInjectedStore and the flag
 // clears, so the write succeeds on retry. It exists so an external contract
 // test can prove the slot-idle reconcile treats a transient store error on its
 // attempt-scoped terminalize as RETRYABLE — it keeps the busy mark for the next

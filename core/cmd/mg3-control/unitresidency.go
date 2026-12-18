@@ -102,7 +102,7 @@ func excludedResidencyProbe(reg *config.Registry, show showUnitsFunc) func() (st
 }
 
 // comfyUnits are Comfy's two real services and comfySlice holds all its processes.
-// The slice must match system/excluded_runtime/admit's, which finds the Comfy services on a
+// The slice must match the excluded-runtime admission's, which finds the Comfy services on a
 // an excluded runtime unit's cards by it and keeps those down once the unit starts (pinned by
 // tests/contracts/config_profile_s_test.go). This shutdown is the one action mg3 takes
 // on Persona-A's units, on the operator's ruling.
@@ -160,7 +160,7 @@ func stopComfyUnits(units []string) {
 // eviction, 2026-11-17): per card the driver's compute processes, then each
 // process's cgroup; a process under comfySlice belongs to the service the next
 // path component names. It is the an excluded runtime preflight's discovery rule for its
-// profile's cards (system/excluded_runtime/admit comfy.go, c2bf72c), read here for the
+// profile's cards (the excluded-runtime admission, c2bf72c), read here for the
 // cards one grant needs. A process outside the slice is not Comfy's and names
 // nothing (the arbiter's GPU-work gate answers for it); a service that is not
 // one of comfyUnits, or anything unreadable, is an error: unknown is up and

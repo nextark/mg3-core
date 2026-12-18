@@ -1,9 +1,6 @@
 package queue
 
-// The fairness-driven batch release (CORE_REQUESTS 2026-12-10 L314, operator
-// ruling: "if fairness drains queue, it probably should not hold the card for
-// grace afterwards and just give it the fuck back" + "It should batch whatever
-// fairness things it wants to run and then immediately release").
+// The fairness-driven batch release (operator ruling: "if fairness drains queue, it probably should not hold the card for grace afterwards and just give it the fuck back" + "It should batch whatever fairness things it wants to run and then immediately release").
 //
 // The live evidence of the same day: a band-window-due P1 job ran its ~1.4 s
 // turn on the loaded runtime — and the entry then stayed held for the full

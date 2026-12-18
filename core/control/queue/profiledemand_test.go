@@ -668,7 +668,7 @@ func TestProfileDemandUnwiredSeamFailsSafe(t *testing.T) {
 	}
 }
 
-// TestProfileDemandPreempts (docs/QUEUE_PLAN.md A.2-11): a published demand
+// TestProfileDemandPreempts: a published demand
 // row carries `preempt` when the demanding job's aged band on the entry is
 // strictly stronger than the strongest aged band of the loaded runtime's
 // queued work there, or when the demanding job is foreign there and due; not

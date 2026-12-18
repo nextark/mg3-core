@@ -1,7 +1,6 @@
 package slot
 
-// The slot.state report's attempt-scoped reconcile evidence (review
-// 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322). The actor's emit carries
+// The slot.state report's attempt-scoped reconcile evidence (review 2026-12-11 blocker 2). The actor's emit carries
 // three additive fields: the monotonic Revision (the freshness guard), the Epoch
 // (the old-incarnation guard) and the DepartedJobID of the attempt that just
 // ended (the departed-attempt identity the control terminalizes).

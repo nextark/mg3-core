@@ -8,7 +8,7 @@ import (
 	"strconv"
 )
 
-// The render executors (docs/QUEUE_PLAN.md R8, C.1).
+// The render executors (C.1).
 //
 // cards.json's top-level `render` block names who may register render jobs
 // (Persona-A's the render backend work) with the queue and on which cards each executor may
@@ -19,11 +19,11 @@ import (
 // and every render registration is refused `render_executor_unknown`.
 // Owner: core/config.
 
-// renderExecutorName is an executor's key grammar (QUEUE_PLAN C.1).
+// renderExecutorName is an executor's key grammar.
 var renderExecutorName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
 // The accepted range of an executor's capacity: its render rows that are not
-// terminal (QUEUE_PLAN C.1). The LLM queue's Capacity does not count them.
+// terminal. The LLM queue's Capacity does not count them.
 const (
 	minRenderCapacity = 1
 	maxRenderCapacity = 10000
@@ -149,7 +149,7 @@ func (r *Registry) decodeRenderExecutor(field, name string, raw json.RawMessage)
 			return RenderExecutor{}, newConfigError(cf, "duplicates an earlier card: "+c)
 		}
 		// The render lane's heartbeat and stall bound is the card's lease
-		// heartbeat timeout (QUEUE_PLAN C.5): a card without one could never
+		// heartbeat timeout: a card without one could never
 		// detect a stalled render job.
 		if hb, _ := r.cards[c].HeartbeatTimeoutSecs(); hb <= 0 {
 			return RenderExecutor{}, newConfigError(cf, "a render card must declare heartbeat_timeout_secs (the render stall bound): "+c)

@@ -256,7 +256,7 @@ func (a *Arbiter) Renew(req Request) Result {
 	// boundary, and its later acquire for that job is no own-job resume.
 	if req.JobID != "" && req.JobID != row.jobID {
 		candidate.jobID = req.JobID
-		// THE BATCH-LEAVER MARK (docs/BATCH_RELEASE_PLAN.md item 3, R2): a new
+		// THE BATCH-LEAVER MARK (R2): a new
 		// job starting on the row ends the leaver state — the holder is no
 		// longer between jobs, so the card's handoff is decided at the NEXT
 		// job's end, not now. The mark stands only while the holder parks.
@@ -265,7 +265,7 @@ func (a *Arbiter) Renew(req Request) Result {
 			return Result{State: refusalKindOther, Refusal: refuse(req, sprintf("store write failed: %v", err))}
 		}
 	}
-	// THE BATCH-LEAVER MARK AT A PARK (docs/BATCH_RELEASE_PLAN.md item 3, R2):
+	// THE BATCH-LEAVER MARK AT A PARK (R2):
 	// a managed renewal that names no job is a park. A parked holder whose
 	// last job was batch and whose model has no queued work is a batch leaver
 	// for as long as it parks: a strong claim takes the card at once

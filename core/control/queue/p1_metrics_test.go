@@ -1,7 +1,6 @@
 package queue
 
-// The P1 rotation decision tallies (CORE_REQUESTS 2026-12-10 L318 — the
-// operator: "where are my grace and fairness counters?"): the queue's own
+// The P1 rotation decision tallies (— the operator: "where are my grace and fairness counters?"): the queue's own
 // journal replacement. Each of the five tallied outcomes (continue, tool_gap,
 // cross_ready, due, rotate) increments its entry's counter exactly once per
 // decision — including the decisions the 30 s trace suppression hides; an

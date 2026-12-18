@@ -12,14 +12,12 @@ import (
 
 // Boot recovery disposition (INV-queue-9): the INTENDED consumption path of
 // Queue.Recover's re-derived running identities — the port of the old worker's
-// startup recovery (runtime_plane/core/services/queue/_persistence.py
-// mark_unfinished_lost + worker_core/_common.py _recover_lost_jobs_once):
+// startup recovery (mark_unfinished_lost + _recover_lost_jobs_once):
 // unfinished rows are re-adopted or terminalized with a NAMED reason, never
 // deleted, never laundered into done ("This owner, not a client parsing prose,
 // names the interruption").
 //
-// The clear rule is the original's ("no longer running in the coder" + positive
-// release — gateway/idempotent_async.py coder_stream_released): a running row
+// The clear rule is the original's ("no longer running in the coder" + positive release — coder_stream_released): a running row
 // is terminalized only on POSITIVE proof its execution attempt cannot still be
 // served, and NEVER while the execution plane may still own it (INV-gateway-8
 // rule 5: a dead stream alone does not release ownership; a live generation's
@@ -126,8 +124,8 @@ func (s *StreamListener) BootRecover(ev BootRecoveryEvidence) (BootRecoveryRepor
 	s.reconcileClaimsEntries(now)
 	for _, j := range res.Running {
 		if j.IsRender() {
-			// A render row runs on its executor, never on mg3-execution
-			// (QUEUE_PLAN C.5): the render lane rebuilds it (RenderLane.Rebuild).
+			// A render row runs on its executor, never on mg3-execution:
+			// the render lane rebuilds it (RenderLane.Rebuild).
 			continue
 		}
 		switch {
@@ -207,10 +205,7 @@ func (s *StreamListener) reconcileEntries() []string {
 // reconcileRunning re-applies the restart rule at every execution-stream
 // handshake. Until 2026-11-24 it ran only at control boot, so an execution
 // restart AFTER a control restart left the rows the new control had
-// re-adopted "running" for good (21:12:41 control restart re-adopted three
-// rows, 21:13:11 execution restart, two of them still running 100 min later;
-// a cancel for them reached an execution process that never knew them and
-// was dropped, CORE_REQUESTS 2026-11-23 and R8). Only the restart rule
+// re-adopted "running" for good (21:12:41 control restart re-adopted three rows, 21:13:11 execution restart, two of them still running 100 min later; a cancel for them reached an execution process that never knew them and was dropped, and R8). Only the restart rule
 // applies here: it is proof by process identity (the dead process's
 // retransmit buffer died with it), while a positive release can race a
 // result the same process retransmits after a plain stream break. The row
@@ -230,7 +225,7 @@ func (s *StreamListener) reconcileRunning() {
 	}
 	for _, j := range rows {
 		if j.Status != queue.StatusRunning || j.IsRender() || !startedBefore(j, epoch) {
-			continue // a render row is its executor's, never execution's (QUEUE_PLAN C.5)
+			continue // a render row is its executor's, never execution's 
 		}
 		s.fail(j.JobID, bootRestartCode, bootRestartMsg)
 		log.Printf("stream_reconcile terminalized job=%s code=%s started_at=%.3f exec_epoch=%.3f",
@@ -258,8 +253,7 @@ func (s *StreamListener) positivelyReleased(queueJobID string) bool {
 }
 
 // reconcileSlotIdle is the L311 reconcile half (slotidle.go's sink trigger),
-// made ATTEMPT-SCOPED by review 2026-12-11 blocker 2 (CORE_REQUESTS
-// 2026-12-11 L322). An idle slot report names the ONE departed attempt
+// made ATTEMPT-SCOPED by review 2026-12-11 blocker 2. An idle slot report names the ONE departed attempt
 // (DepartedJobID) whose row it releases; the reconcile terminalizes ONLY that
 // attempt's still-running row on that exact entry via Queue.FailRunning's scoped
 // CAS — never the entry's whole current mark set. The old behavior walked every

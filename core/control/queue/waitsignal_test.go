@@ -6,10 +6,7 @@ import (
 	"time"
 )
 
-// THE signal_demand PORT's behavioral pins (the original: _lease_wait.py
-// publish_demand -> arbiter.signal_demand -> _write_card_demand/waiters.updated
-// — the queue's own demand is CONTINUOUS and independent of any acquire
-// attempt). Live failure 2026-10-31: a queued job whose entry busy-acked
+// THE signal_demand PORT's behavioral pins (the original: publish_demand -> arbiter.signal_demand -> _write_card_demand/waiters.updated — the queue's own demand is CONTINUOUS and independent of any acquire attempt). Live failure 2026-10-31: a queued job whose entry busy-acked
 // before acquiring never became demand, wait_claims sat empty, and a weaker
 // external actor stole the freed card over a queued stronger job at a render
 // boundary.

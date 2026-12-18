@@ -2,8 +2,7 @@ package arbiter
 
 import "time"
 
-// batchMoreState is one live more-gap hold on a card (docs/BATCH_RELEASE_PLAN.md
-// R3): the model a `more: true` batch job just ended on, when its gap window
+// batchMoreState is one live more-gap hold on a card (R3): the model a `more: true` batch job just ended, when its gap window
 // ends, and the band the job ran at. While the hold is live the card keeps that
 // model loaded against a WEAKER waiter (its next call, while the model is still
 // warm, never pays a model load); a stronger or equal waiter ships at once —
@@ -43,8 +42,7 @@ func (a *Arbiter) clearBatchMore(card, model string) {
 	}
 }
 
-// noteBatchLeaver marks card's holder as a batch leaver (docs/BATCH_RELEASE_PLAN.md
-// item 3, R2): its last job was batch and its model had no queued work when it
+// noteBatchLeaver marks card's holder as a batch leaver (item 3, R2): its last job was batch and its model had no queued work when it
 // left (a park renewal or a release). While the mark stands, a STRONG claim
 // (same-or-higher priority, or past its band window) takes the card at once —
 // the idle-flip threshold (decision.go), the release-side flip-hold defer
@@ -67,7 +65,7 @@ func (a *Arbiter) clearBatchLeaver(card string) {
 }
 
 // batchLeaverFree reports whether h is a BATCH leaver whose model has no queued
-// work (docs/BATCH_RELEASE_PLAN.md item 3, R2): the holder's last job was
+// work (R2): the holder's last job was
 // batch (not a coder turn — managedGrace false, which includes an unattributed
 // park) and no non-withdrawn waiting claim on the card names the holder's lane
 // model (the model's own queued work). For such a holder the warm-hold timers
@@ -107,7 +105,7 @@ func (a *Arbiter) batchLeaverFree(card string, h *holder, now time.Time) bool {
 	return true
 }
 
-// releaseRule names the rule (docs/BATCH_RELEASE_PLAN.md item 6) that stands
+// releaseRule names the rule that stands
 // for a handoff on card at its last holder's release: release=batch_done (the
 // batch-leaver mark is live: its last job was batch, its model has no queued
 // work — no warm hold, the card goes to the best waiter at once) or
@@ -125,7 +123,7 @@ func (a *Arbiter) releaseRule(card string) string {
 	return "release=interactive_hold"
 }
 
-// holderHandoffRule names the rule (docs/BATCH_RELEASE_PLAN.md item 6) that
+// holderHandoffRule names the rule that
 // will govern a LIVE holder's handoff at its job end — the fact a
 // queue_busy refusal tells its caller (the card goes to the best waiter at
 // the holder's boundary, under that rule): release=interactive_hold (an
@@ -152,7 +150,7 @@ func (a *Arbiter) holderHandoffRule(card string, h *holder, now time.Time) strin
 }
 
 // batchMoreHold reports the card's more-gap hold against a waiter of the given
-// priority at now (docs/BATCH_RELEASE_PLAN.md R3): the longest remaining window
+// priority at now: the longest remaining window
 // of a live `more: true` hold whose band is strictly stronger than the
 // waiter's. A stronger or equal waiter ships at once — `more` is a hint, never
 // a rank. Zero when no live hold stands.

@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-queue-metrics.json",
   "x-version": 3,
   "title": "mg3 queue metrics (gateway metrics read)",
-  "description": "The queue's metrics read (docs/contracts/gateway.md 'Queue metrics read', HTTP 200, GET /v1/queue/metrics; docs/QUEUE_PLAN.md section 7, Packet E, R9): per chain entry its runtime switches and their full time, the measured load times, the time it sat idle with work and its standing spell; per band the waits of the last day against the band's window; the render lane's figures. Evidence for tuning the windows: no scheduling rule reads it (R7). A pure projection of the queue's own facts: entry, runtime and job ids are opaque labels. The switch and idle figures live in the control process's memory since `since`; the band waits are read from the store. Readers: the sentinel's queue_idle source, the wall.",
+  "description": "The queue's metrics read (docs/contracts/gateway.md 'Queue metrics read', HTTP 200, GET /v1/queue/metrics; Packet E, R9): per chain entry its runtime switches and their full time, the measured load times, the time it sat idle with work and its standing spell; per band the waits of the last day against the band's window; the render lane's figures. Evidence for tuning the windows: no scheduling rule reads it (R7). A pure projection of the queue's own facts: entry, runtime and job ids are opaque labels. The switch and idle figures live in the control process's memory since `since`; the band waits are read from the store. Readers: the sentinel's queue_idle source, the wall.",
   "anyOf": [
     {
       "$ref": "#/$defs/QueueMetrics"
@@ -37,7 +37,7 @@
         "p1_decisions_since": {
           "type": "number",
           "minimum": 0,
-          "description": "The control start; the per-entry P1 rotation decision counters (p1_decisions_24h) are tallied since then, pruned at the 1 h live-mark bound (CORE_REQUESTS 2026-12-10 L318). Always present: the stamp always exists."
+          "description": "The control start; the per-entry P1 rotation decision counters (p1_decisions_24h) are tallied since then, pruned at the 1 h live-mark bound. Always present: the stamp always exists."
         },
         "idle_with_work_alarm_secs": {
           "type": "integer",
@@ -148,7 +148,7 @@
             "type": "integer",
             "minimum": 0
           },
-          "description": "The entry's P1 rotation outcome tally (CORE_REQUESTS 2026-12-10 L318): outcome -> count since the control start (p1_decisions_since), pruned at the 1 h live-mark bound the entry state uses. The known outcomes are continue, tool_gap, cross_ready, due, rotate — the keys are NOT a closed enum: a new outcome must not break validation (the openness the band tables use). Absent when the entry has no tally."
+          "description": "The entry's P1 rotation outcome tally: outcome -> count since the control start (p1_decisions_since), pruned at the 1 h live-mark bound the entry state uses. The known outcomes are continue, tool_gap, cross_ready, due, rotate — the keys are NOT a closed enum: a new outcome must not break validation (the openness the band tables use). Absent when the entry has no tally."
         }
       }
     },
@@ -213,7 +213,7 @@
           "type": "integer",
           "minimum": 60,
           "maximum": 86400,
-          "description": "W(band), config queue.band_wait_secs (docs/QUEUE_PLAN.md R2)."
+          "description": "W(band), config queue.band_wait_secs."
         },
         "started_24h": {
           "type": "integer",
@@ -243,7 +243,7 @@
         "running",
         "stalled_24h"
       ],
-      "description": "The render lane (docs/QUEUE_PLAN.md Packet C): executor slots waiting for work, render jobs running, render jobs failed render_stalled in the last day. All zero until the render lane exists.",
+      "description": "The render lane: executor slots waiting for work, render jobs running, render jobs failed render_stalled in the last day. All zero until the render lane exists.",
       "properties": {
         "slots_waiting": {
           "type": "integer",

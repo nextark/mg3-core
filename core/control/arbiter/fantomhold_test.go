@@ -7,7 +7,7 @@ import (
 
 // TestExternalHoldLivesOnlyWhileTheGPUBusy is the 2026-10-31 operator ruling pin
 // ("for persona-a we don't use a grace period") — the original's _abandoned legacy
-// branch (mg3.bak arbiter.py:525-556, gpu_blocking_procs): an
+// branch: an
 // EXTERNAL/unit-less holder's activity is REAL GPU WORK PROCESSES, never a
 // renewal or a named (often finished) job id. A dark card advances the
 // 420s abandoned-idle countdown and the hold is reaped; a working GPU keeps
@@ -89,9 +89,8 @@ func seedExternalHolder(t *testing.T, a *Arbiter, clk *fakeClock, id string, ttl
 	}
 }
 
-// TestOwnLiveLeaseReacquireIsIdempotent ports the original's rule verbatim
-// (mg3.bak arbiter.py:822-824: "idempotent re-acquire of one's own live
-// lease" -> state "held", reused:True): a requester presenting its own LIVE
+// TestOwnLiveLeaseReacquireIsIdempotent ports the original's rule verbatim:
+// a requester presenting its own LIVE
 // lease re-acquires it whether the row is active or released. Live incident
 // 2026-10-31: the actor's missed release at a restart left an ACTIVE own row;
 // every acquire for the next job was refused as "waiting demand" while the

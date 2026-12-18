@@ -1,7 +1,6 @@
 package gateway
 
-// The Device-A lifecycle verbs' correlated-result sink (review 2026-12-11
-// blocker 1, CORE_REQUESTS 2026-12-11 L307). The execution plane's named
+// The Device-A lifecycle verbs' correlated-result sink (review 2026-12-11 blocker 1). The execution plane's named
 // entry's actor performs a lifecycle verb (runtime.stop / runtime.start) on its
 // serial fence and reports the CORRELATED result — the device drain proof on
 // success, or the named refusal (switch_not_idle / transition_failed) — as

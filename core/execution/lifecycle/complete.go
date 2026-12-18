@@ -55,8 +55,7 @@ func (b *Backend) CompleteStream(ctx context.Context, jobID string, payload json
 	}
 	defer b.serving.Add(-1)
 	started := time.Now()
-	// ADMISSION DISCIPLINE (the original's context contract, error_contract.py:
-	// CONTEXT_LENGTH_ERROR_CODE + its fixed public message): a prompt that
+	// ADMISSION DISCIPLINE (the original's context contract: CONTEXT_LENGTH_ERROR_CODE + its fixed public message): a prompt that
 	// exceeds the model's window is refused HERE with the named
 	// `context_length_exceeded` hard failure — never a backend round trip
 	// that dies mid-run and leaves the caller's turn cancelled (the

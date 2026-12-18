@@ -14,8 +14,8 @@ import (
 // wrapper path (mg3-q4ctl / mg3-q6ctl → the appctl helper). The
 // production implementation is appctlControl; tests inject a fake.
 //
-// The command surface is exactly the sanctioned one (AGENTS.md / docs): sudo -n
-// /usr/local/libexec/mg3-appctl ACTION UNIT — never raw systemctl, never a
+// The command surface is exactly the sanctioned one (the installer contract):
+// sudo -n /usr/local/libexec/mg3-appctl ACTION UNIT — never raw systemctl, never a
 // password prompt. The unit grammar is the helper's own closed one
 // (mg3-*.service), re-checked here so a bad config name fails named.
 type UnitControl interface {

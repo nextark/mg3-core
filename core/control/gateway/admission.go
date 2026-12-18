@@ -66,7 +66,7 @@ type admitResult struct {
 }
 
 // handleChat serves POST /v1/chat/completions: the blocking OpenAI-shaped
-// surface (the mg3 ground truth, gateway/__main__.py). The request runs
+// surface (the mg3 ground truth). The request runs
 // as a normal queued job — queue-first, like every admit — and the completed
 // turn is answered in the OpenAI shape:
 //
@@ -91,8 +91,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// THE WIRE HEARTBEAT (the original's queue_stream.py:180-184, see
-	// keepAliveEvery): a STREAM caller's wait heartbeats every 15s so its
+	// THE WIRE HEARTBEAT (the original source, see keepAliveEvery): a STREAM caller's wait heartbeats every 15s so its
 	// connection is never silent for minutes — silence is what killed the
 	// session turns (the caller's own HTTP layer hung up at ~4 min, the
 	// resulting cancel+purge made the session spin). The stream commits its
@@ -120,13 +119,13 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Connection", "keep-alive")
 				w.WriteHeader(http.StatusOK)
 				streamOpen = true
-				// The the original's opening frame (queue_stream.py:68): the stream
+				// The the original's opening frame: the stream
 				// commits with content the instant it opens.
 				if err := writeSSERole(w, res.genID); err != nil {
 					return err
 				}
 			}
-			// The the original's keep-alive (queue_stream.py:183 self._chunk({})): a
+			// The the original's keep-alive (self._chunk({})): a
 			// REAL completion chunk per tick — never a comment.
 			if err := writeSSEKeepalive(w, res.genID); err != nil {
 				return err
@@ -178,7 +177,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	for {
 		g, outcome = s.awaitTerminal(r, res.genID, beat, onChunk)
 		if outcome == waitTerminal && ResumableGeneration(g.State, g.Released, g.PublishedPrefix, g.SuccessorID) && resumes < maxInterruptedResumes {
-			// RESUME (the original's queue_stream.py:128-145): the work was
+			// RESUME (the original's): the work was
 			// lost to a stream disconnect and NOTHING was published —
 			// re-admit under the deterministic successor identity and keep
 			// delivering. A partial prefix is NEVER appended to ("a native
@@ -220,14 +219,13 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 			// "pressing esc still needs to keep a grace just like a finished
 			// tool call would", "15s or so maybe 30 to allow for subsequent
 			// message without losing the model"). The old system cancelled the
-			// same way: queue_stream.py:202 `reason="stream_client_disconnected"`.
+			// same way: `reason="stream_client_disconnected"`.
 			// requestJobCancel covers every non-terminal state (prepared clear,
 			// queued cancel-in-place + generation release, running cancel at
 			// the actor) and purges the session's queued children (G7).
 			log.Printf("gateway: caller gone mid-wait; cancelling job=%s reason=%s", res.genID, cancelReasonClientGone)
 			s.requestJobCancel(res.genID, cancelReasonClientGone)
-			// THE INTERRUPTED MARK (INV-gateway-8; the original's
-			// coder_stream_interrupted, idempotent_async.py:346-351): a
+			// THE INTERRUPTED MARK (INV-gateway-8; the original's coder_stream_interrupted): a
 			// disconnect-cancelled generation is RESUMABLE work — record the
 			// interruption and its deterministic successor uid durably so the
 			// caller's transport retry can adopt and resume (the successor
@@ -353,13 +351,11 @@ const restartingCode = "gateway_restarting"
 const restartingMsg = "the gateway is restarting; the run continues — retry the same request to re-attach to it"
 
 // cancelReasonClientGone is the original's cancellation reason for a stream
-// client that went away (queue_stream.py close() -> reason=
-// "stream_client_disconnected"): the typed evidence name, not prose.
+// client that went away (close() -> reason= "stream_client_disconnected"): the typed evidence name, not prose.
 const cancelReasonClientGone = "stream_client_disconnected"
 
 // keepAliveEvery is the waiting stream's wire heartbeat — the original's exact
-// mechanism and cadence (mg3 gateway queue_stream.py QueueStream: "if not
-// self.lines and self.clock() - self.last_wire >= 15: self._chunk({})"): while
+// mechanism and cadence (mg3 gateway QueueStream: "if not self.lines and self.clock() - self.last_wire >= 15: self._chunk({})"): while
 // the queue works, the stream emits a frame every 15 seconds so the caller's
 // connection is never silent. A caller left silent for minutes is hung up by
 // its own HTTP layer — live 2026-10-31: the provider's request aborted after
@@ -423,7 +419,7 @@ func (s *Server) awaitTerminal(r *http.Request, genID string, beat func() error,
 			return Generation{}, waitTimedOut
 		case <-tick.C:
 			// The the original chunks EVERY poll while a caller waits its turn
-			// (queue_stream.py:183, poll_secs=0.5) — the wait never reads idle.
+			// (, poll_secs=0.5) — the wait never reads idle.
 			if beat != nil {
 				if err := beat(); err != nil {
 					return Generation{}, waitClientGone
@@ -433,8 +429,7 @@ func (s *Server) awaitTerminal(r *http.Request, genID string, beat func() error,
 	}
 }
 
-// requestJobCancel is the client-gone clear path (the original's
-// request_job_cancel, worker_core/_queue_api.py): it clears the durable row
+// requestJobCancel is the client-gone clear path (the original's request_job_cancel): it clears the durable row
 // through the state machine's own verbs — bounded, release-positive, never
 // deleting a row and never clearing a job the execution plane may still be
 // executing (INV-gateway-8 rule 5: a dead process alone does not release
@@ -496,7 +491,7 @@ func (s *Server) requestJobCancel(jobID, reason string) error {
 	return delivery
 }
 
-// requestRenderCancel is the cancel's render branch (QUEUE_PLAN C.5): a queued
+// requestRenderCancel is the cancel's render branch: a queued
 // render job is cancelled in place (nothing reached an executor; its claims
 // on its cards are withdrawn), a running one is asked of its executor through
 // the render lane (delivery succeeds: the job ends when the executor finishes
@@ -605,9 +600,7 @@ func (s *Server) admit(r *http.Request, cr *chatRequest, w http.ResponseWriter) 
 
 	// A uid'd admission releases its prepared reservation ATOMICALLY inside
 	// admission — the reference's idempotent-admission contract
-	// (idempotent_async.py `_admit_prepared`: prepare -> release_prepared ->
-	// the released receipt; a retry that finds it already released answers
-	// the durable state). The clients' receipt vocabulary accepts only
+	// (`_admit_prepared`: prepare -> release_prepared -> the released receipt; a retry that finds it already released answers the durable state). The clients' receipt vocabulary accepts only
 	// queued/running/done/error/cancelled and then polls a job that must be
 	// runnable; an unreleased reservation would strand it forever (the
 	// PREPARED surface's caller-owned release is a different protocol and is
@@ -689,9 +682,7 @@ func (s *Server) resolvePersonaSelector(w http.ResponseWriter, bodyPersona, mode
 // resolvePersonaName resolves one wire selector to a REGISTERED persona name,
 // or "" when it resolves to none.
 //
-// This is the mg3 wire-naming contract the port replaces (the behavior
-// spec the kernel tree: core/gateway/persona.py resolve_persona_model composed
-// with the `mg3-` prefix strip in gateway/fastapi_app.py): a caller
+// This is the mg3 wire-naming contract the port replaces (the behavior spec the kernel tree: resolve_persona_model composed with the `mg3-` prefix strip in): a caller
 // addresses a persona by its registered name, by its `mg3-` prefixed wire
 // form (`mg3-persona-p` -> persona `persona-p`), by a provider-qualified form
 // whose slash tail carries either spelling (`openai/mg3-persona-p`), in any
@@ -782,7 +773,7 @@ func (s *Server) admitQueue(in queue.AdmitInput) queue.AdmitResult {
 // feeds session_id only.
 func (s *Server) buildAdmitInput(cr *chatRequest, r *http.Request, persona string) queue.AdmitInput {
 	ns := extractNativeSession(r)
-	// THE R1 CLASSIFICATION (docs/BATCH_RELEASE_PLAN.md item 1): a request is
+	// THE R1 CLASSIFICATION: a request is
 	// INTERACTIVE only if it is his coding or his chat — it carries a native
 	// session (his OpenCode child, x-opencode-session-id) or a fork session
 	// (his session affinity, X-Session-Id). Persona membership alone is not
@@ -857,8 +848,7 @@ func repairedGenState(st queue.Status) string {
 	}
 }
 
-// --- the OpenAI turn shapes (mg3's _build_chat_completion_body and
-// --- _completion_body_as_sse_chunks, gateway/__main__.py) ------------------
+// --- the OpenAI turn shapes (mg3's _build_chat_completion_body and --- _completion_body_as_sse_chunks) ------------------
 
 // chatCompletion is the pinned chat.completion response body: the member set
 // the wire contract names (id, object, created, model, choices[].message

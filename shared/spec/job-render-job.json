@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-render-job.json",
   "x-version": 1,
   "title": "mg3 render job registration (POST /v1/render/jobs)",
-  "description": "An executor registers one render job with the queue (docs/contracts/gateway.md 'Render surface', docs/QUEUE_PLAN.md C.3 and Appendix A). Checked in this order, each a 400 with its upstream_code: render_executor_unknown, render_ref_invalid, render_priority_invalid, render_model_invalid, render_media_invalid, render_cards_invalid, render_resources_invalid, then render_label_invalid for workflow/subject; 503 render_capacity when the executor's non-terminal rows reach its capacity. Re-registering a ref: a non-terminal row answers 200 as it stands (a queued row takes a changed priority and keeps its queued_ts; any other changed field is 409 render_ref_conflict), a terminal row 409 render_ref_finished. A body that is not one object of these fields is 400 render_body_invalid.",
+  "description": "An executor registers one render job with the queue (docs/contracts/gateway.md 'Render surface', and Appendix A). Checked in this order, each a 400 with its upstream_code: render_executor_unknown, render_ref_invalid, render_priority_invalid, render_model_invalid, render_media_invalid, render_cards_invalid, render_resources_invalid, then render_label_invalid for workflow/subject; 503 render_capacity when the executor's non-terminal rows reach its capacity. Re-registering a ref: a non-terminal row answers 200 as it stands (a queued row takes a changed priority and keeps its queued_ts; any other changed field is 409 render_ref_conflict), a terminal row 409 render_ref_finished. A body that is not one object of these fields is 400 render_body_invalid.",
   "anyOf": [
     {
       "$ref": "#/$defs/RenderJobRequest"

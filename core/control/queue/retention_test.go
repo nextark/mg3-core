@@ -5,10 +5,7 @@ package queue
 // cache (store.listAllCached) pinned one full-table snapshot — including the
 // vision QC clients' base64 image payloads — in RAM. That is the 25-43GB
 // growth that OOMed the host. The reference bounds this with its finished
-// state keep-trim (queue/_persistence.py: keep = max(100, 1000) newest
-// finished rows) and its terminal payload deletion (queue/_retention.py
-// delete_terminal_payload: a proven-terminal row's request payload is
-// deleted; active rows are never touched).
+// state keep-trim (: keep = max(100, 1000) newest finished rows) and its terminal payload deletion (delete_terminal_payload: a proven-terminal row's request payload is deleted; active rows are never touched).
 //
 // These tests pin the retention behavior at its owner: after N jobs with
 // large payloads run to terminal, terminal rows retain NO payload, the

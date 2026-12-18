@@ -12,10 +12,10 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       `queueknob_rootlane_test.go` (bandwait "0" absent/declared/out-of-range/required-keys;
       allowlist absent/declared/bad-shape). Per-card arbiter bound `root_lane_hold_secs`
       (default 180 s) read through `Card.RootLaneHoldSecs` -> `arbiter cardRootLaneHold`.
-- [x] CORE_REQUESTS 2026-12-12 row 70 (launch re-queue knob): `queue.launch_retry_limit`
+- [x] (launch re-queue knob): `queue.launch_retry_limit`
       (default 3, range 1..100) read through `Registry.LaunchRetryLimit()` (INV-config-6) +
       `queueknob_launchretry_test.go` (default / declared / out-of-range fails by name). INV-queue-30.
-- [x] CORE_REQUESTS 2026-12-12 row 69 (per-model readiness ceiling): `config/models.json`
+- [x] (per-model readiness ceiling): `config/models.json`
       `ready_wait_secs` read through `Model.ReadyWaitSecs()` (INV-config-6) + validation
       (reject negative by name) + `models_readywait_test.go` (default 0 / declared 300 /
       negative fails / the live `card-2-model-s-model-q4`==300 pin). Commit the readiness-ceiling commit.
@@ -53,5 +53,5 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
 - [?] C2 A tuned instruction for the persona-p and `prompt-*` rewrite lanes (operator 2026-11-02, parked by him).
       All six are raw lanes with an empty system prompt on purpose ("the caller supplies its
       instruction"); none is tuned for prompt rewriting. Options: a external-side instruction, or
-      a `converse/turn`-owned lane prompt applied at admission for a raw lane. A new persona
+      a `the turn plane`-owned lane prompt applied at admission for a raw lane. A new persona
       field, if any, gets its one reader here. Owner: operator. Expiry: his ruling.

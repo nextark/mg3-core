@@ -4,7 +4,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// The slot-idle sink (CORE_REQUESTS 2026-12-09 L311): the control-side
+// The slot-idle sink: the control-side
 // consumer of the disclosed slot.state wire exposure. The slot actor's phase
 // reports arrive at the listener's routeFrame as wire.SlotState; the sink
 // keeps the LAST report per entry (the snapshot-replaces-previous idiom of

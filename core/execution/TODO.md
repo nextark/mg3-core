@@ -3,7 +3,7 @@
 Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decision
 
 ## Done
-- [x] CORE_REQUESTS 2026-12-12 row 69 (per-model readiness ceiling): `cardClient.waitReady`
+- [x] (per-model readiness ceiling): `cardClient.waitReady`
       resolves the per-model ceiling (`lifecycle.Manager.ModelReadyWaitSecs` → `config.Model.ReadyWaitSecs()`,
       0 → the `backendReadyWait` fallback), anchored at the launch; the deadline arm is the typed
       `launch_budget_exceeded`. `cardclient_readinessceiling_test.go` (declared arm succeeds,

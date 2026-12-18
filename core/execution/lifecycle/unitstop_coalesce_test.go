@@ -1,7 +1,6 @@
 package lifecycle
 
-// unitstop_coalesce_test.go — the unit-stop coalescing (INV-execution-24,
-// CORE_REQUESTS 2026-12-12 row 71): the unit-stop path actuates ONE
+// unitstop_coalesce_test.go — the unit-stop coalescing (INV-execution-24): the unit-stop path actuates ONE
 // unitControl.Stop per unit per stop-completion. A unit that is already stopped
 // (confirmed) or has a stop in flight is not appctl stop-ed again by a later
 // stop record for the same unit; every record still emits its own phase=stopped

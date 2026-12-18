@@ -58,8 +58,8 @@ func (a *Arbiter) hostLockHolder(now time.Time) string {
 	return a.hostLockHolderRows(now, a.store.holdersOnCard)
 }
 
-// hostLockHolderRows is hostLockHolder with the row source moved to rowsOf
-// : the claimable view's scan serves each
+// hostLockHolderRows is hostLockHolder with the row source moved to rowsOf:
+// the claimable view's scan serves each
 // card's holder rows from the view's own reads (cardHolderRows — the view
 // loop took them in the same hold and the view writes no lease row, so the
 // store's answer at this moment is unchanged) and asks the store only for a
@@ -130,7 +130,7 @@ func (a *Arbiter) HostLockLease() (runtime string, priority int, ok bool) {
 //     (operator 2026-11-02: Comfy is fully down during an excluded runtime work, no exceptions,
 //     as the original's prepare_profile_s did). It must happen before the grant, whose
 //     VRAM proof cannot pass while Comfy holds the card. The unit's root preflight
-//     keeps it down for the unit's whole life (system/excluded_runtime/admit). This is
+// keeps it down for the unit's whole life (the excluded-runtime admission). This is
 //     the blanket rule's whole-runtime stop; under the ledger (INV-arbiter-13)
 //     GPU work on a needed card evicts only the Comfy on those cards
 //     (SetCardEviction, 2026-11-17);
@@ -147,7 +147,7 @@ func (a *Arbiter) SetExternalEviction(up func() (bool, error), stop func()) {
 // whether the external runtime computes on any of the cards, stopOn stops only
 // its services there. A grant that needs a card the external runtime holds
 // evicts it from those cards alone, the rule the an excluded runtime preflight keeps for its
-// profile's cards (system/excluded_runtime/admit, c2bf72c); the card-2's image Comfy stays
+// profile's cards (the excluded-runtime admission, c2bf72c); the card-2's image Comfy stays
 // up when only the card-1's is in the way.
 func (a *Arbiter) SetCardEviction(on func(cards []string) (bool, error), stopOn func(cards []string)) {
 	a.externalOn, a.externalStopOn = on, stopOn

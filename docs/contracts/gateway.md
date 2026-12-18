@@ -12,7 +12,7 @@ WAN. There is no per-route authentication. Only the D15 control↔execution
 stream (`127.0.0.1:9101`) and the optional pprof door (refused unless its
 address is loopback) bind loopback. Deferred option — owner
 `core/control/gateway`, trigger "a caller outside the LAN": wire the
-`mg3_shared.security.verify_body` semantics (`shared/py/security/hmac_auth.py`:
+`mg3_shared.security.verify_body` semantics (:
 domain-separated, constant-time, timestamp-bounded, optional nonce replay) in
 front of the route table. Not built; no auth code until the trigger. The
 deferred-HMAC trigger covers a caller OUTSIDE the LAN; LAN egress to the remote
@@ -177,7 +177,7 @@ redesigned cleanly for v1.
 ## Wire / state
 
 OpenAI-compatible chat surface (v1). The split (mg3 ground truth,
-gateway/__main__.py — operator request 2026-10-28):
+ — operator request 2026-10-28):
 
 - POST /v1/chat/completions — the BLOCKING OpenAI-shaped surface. The request
   runs as a normal queued job (queue-first) and the COMPLETED turn is answered:
@@ -229,8 +229,8 @@ ruling 2026-10-28):
   `model` as the selector (the prepared-reply callers already send it).
   Unknown or absent selector -> 400 `bad_request` / `unknown_persona` with the
   valid persona names in the message. RESOLUTION carries mg3's wire-naming
-  contract (the reference gateway's rules, core/gateway/persona.py +
-  gateway/fastapi_app.py: a selector may spell the persona bare
+  contract (the reference gateway's rules, +
+  : a selector may spell the persona bare
   (`persona-p`), `mg3-`-prefixed (`mg3-persona-p` -> `persona-p`), or
   provider-qualified with either spelling on the slash tail
   (`openai/mg3-persona-p`), in any case — case-folded exact name first, then
@@ -282,7 +282,7 @@ ruling 2026-10-28):
 - optional `idempotency_uid` (64 hex when present): a retry with the same uid
   adopts the existing job/receipt instead of minting a new one — keyed on the
   uid ALONE. The uid rides `meta.idempotency_uid` (the reference wire
-  location, idempotent_async.py `idempotency_uid_from_body`; a top-level
+  location, `idempotency_uid_from_body`; a top-level
   `idempotency_uid` is accepted as the fallback spelling, and a present
   non-string meta uid is the named 400 `invalid_idempotency_uid`). A uid'd
   admission releases its prepared reservation ATOMICALLY in admission (the
@@ -314,8 +314,8 @@ ruling 2026-10-28):
   of any kind: any ~~loopback~~ caller may call any route (AMENDED 2026-11-09
   (R1): LAN-trusted, WAN-blocked; the 9090 bind is all interfaces by design).
 
-Body admission follows the reference (body_admission.py +
-core/utils/http_limits.py): every body-reading route (chat, prepared, lease)
+Body admission follows the reference (+
+): every body-reading route (chat, prepared, lease)
 reads under ONE 10 MiB bound (`MAX_REQUEST_BODY_BYTES` default — vision QC
 clients legitimately exceed a 1 MiB cap with base64 image blocks in
 `messages`; the prepared payload is the same chat payload), and the rejection
@@ -403,7 +403,7 @@ the final chunk only. A chunk carries exactly one `choices` entry.
 `priority` (legacy `queue_priority`) is the ruling itself (INV-gateway-2).
 
 Async idempotent receipt (HTTP 202; `status` and `priority` are the reference
-receipt fields — queue/_payloads.py `enqueue_response_payload` — the
+receipt fields — `enqueue_response_payload` — the
 long-working clients hard-require: submit_chat validates the status
 vocabulary and the callers pin the echoed priority):
 
@@ -414,14 +414,14 @@ vocabulary and the callers pin the echoed priority):
 
 Job status read (HTTP 200). An unknown id is present-but-absent, not an
 error. `result` rides a terminal run that retained one — the reference result
-shape (queue/_payloads.py `job_status_payload`) the rewrite clients parse
+shape (`job_status_payload`) the rewrite clients parse
 (`result.content` / `result.oai_raw` / `result.model` / `result.service` /
 `result.timings.total_ms`), projected from the durable row's retained
 completion body, executed-runtime key and telemetry record; provenance is
 recorded facts only (empty when the row records none — never a fabricated
 identity). `result.model` is the row's executed runtime — on a remote slot the
 profile its admission observed serving, never the slot's declared anchor
-(CORE_REQUESTS 2026-11-24 R4). `result.service` is the runtime that served: the served model's own unit
+. `result.service` is the runtime that served: the served model's own unit
 (every local model names one, its card's resident included — CO-14), else the
 model key (a runtime with no unit; a run on a remote slot always, since a
 local unit sharing the key is a neighbour's), given only when the row records the device
@@ -447,7 +447,7 @@ fact the queue logs as `dispatch_hold`, not row state, so every status read
 today carries null.
 
 `priority` (top-level, every resolved read) is the reference
-job_status_payload's priority echo (queue/_payloads.py,
+job_status_payload's priority echo (,
 `int(st.get("priority") or 1)`): the clients' retry-adopt path reads it off
 this body and compares it against the requested priority — the receipt echo
 and this read must agree or the adopt path refuses the job.
@@ -537,7 +537,7 @@ it; `DELETE` ends it. A refused drain is HTTP 400, `code` `bad_request`,
 `upstream_code` one of `invalid_drain_request`, `drain_reason_missing`,
 `drain_until_not_future`, `drain_past_starvation_bound` (the deadline is past
 the shortest window of a held band, min W(2..5) — P2's 15 min with the
-defaults, docs/QUEUE_PLAN.md A.2-10; the message names that window, the code
+defaults; the message names that window, the code
 name is kept), and leaves nothing standing. The drain is not a field of the overview above (its mirrors are
 strict); a held queued row reads `hold` `maintenance_hold` in the rows read.
 
@@ -640,7 +640,7 @@ ladder keys on `hold` alone). A queued row whose hold carries them also names
 capacity gate: live load, ceiling, occupant job ids — operator 2026-12-07: "if
 it is capacity held you can tell exactly at that exact second in time what was
 in fact on all three slots"); empty when no gate recorded facts. Since
-x-version 7 (CORE_REQUESTS 2026-12-10 L316) the answer carries
+x-version 7 the answer carries
 `live_decode_tps` at the top level: each entry's live aggregate decode rate in
 tokens/s across its concurrent slots while it serves (the trailing 10 s of the
 chunk stream — the queue's own window tracker, the aggregate IS the sum of the
@@ -648,7 +648,7 @@ entry's concurrent slots). Only entries with a non-zero trailing-window rate
 appear (absent = not streaming, which a wall reads as 0); the field is omitted
 entirely when nothing streams. A display read: finished-generation data
 (`recent_generations`) remains the finished truth. Since x-version 4
-(docs/QUEUE_PLAN.md C.6) every row carries `kind` (`llm` | `render`): a render
+ every row carries `kind` (`llm` | `render`): a render
 row's `persona` is its executor and its `named_model` is empty; it carries
 its `render_model`, its `media` and, while it runs, `progress` (its
 executor's last report: phase, step, steps, rate, unit, updated_ts; null on
@@ -663,7 +663,7 @@ unreadable store is `503 status_unreported` (`queue_unreadable` or
 `telemetry_unreadable`), never an empty list.
 
 Queue metrics read (HTTP 200) — `GET /v1/queue/metrics`, the queue's metrics
-(`shared/spec/job-queue-metrics.json`, docs/QUEUE_PLAN.md §7 Packet E,
+(`shared/spec/job-queue-metrics.json`,
 INV-queue-27; readers: the sentinel's `queue_idle` and `generic_persona`
 sources and the queue viewer). Evidence for tuning the band windows; no
 scheduling rule reads it (R7). `generic_personas` (x-version 2, 2026-11-25):
@@ -705,7 +705,7 @@ jobs running, render jobs failed `render_stalled` in the last day. An
 unreadable store is `503 status_unreported` `queue_unreadable`, never empty
 figures.
 
-Render surface (docs/QUEUE_PLAN.md R8, §5 Packet C and Appendix A;
+Render surface (, §5 Packet C and Appendix A;
 INV-queue-26; `shared/spec/job-render-job.json`, `job-render-next.json`,
 `job-render-progress.json`, `job-render-finish.json`): render jobs (an
 executor's render-backend work, External's) are queue rows. The executor registers each
@@ -917,7 +917,7 @@ while it serves the model-d 4B artifact (checked 2026-11-17, CORE-R2-d: the slot
 then served its `card-b-q4` anchor profile pinning `model-medium-distill…Q4_K_M`;
 the name-vs-artifact split is unchanged). A config fact, not a reporting
 defect: what the device serves is the profile's pin in that block. The
-RESULT side names the same profile since 2026-11-25 (CORE_REQUESTS R4): a
+RESULT side names the same profile since 2026-11-25: a
 model-d-loaded device-b run's `result.model`/`result.service` read `model-d` (until then
 they carried the declared-anchor label — the 2026-11-24 persona-n incident's
 witness: `model=card-b-q4` labeled while the served body was the model-d GGUF).
@@ -957,7 +957,7 @@ wake-token file — never compiled in; an absent source fails closed at the
 actor's seam, `a prior kernel revision`) and the gateway invents no
 readiness (readiness truth is `profile.state`).
 
-The receipt speaks the THE ORIGINAL vocabulary (mg3 device_watchdog/http.py
+The receipt speaks the THE ORIGINAL vocabulary (mg3 
 `gateway_wakeup` + the Device-A slot actor's `request_wakeup`; decoded
 2026-10-29 wiring-audit — the pre-change `{"state":"pending",...}` shape could
 never satisfy the caller's exit condition): the states are the closed
@@ -990,7 +990,7 @@ under both the runtime key and the launcher profile name). No match reads
 
 ### Device-A lifecycle route family (`/v1/runtime/device-a/*`)
 
-Three exact routes on the 9090 door (CORE_REQUESTS 2026-12-07 L307; the slot
+Three exact routes on the 9090 door (; the slot
 is FIXED to device-a — a generic `{slot}` variant is not requested and would widen
 the surface beyond the ask). All three are OPEN like every other route
 (operator ruling 2026-10-28 — no auth), carry the same `{}` body contract as
@@ -1166,7 +1166,7 @@ below, mirroring the chat path.
 
 Stable public error (the precise rejection rides `upstream_code`, never the
 stable `code`), in the decided dual-emit envelope: the reference shape
-(`{"error": {...}}` — the mg3 error contract, error_contract.py) is
+(`{"error": {...}}` — the mg3 error contract) is
 served under `error`, with the same members also carried flat for mg3's own
 Python wire stack (`mg3_shared.wire.client` `_error_from` demonstrably reads
 the top-level keys on these routes). One body serves both parsers; the flat
@@ -1202,7 +1202,7 @@ D15 stream event shape additions (summary; the typed vocabulary lives in
   INV-queue-15) — plus `persona` (the D19 vocabulary). A plain un-targeted
   offer omits `entry`. `starved: true` (omitted when false) marks an offer
   whose job is due — it has waited its band's wait window W(band) on its slot
-  (CO-63d, 2026-11-13; since 2026-11-25 docs/QUEUE_PLAN.md R4, the queue's
+  (CO-63d, 2026-11-13; since 2026-11-25, the queue's
   `isDue`, INV-queue-6; the JSON name is kept): the slot's park holds
   yield to it (docs/contracts/execution.md INV-execution-20). An execution
   from before it ignores the field. `named_model` (omitted when empty) is the

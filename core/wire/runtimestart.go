@@ -1,7 +1,6 @@
 package wire
 
-// Runtime start demand (the Device-A lifecycle route family's start verb —
-// CORE_REQUESTS 2026-12-07 L307).
+// Runtime start demand (the Device-A lifecycle route family's start verb —).
 //
 // The start route (POST /v1/runtime/device-a/start) is the control-side INGRESS of
 // a relaunch demand for the named slot's entry; this event is how that demand

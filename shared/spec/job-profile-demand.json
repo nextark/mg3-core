@@ -17,7 +17,7 @@
         "demand_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9._:-]{1,128}$",
-          "description": "The demand row's identity (the event id): minted once per standing (source, entry, profile) demand and carried unchanged by that demand's release row, so a release names exactly what it ends and a redelivery is idempotent under the stream's at-least-once delivery. Opaque data; minting grammar contract-silent (conservative charset superset, CONVENTIONS.md patterns rule)."
+          "description": "The demand row's identity (the event id): minted once per standing (source, entry, profile) demand and carried unchanged by that demand's release row, so a release names exactly what it ends and a redelivery is idempotent under the stream's at-least-once delivery. Opaque data; minting grammar contract-silent (conservative charset superset, patterns rule)."
         },
         "entry": {
           "type": "string",
@@ -50,7 +50,7 @@
         },
         "preempt": {
           "type": "boolean",
-          "description": "The queue's band-window verdict (docs/QUEUE_PLAN.md A.2-11): true when the demanding job's aged band on the entry is strictly stronger than the strongest aged band of the loaded runtime's queued work there, or when the job is foreign and due there (its band's wait window is out). Absent (false) when the loaded runtime has no queued work: demand_preemption_seconds and the idle grace decide. Demand data, never authority: the entry's actor switches only between jobs."
+          "description": "The queue's band-window verdict: true when the demanding job's aged band on the entry is strictly stronger than the strongest aged band of the loaded runtime's queued work there, or when the job is foreign and due there (its band's wait window is out). Absent (false) when the loaded runtime has no queued work: demand_preemption_seconds and the idle grace decide. Demand data, never authority: the entry's actor switches only between jobs."
         }
       }
     }

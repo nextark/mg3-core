@@ -1,8 +1,6 @@
 package queue
 
-// The per-conversation KV-grace acceptance (operator directive: "make the kv
-// grace (canary) treat each slot as its own device"; CORE_REQUESTS addendum
-// "keep same-model session KV warm per engine slot").
+// The per-conversation KV-grace acceptance (operator directive: "make the kv grace (canary) treat each slot as its own device"; "keep same-model session KV warm per engine slot").
 //
 // The gap this closes: the orderer recorded ONE grace anchor set per entry
 // (canaryAt / turnEndAt / canarySession keyed by entry), so two conversations'

@@ -29,8 +29,7 @@ improve. It claims no corporate status. It is licensed under the Apache License
   personas, launchers) with placeholder identities.
 - `docs/contracts/` — the per-plane contracts (gateway, queue, arbiter,
   execution, config-registry, installer).
-- `docs/design/` — the scheduling design (GRACE, SCHEDULING, P1_TURN_MODEL,
-  ELASTIC_BUDGET_AND_LANE_HEALTH).
+- `docs/design/` — the scheduling design (GRACE, SCHEDULING, P1_TURN_MODEL).
 - `docs/PUBLIC_SEAMS.md` — the reference for wiring a deployment to the kernel.
 
 Everything deployment-specific — a deployment's models, cards, personas,

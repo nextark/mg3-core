@@ -1,6 +1,6 @@
 package slot
 
-// A join that changes the runtime turns the park (CO-18d, HANDOVER §5.3). A
+// A join that changes the runtime turns the park (CO-18d). A
 // renewal names no runtime, so a parked lease that took a job for another
 // runtime swapped it in unseen: beside an excluded runtime's host lock a parked `card-a-q5`
 // lease could take a `card-a-q6` job and empty the card-1 (CO-18c closed the

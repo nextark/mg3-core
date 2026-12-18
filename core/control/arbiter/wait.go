@@ -28,8 +28,7 @@ type WaitReport struct {
 	// at zero. Nil while the holder is active or the claim is weaker.
 	FlipInSecs *float64
 	// StarvationInSecs is when the claim's band window runs out and makes it
-	// strong enough to flip an idle park whatever its priority (W(priority)
-	// minus WaitedSecs, floored at zero; docs/QUEUE_PLAN.md A.3).
+	// strong enough to flip an idle park whatever its priority (W(priority) minus WaitedSecs, floored at zero).
 	StarvationInSecs *float64
 }
 

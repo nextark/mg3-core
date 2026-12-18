@@ -1,9 +1,6 @@
 package lifecycle
 
-// Rule-level table for the demand-driven switch decision (the ported
-// _remote_profile_policy.py `choose_profile` scheduling half — target = the
-// standing unmet named demand, the 75s bounded preemption, the idle grace on
-// every switch, the idle return to the anchor): the pure ProfilePolicy.Switch
+// Rule-level table for the demand-driven switch decision (the ported `choose_profile` scheduling half — target = the standing unmet named demand, the 75s bounded preemption, the idle grace on every switch, the idle return to the anchor): the pure ProfilePolicy.Switch
 // rule, named divergences from the mg3 source documented at the function.
 // The wiring half (IdleRuntime) and its preemption evidence are covered at the
 // contract level (tests/contracts/execution) and in idleruntime_test.go.
@@ -14,8 +11,7 @@ import (
 )
 
 // TestSwitchPreemptsWhenTheQueueSaysDue: a demand row the queue marks
-// `preempt` (docs/QUEUE_PLAN.md A.2-11: a stronger aged band than the loaded
-// profile's queued work, or a foreign job past its band's window) is the
+// `preempt` (: a stronger aged band than the loaded profile's queued work, or a foreign job past its band's window) is the
 // target at once — before the idle grace and the demand_preemption_seconds
 // delay — and reports a preemption. Without the mark the same observation
 // keeps the existing rules; a demand naming the loaded profile is never a

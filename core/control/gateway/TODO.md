@@ -12,7 +12,7 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       (empty epoch either side) and the within-incarnation freshness guard are unchanged.
       `reconcile_slotidle_test.go` (in-package, unexported seams) — RED on the old order, GREEN
       after.
-- [x] CORE_REQUESTS 2026-12-12 row 70 (launch re-queue routing): `StreamListener.launchBudget`
+- [x] (launch re-queue routing): `StreamListener.launchBudget`
       routes the typed launch_budget_exceeded to `Queue.RequeueLaunch` (bounded per-job retry
       under `queue.launch_retry_limit`; the gen store's in-memory attempt counter, reset on
       markTerminal; terminalize only on attempts+1 > limit), the wire.Err arm routes it, and a
@@ -36,7 +36,7 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
 - [ ] G-env Drop the flat half of the dual-emit error body once `mg3_shared.wire.client._error_from` unwraps `error`
       (`server.go` `errorEnvelope`). **Acceptance:** the client reads `error.code`; no Go or Python caller reads the
       flat members; `go test ./core/control/gateway/` and `shared/py/tests` pass.
-      **Owns:** `core/control/gateway/server.go`, `shared/py/wire/client.py`.
+      **Owns:** `core/control/gateway/server.go`,.
 
 - [ ] GA-1 One queue job, several generations (2026-12-01 audit, plausible): after `POST /v1/jobs/{id}/resume`
       two generations bind one queue job; `genForQueueJob` (`store.go`, no `ORDER BY`) hands the writers one

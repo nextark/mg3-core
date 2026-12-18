@@ -18,10 +18,8 @@ import (
 // Route (gap-1 decision): the canonical route is the router's declared POST
 // /api/gpu/lease (authz.go routePolicies — the committed route-registry
 // contract in tests/contracts/gateway pins the router to exactly the declared
-// set) and the shared wire client's documented path (shared/py/wire/client.py
-// LEASE_PATH). shared/spec/lease.json governs the BODY shapes and names no
-// route (its keywords carry no path/URL — CONVENTIONS.md treats a schema as
-// message shapes), so the decision rule's "whichever path the spec names"
+// set) and the shared wire client's documented path (LEASE_PATH). shared/spec/lease.json governs the BODY shapes and names no
+// route (its keywords carry no path/URL — treats a schema as message shapes), so the decision rule's "whichever path the spec names"
 // resolves to the router's own declared route (DECIDED: no /v1/leases alias
 // will exist — the edge plane's persona_a client moved to this canonical route).
 //
@@ -210,7 +208,7 @@ func decodeLeaseRequest(w http.ResponseWriter, raw []byte, action leaseAction) (
 			// INV-arbiter-13: an unnamed borrower's declared host-RAM need
 			// (0 = undeclared, the blanket exclusion of INV-arbiter-12).
 			HostRAMBytes: body.HostRAMBytes,
-			// R3 (docs/BATCH_RELEASE_PLAN.md item 4): the caller's batch hint
+			// R3: the caller's batch hint
 			// (the `batch` object, disclosed addition) rides the acquire so
 			// the arbiter's more-gap can keep the model loaded for at most
 			// the card's batch_gap_secs against a strictly weaker waiter.

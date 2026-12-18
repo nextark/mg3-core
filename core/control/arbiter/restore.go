@@ -75,8 +75,7 @@ func demandPressureOf(claims []waitClaim) bool {
 
 // pendingRestore records the OWED resident restore per card: a flip-debt
 // holder leaving the card (unlock/reap) leaves the resident stopped and owed
-// a restore (the original restore.py: "whatever it stopped is owed a restore —
-// recorded as a deferred restore"). The record ships with the next grantless
+// a restore (the original: "whatever it stopped is owed a restore — recorded as a deferred restore"). The record ships with the next grantless
 // result while the card is free (takePendingRestore); a fresh grant on the
 // card supersedes it — the new flip family owes the restore at its own
 // release (INV-arbiter-5).
@@ -152,7 +151,7 @@ func (a *Arbiter) takePendingRestore() *wire.RuntimeGrant {
 		// to 11-06 were. The restore waits the card's grace from the last
 		// leaver. Real demand never waits on it: a waiting claim takes the
 		// card itself and loads what it needs (the demandPressure gate above).
-		// THE BATCH-LEAVER RULE (docs/BATCH_RELEASE_PLAN.md item 3, R2): a card
+		// THE BATCH-LEAVER RULE (R2): a card
 		// whose most recent holder left as a batch leaver (its job done, its
 		// model's queue empty) does not wait out the restore grace for its
 		// handoff — the grace assumes the model's next request is coming, and a
@@ -205,7 +204,7 @@ func (a *Arbiter) leaseEvent(card string, h *holder, event, reason, requester, i
 // refusal table's `deferred (flip_hysteresis)` — "recent flip with pending
 // same-card resident demand"): inside the flip-hold window a BORROWER's flip
 // is barred exactly while same-card resident work waits that the requester
-// does not strictly outrank (the original arbiter.py:997-1014). A request for
+// does not strictly outrank (the original). A request for
 // the resident's own lane IS that resident work: its flip is the flip back
 // the hold protects, never barred by it. Idle weights alone do not block a
 // live borrower; an unreadable claim set is no demand evidence.
@@ -219,7 +218,7 @@ func (a *Arbiter) leaseEvent(card string, h *holder, event, reason, requester, i
 // stood empty for 8.5 minutes, Persona-A's P2 claim answered "flip hold" for the
 // P2 persona-i-vision claims that were answered higher_priority_waiter for it.
 func (a *Arbiter) residentDemandBlocksFlip(card string, req Request) bool {
-	// The the original's resident_demand (arbiter.py:997-1014) is demand for the
+	// The the original's resident_demand is demand for the
 	// RESIDENT's own model — NOT idle borrower weights ("idle weights alone do
 	// not block a live borrower"). The claim's unit classifies it (schema v6);
 	// a pre-existing unclassified claim (empty unit) is an idle weight, the

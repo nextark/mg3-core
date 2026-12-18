@@ -186,7 +186,7 @@ func (b *sourceBreaker) recordBenign(j Job) {
 // explicit-release-only.
 func (b *sourceBreaker) held(j Job, now time.Time) bool {
 	if j.IsRender() {
-		return false // the breaker skips render rows (QUEUE_PLAN C.3)
+		return false // the breaker skips render rows 
 	}
 	id := SourceOf(j)
 	b.mu.Lock()

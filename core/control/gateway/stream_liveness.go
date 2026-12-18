@@ -16,7 +16,7 @@ import (
 //
 // Before it, a peer that stopped sending without closing its socket parked
 // serveConn in readLoop forever, and Serve's one-peer guard closed every
-// reconnect (docs/WORKSTATE.md, the half-open wedge). Now the read loop's
+// reconnect (the half-open wedge). Now the read loop's
 // bound expires, readLoop closes stop, the serveConn defers clear the accept
 // guard and the reported profile truth, and the next peer connects. The
 // expiry is a dead stream like any other (rule 5): nothing is released or

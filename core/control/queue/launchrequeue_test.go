@@ -1,7 +1,7 @@
 package queue
 
 // launchrequeue_test.go — the launch-timeout re-queue with bounded per-job
-// retry (CORE_REQUESTS 2026-12-12 row 70, INV-queue-30). An admitted job whose
+// retry (INV-queue-30). An admitted job whose
 // backend was LAUNCHED by its own grant and is not ready by the readiness
 // ceiling (the typed launch_budget_exceeded) is RE-QUEUED — stays a queue row,
 // keeps its place (queued_ts), is re-offered — instead of terminalizing on the

@@ -426,8 +426,7 @@ type Options struct {
 	// control's epoch guard is inert — the legacy behavior).
 	ControlEpoch string
 	// LifecycleResult reports one lifecycle verb's (runtime.stop /
-	// runtime.start) CORRELATED result (review 2026-12-11 blocker 1,
-	// CORE_REQUESTS 2026-12-11 L307): the device drain proof on success or the
+	// runtime.start) CORRELATED result (review 2026-12-11 blocker 1): the device drain proof on success or the
 	// named refusal (switch_not_idle / transition_failed) on failure. The plane
 	// wires it to its sender so the control side reads the transition's outcome
 	// instead of only a submission receipt. Optional: nil reports nothing (the

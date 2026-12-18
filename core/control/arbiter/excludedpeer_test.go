@@ -1,7 +1,7 @@
 package arbiter
 
 // excludedpeer_test.go: a host-RAM-excluded swappable peer's decision records
-// (docs/contracts/excluded_runtime.md). The peer's start must consume a record naming the
+// (docs/contracts/). The peer's start must consume a record naming the
 // peer, and the peer must never stay loaded behind its lease's host lock.
 
 import (
@@ -28,7 +28,7 @@ func newExcludedPeerArb(t *testing.T) (*Arbiter, *fakeClock, *fakeVram) {
 }
 
 // newExcludedPeerArbBandWaits is newExcludedPeerArb whose cards.json declares
-// the queue's band wait windows (INV-queue-6, docs/QUEUE_PLAN.md R2).
+// the queue's band wait windows (INV-queue-6).
 func newExcludedPeerArbBandWaits(t *testing.T, w [5]int) (*Arbiter, *fakeClock, *fakeVram) {
 	t.Helper()
 	return newExcludedPeerArbQueue(t, fmt.Sprintf(`"queue": {"band_wait_secs": {"1": %d, "2": %d, "3": %d, "4": %d, "5": %d}}, `,

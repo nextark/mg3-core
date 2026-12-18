@@ -3,7 +3,7 @@
 Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decision
 
 ## Done
-- [x] CORE_REQUESTS 2026-12-12 row 71 (unit-stop coalescing): the unit-stop path actuates ONE
+- [x] (unit-stop coalescing): the unit-stop path actuates ONE
       `unitControl.Stop` per unit per stop-completion. A per-unit gate (`unitStopGate`/`unitStopFinished`/
       `unitStopReset` over the `unitStops` map, INV-execution-24) lets the first record for a unit own the
       `appctl stop`; later records for the same unit observe the in-flight/confirmed stop and skip the redundant

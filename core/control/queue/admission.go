@@ -62,7 +62,7 @@ type AdmitInput struct {
 	// loaded on its slot — never dispatched-then-failed at preflight. Empty =
 	// the job names no model (unaffected).
 	NamedModel string
-	// Interactive is the R1 classification (docs/BATCH_RELEASE_PLAN.md item 1):
+	// Interactive is the R1 classification:
 	// true only for HIS coding (a native or fork session) or his chat (a
 	// configured `interactive_personas` persona). Every other job is BATCH.
 	// The gateway computes it at admission (buildAdmitInput); the queue stores
@@ -176,8 +176,7 @@ func rulePriority(declared *int, personaDefault int) int {
 // names job-id suffixes as the one place randomness is allowed). The form is
 // the canonical `<scope>-<64 hex>` (docs/contracts/gateway.md).
 //
-// Scoped identity families (the reference's idempotent-admission contract,
-// the kernel tree core/gateway/idempotent_async.py): a uid'd admission whose
+// Scoped identity families (the reference's idempotent-admission contract, the kernel tree): a uid'd admission whose
 // resolved PERSONA names a family mints that family's stable identity —
 // `<family-prefix><sha256(canonical identity)>` — exactly as the caller's
 // own identity verifier derives it (the persona_a client's
@@ -207,9 +206,7 @@ func deriveJobID(uid, persona string) (string, error) {
 // job-id prefix and the fixed `authenticated_subject` constant the family's
 // identity digest hashes (see deriveJobID). The two constants below are the
 // reference contract's scoped families whose subjects are pinned by callers
-// (idempotent_async.py external_idempotent_job_id / external_idempotent_job_id;
-// the persona_a client's config/mg3_async_admission.json subject and its
-// submission_identity allowed set are exactly these two strings). The digest
+// (external_idempotent_job_id / external_idempotent_job_id; the persona_a client's config/mg3_async_admission.json subject and its submission_identity allowed set are exactly these two strings). The digest
 // input and prefix must never drift from those callers' own derivation — they
 // verify the minted id byte-for-byte.
 var scopedIdentityFamilies = map[string]scopedIdentityFamily{
@@ -229,9 +226,7 @@ type scopedIdentityFamily struct {
 // update these constants with it.
 
 // scopedIdentityDigestInput renders the exact bytes the reference family
-// derivations hash (idempotent_async.py: `json.dumps({"version": 1,
-// "authenticated_subject": <subject>, "idempotency_uid": uid},
-// sort_keys=True, separators=(",", ":"), allow_nan=False).encode()`): one
+// derivations hash (: `json.dumps({"version": 1, "authenticated_subject": <subject>, "idempotency_uid": uid}, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()`): one
 // compact JSON object with member names sorted. encoding/json marshals maps
 // with sorted keys and no whitespace, so this is byte-identical to the
 // Python canonical for the family's inputs (the fixed ASCII subject

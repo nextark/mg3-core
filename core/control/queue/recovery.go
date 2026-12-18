@@ -185,7 +185,7 @@ func (s *store) recoverRowsFenced(live map[string]bool) recoverResult {
 // validateRow checks a row is well-formed. It is the strict boundary conversion
 // a queued row must pass on recovery: a valid status enum, an in-range priority,
 // a non-empty job id, and (for a queued LLM row) a non-empty payload; a render
-// row carries no payload by design (its facts are the render columns, QUEUE_PLAN
+// row carries no payload by design (its facts are the render columns, 
 // Packet C). Anything else is corruption and fails loud.
 func validateRow(r Job) error {
 	if r.JobID == "" {

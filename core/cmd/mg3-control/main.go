@@ -5,7 +5,7 @@
 // blocks on interrupt. A later packet owned the registry-only binary; this
 // entry point stays thin — the queue, arbiter, gateway and stream listener are
 // composed in wiring.go so main can never drift from the config contract.
-// `--dry-run` is the stems' verify mode: the same composition is constructed
+// `--dry-run` is the binaries' verify mode: the same composition is constructed
 // and torn down with no OS socket (dryRunVerify), then the readiness summary
 // is printed and the process exits 0.
 package main
@@ -162,8 +162,8 @@ func main() {
 	}
 }
 
-// dryRunVerify is `--dry-run` (the nine stems' verify mode — the CHANGELOG's
-// boot-layer contract, matching flame-knowledge/flame-memory): construct the
+// dryRunVerify is `--dry-run` (the binaries' verify mode — the 
+// boot-layer contract, matching the knowledge/memory planes): construct the
 // WHOLE production composition (registry, durable stores, arbiter, gateway,
 // stream wiring) through the same code path as boot, print the readiness
 // summary and exit 0 — without binding any port or serving anything. Config
@@ -189,8 +189,8 @@ func done() <-chan os.Signal {
 	return ch
 }
 
-// bandWaitText renders the per-band wait windows for the readiness line
-// (docs/QUEUE_PLAN.md A.5): `1:300,2:900,3:1800,4:3600,5:7200`. Band 0 (the
+// bandWaitText renders the per-band wait windows for the readiness line:
+// `1:300,2:900,3:1800,4:3600,5:7200`. Band 0 (the
 // P0 root lane, INV-queue-3 as amended 2026-12-14) is never rendered: P0 never
 // ages and is never due, so its window is not a wait bound the readiness line
 // names (w[0] is skipped; the table's display is bands 1..5).

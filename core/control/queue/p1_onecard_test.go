@@ -1,6 +1,6 @@
 package queue
 
-// R7 (docs/BATCH_RELEASE_PLAN.md): a P1 chain's residency hold covers only the
+// R7: a P1 chain's residency hold covers only the
 // card its model is on (the operator's 2026-11-01 rule, scoped per-entry by
 // 6e296509 in estimator_stats.go residencyForEntry / sessionActivityOn, not in
 // ordering.go). A chain on one card must not hold another card's queue.

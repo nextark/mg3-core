@@ -1,6 +1,6 @@
 package queue
 
-// review 2026-12-11 blocker 3, parts 2/3 (CORE_REQUESTS 2026-12-10 L314):
+// review 2026-12-11 blocker 3, parts 2/3:
 // the fairness batch release's pick must be RECORDED WHEN THE OFFER ACTUALLY
 // SUCCEEDS (promote at accept), the batch release must fire only when the LAST
 // relevant active member is gone (the last-member gate at end), and a natural

@@ -101,8 +101,7 @@ func TestStrongerWorkStillCutsTheBatch(t *testing.T) {
 }
 
 // TestStarvationBoundEndsTheBatch: the one clock that bounds a batch is the
-// claim's band window W(band) (the scheduling law's starvation bound until
-// 2026-11-25, docs/QUEUE_PLAN.md R2), counted from the claim's original
+// claim's band window W(band) (the scheduling law's starvation bound until 2026-11-25), counted from the claim's original
 // arrival. A claim that went quiet past the freshness window lost that
 // arrival: its next assertion starts a new wait.
 func TestStarvationBoundEndsTheBatch(t *testing.T) {

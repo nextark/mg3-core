@@ -5,7 +5,7 @@ import (
 	"sync"
 )
 
-// The switch log (docs/QUEUE_PLAN.md §7 Packet E, R7): every change of a chain
+// The switch log (R7): every change of a chain
 // entry's loaded runtime since the control process started, kept in memory
 // for a day, so the metrics read can say how often each entry reloads and how
 // long a switch takes in full. R7: switch costs are measured, never used to

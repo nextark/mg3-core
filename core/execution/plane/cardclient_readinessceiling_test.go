@@ -1,7 +1,7 @@
 package plane
 
 // cardclient_readinessceiling_test.go — the per-model demand-start readiness
-// ceiling (CORE_REQUESTS 2026-12-12 row 69). The ceiling is the model's
+// ceiling. The ceiling is the model's
 // declared ready_wait_secs (config.Model.ReadyWaitSecs, read through
 // lifecycle.Manager.ModelReadyWaitSecs); the backendReadyWait constant is the
 // fallback for a model that declares none. The deadline is anchored at the

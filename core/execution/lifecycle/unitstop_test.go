@@ -2,8 +2,7 @@ package lifecycle
 
 // unitstop_test.go — the unit-aware resident stop/restore (P2): the card's
 // resident is its model's mg3-* unit, stopped by the flip's decision record
-// and restored by the release-side restore through the unit (the original
-// `_stop_resident` / restore.py `start_unit` halves).
+// and restored by the release-side restore through the unit (the original `_stop_resident` / `start_unit` halves).
 
 import (
 	"context"

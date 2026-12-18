@@ -17,9 +17,7 @@ type Card struct {
 	residentStartVRAMMB int
 	residentLane        string
 	residentModelKey    string
-	// swappableModelKeys are the card's swappable peer runtimes (the retired
-	// card_config.py `swappable_peer_units`: "exactly one of resident_unit /
-	// these peers may be loaded at a time"). The card SERVES resident + peers
+	// swappableModelKeys are the card's swappable peer runtimes (the retired `swappable_peer_units`: "exactly one of resident_unit / these peers may be loaded at a time"). The card SERVES resident + peers
 	// (the slot actor's serve-set); what is LOADED at a moment is the
 	// lifecycle's swap transaction (Manager.Swap).
 	swappableModelKeys  []string
@@ -147,8 +145,7 @@ func (c *Card) AbandonedIdleSecs() (int, bool) { return c.abandonedIdle, c.hasBo
 // (60) when the file omits the field or carries a non-positive value.
 func (c *Card) RestoreGraceSecs() (int, bool) { return c.restoreGrace, c.hasBounds }
 
-// BatchGapSecs is the card's batch more-gap window (docs/BATCH_RELEASE_PLAN.md
-// R3): while a batch job that said `more: true` has just ended, its model
+// BatchGapSecs is the card's batch more-gap window (R3): while a batch job that said `more: true` has just ended, its model
 // stays loaded for at most this window against a WEAKER waiter — a stronger
 // waiter always ships at once. The arbiter applies its compiled default (540)
 // when the file omits the field or carries a non-positive value; the default
@@ -158,7 +155,7 @@ func (c *Card) RestoreGraceSecs() (int, bool) { return c.restoreGrace, c.hasBoun
 func (c *Card) BatchGapSecs() (int, bool) { return c.batchGap, c.hasBounds }
 
 // RootLaneHoldSecs is the card's post-turn root-lane keep-warm window (the P0
-// root lane, operator 2026-12-14, docs/GRACE.md §3.1): after the operator's
+// root lane, operator 2026-12-14, docs/design/GRACE.md §3.1): after the operator's
 // P0 turn finishes, the card stays warm this long for his follow-up — nobody
 // else takes it unless the operator releases it early. The arbiter applies its
 // compiled default (180) when the file omits the field or carries a

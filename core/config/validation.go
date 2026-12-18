@@ -73,7 +73,7 @@ func (r *Registry) validateModels() error {
 			return newConfigError(fmt.Sprintf("models.%s.default_route_context", m.id),
 				"default_route_context must not be negative (absent or 0 reads no runtime-level cap)")
 		}
-		// The per-model demand-start readiness ceiling (CORE_REQUESTS 2026-12-12):
+		// The per-model demand-start readiness ceiling:
 		// 0 = not declared (the plane keeps the backendReadyWait fallback); a
 		// negative value is broken config.
 		if m.readyWaitSecs < 0 {

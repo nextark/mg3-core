@@ -52,8 +52,7 @@ func (s *StreamListener) runOfferSeam() {
 }
 
 // SetSlotIdleSinkForTest installs fn as the listener's slot-idle terminal
-// observation seam (review 2026-12-11 blocker 2, CORE_REQUESTS
-// 2026-12-11 L322; external contract tests only, nil in production). The
+// observation seam (review 2026-12-11 blocker 2; external contract tests only, nil in production). The
 // slot-idle reconcile's attempt-scoped terminalize records each terminalized
 // (jobID, entry) here on durable success, so a test can assert the scoped
 // terminalize deterministically (the "confirmed zombie fails exactly once"

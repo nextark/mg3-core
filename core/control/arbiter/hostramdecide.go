@@ -17,8 +17,7 @@ import (
 // occupies, while the external runtime is being shut down, when it does not
 // fit, or when it would take RAM an owed excluded claim needs.
 //
-// On an admit it carries the admission's fit line (the grant logs its figures
-// as a refusal does, CORE_REQUESTS 2026-11-26 / AA-6): the ledger's exact
+// On an admit it carries the admission's fit line (the grant logs its figures as a refusal does, / AA-6): the ledger's exact
 // need/reserved/available, prefixed host_ram_admitted on a fit that weighed
 // RAM, host_ram_undeclared_need=0 where the request took no fit.
 func (a *Arbiter) ledgerExternalDecide(req Request, now time.Time) (kind, why, fitLine string) {
@@ -163,7 +162,7 @@ func (a *Arbiter) ledgerExcludedDecide(req Request, now time.Time) (kind, why st
 
 // admittedFitLine renders a fit admission's figures in the refusal line's own
 // shape (fitWhy), prefixed host_ram_admitted so the granted line is greppable
-// beside the refusal's (CORE_REQUESTS 2026-11-26, AA-6).
+// beside the refusal's (AA-6).
 func admittedFitLine(l *ramLedger, need, reserved, available int64, cr ramCredit) string {
 	figured := fitWhy(l, need, reserved, available, cr)
 	return strings.Replace(figured, "host_ram_fit ", "host_ram_admitted ", 1)

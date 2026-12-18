@@ -8,9 +8,7 @@ import (
 	"github.com/nextark/mg3-core/core/config"
 )
 
-// The reasoning switch and strength (the retired gateway's http_payload.py
-// normalize_effort, the worker's _common.py enable_thinking and
-// _generation_budget.py per-effort allowance), re-homed as ONE shaping step
+// The reasoning switch and strength (the retired gateway's normalize_effort, the worker's enable_thinking and per-effort allowance), re-homed as ONE shaping step
 // at admission — the payload is shaped exactly once, before any surface
 // stores it (the chat family: admission.go; the prepared surface:
 // prepared.go), beside the LoRA policy. Rules:

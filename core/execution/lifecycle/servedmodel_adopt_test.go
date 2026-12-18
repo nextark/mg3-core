@@ -1,7 +1,7 @@
 package lifecycle
 
 // servedmodel_adopt_test.go — the resident-adopt branch of the R8 served-name
-// rewrite (docs/CORE_REQUESTS.md 2026-11-28 personaN row): a persona-named
+// rewrite (docs/): a persona-named
 // request that lands on a RESIDENT-ADOPTED unit (the warm-resident path of
 // startLocked, never started by this plane) reaches the engine under the unit's
 // advertised id, exactly as a managed peer's does. Live 2026-11-30: while the

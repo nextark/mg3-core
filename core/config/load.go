@@ -87,7 +87,7 @@ func Load(dir string) (*Registry, error) {
 		if h := topLevelBlock(raw, "host"); len(h) > 0 {
 			host = h
 		}
-		// The render executors (QUEUE_PLAN C.1), same rule.
+		// The render executors, same rule.
 		if rb := topLevelBlock(raw, "render"); len(rb) > 0 {
 			render = rb
 		}
@@ -148,7 +148,7 @@ func Load(dir string) (*Registry, error) {
 	} else {
 		r.bandWait = windows
 	}
-	// The R1 "his chat" list (docs/BATCH_RELEASE_PLAN.md item 1, R6): the
+	// The R1 "his chat" list (R6): the
 	// persona names whose requests count as INTERACTIVE. Absent = none listed
 	// (only a session makes a request interactive) — the R2 fail-safe
 	// direction. A present value must be an array of persona names; a bad one

@@ -33,7 +33,7 @@ type queueRowsResponse struct {
 	Rows              []queueRowView   `json:"rows"`
 	RecentGenerations []generationView `json:"recent_generations"`
 	// LiveDecodeTPS is the per-entry live aggregate decode rate (tokens/s)
-	// while the entry serves (CORE_REQUESTS 2026-12-10 L316): the trailing
+	// while the entry serves: the trailing
 	// window's aggregate of the chunk stream — the SUM across the entry's
 	// concurrent slots. Only entries with a non-zero trailing-window rate
 	// appear (absent = not streaming, which a wall reads as 0); the field is
@@ -72,7 +72,7 @@ type queueRowView struct {
 	// held you can tell exactly at that exact second in time what was in fact
 	// on all three slots"). Empty when no gate recorded facts.
 	HoldFacts string `json:"hold_facts"`
-	// Kind is llm or render (docs/QUEUE_PLAN.md C.6). A render row's persona
+	// Kind is llm or render. A render row's persona
 	// is its executor, its named_model is empty, and it carries its model,
 	// its media and, while it runs, its executor's last progress report
 	// (null otherwise).
@@ -101,7 +101,7 @@ type generationView struct {
 	DecodeTPS       float64 `json:"decode_tps"`
 	GeneratedTokens int64   `json:"generated_tokens"`
 	FinishedTS      float64 `json:"finished_ts"`
-	// The render generation's figures (QUEUE_PLAN C.6): kind llm|render, and
+	// The render generation's figures: kind llm|render, and
 	// for a render generation its executor (the job row's, for the feed's
 	// line), its steps and its rate with the rate's unit (it/s or s/it); an
 	// LLM generation carries "", 0, 0 and "".

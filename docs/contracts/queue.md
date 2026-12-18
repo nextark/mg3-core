@@ -5,7 +5,7 @@
 The queue is the durable, fair ordering of admitted work. It owns the job
 lifecycle from prepared to terminal, with server-authoritative priority and a
 bounded aging rule, one owner's table of per-band wait windows
-(`queue.band_wait_secs`, docs/QUEUE_PLAN.md R2) that ordering, the hold gate
+(`queue.band_wait_secs`) that ordering, the hold gate
 and the drain bound read, a hold taxonomy that separates unbounded correctness waits from
 policy-bounded deferrals, durable SQLite persistence, and recovery that
 re-derives state and fails loud on corruption. It decides what runs next and
@@ -22,7 +22,7 @@ config entry is enabled) is a queue dispatch concern.
 > (declared 1-5 honored exactly, absent -> the persona default; nothing else);
 > INV-queue-11 (delegate cap + SubjectClass) and INV-queue-13 (bounded session
 > continuation) are DELETED with their contract text.
-> Operator ruling 2026-11-25 (docs/QUEUE_PLAN.md §0, docs/DOMAIN_DECISIONS.md):
+> Operator ruling 2026-11-25:
 > the one starvation bound and the 300 s aging interval became one table of
 > per-band wait windows, W(1)..W(5) = 300/900/1800/3600/7200 s
 > (`queue.band_wait_secs`); "pure priority plus bounded aging" is unchanged.
@@ -31,7 +31,7 @@ config entry is enabled) is a queue dispatch concern.
 > Operator directive 2026-12-14 (docs/an internal design note "The P0 root lane"):
 > priority 0 is the operator's own interactive lane — the strongest band, never
 > waiting; after his turn finishes the card stays warm 180 s for his follow-up
-> (arbiter's root-lane hold, docs/GRACE.md §3.1). INV-queue-3 is AMENDED AGAIN
+> (arbiter's root-lane hold, docs/design/GRACE.md §3.1). INV-queue-3 is AMENDED AGAIN
 > (declared 0-5 honored exactly; declared 0 admitted only from a
 > `root_lane_personas` persona, never a persona default); the band table gains
 > the OPTIONAL key "0" (default 0 = never due; P0 is special-cased never due).
@@ -51,7 +51,7 @@ config entry is enabled) is a queue dispatch concern.
   recorded and the reserved payload dropped; it is never silently deleted.
   Owner: core/control/queue.
 - INV-queue-2a (finished-state retention — the reference's lifecycle,
-  queue/_persistence.py keep-trim + queue/_retention.py
+   keep-trim + 
   delete_terminal_payload): a terminal row (done | error | cancelled) drops
   its REQUEST PAYLOAD at the terminal write (the payload is dispatch-time
   work; a terminal row never dispatches — this is the unbounded growth that
@@ -102,7 +102,7 @@ config entry is enabled) is a queue dispatch concern.
   core/control/queue.
   Amendment (2026-11-01, P0 0d — the +1 lifetime cap is RATIFIED by
   evidence, not merely kept): the old-system the original promotes one band per
-  interval cumulatively (queue/_dispatch.py:84-86), and this rule reads "at
+  interval cumulatively, and this rule reads "at
   most +1 band" as a total cap; the divergence is deliberate. The evidence:
   (1) the measured lost-follow-up row pair tied at aged priority (the pair
   was queued 21s apart — 062.0 vs 083.0 — but no aging interval was crossed,
@@ -123,7 +123,7 @@ config entry is enabled) is a queue dispatch concern.
   term of the original's dispatch_group_rank and the canary grace is a
   tiebreak tier below it (pinned by TestInv5AgedBandOutranksGrace); it is
   identical under both formulas and no cap decision can change it.
-- INV-queue-6 (rewritten 2026-11-25, docs/QUEUE_PLAN.md R2-R6): The band wait
+- INV-queue-6 (rewritten 2026-11-25): The band wait
   windows are one table with one owner: config `queue.band_wait_secs`, read
   through `Registry.BandWaitSecs(band)` (defaults W(1..5) =
   300/900/1800/3600/7200 s; exactly the keys 1..5, each 60..86400, no
@@ -157,7 +157,7 @@ config entry is enabled) is a queue dispatch concern.
   rule, `runtime_group_deferred`) only for a job whose aged band is no weaker
   than the holder's band (the canary's band, the incumbent's priority, the
   batch's band); a weaker due job waits until the hold ends by its own
-  rule (operator 2026-11-14, ruling B11 in docs/CHANGELOG.md: "a starved job takes a card
+  rule (operator 2026-11-14, ruling B11 in: "a starved job takes a card
   at the holder's job boundary only at the same priority, and without back
   and forth"; live 2026-11-17 12:18:10 a starved P4 for card-a-q6 took the card-1
   at the ESC of his live P1 chain, `starved_band_test.go`). An unknown holder
@@ -232,7 +232,7 @@ config entry is enabled) is a queue dispatch concern.
   it (docs/contracts/execution.md INV-execution-8 served-identity clause,
   2026-11-25) — an entry serving another profile answers busy and the walk
   moves on or the job stays queued (the 2026-11-24 persona-n job, released here
-  by the local card-2's serve set, ran on device-b's model-d, CORE_REQUESTS R5). Pinned by TestINVqueue14ServeSetReleaseDispatchesCold,
+  by the local card-2's serve set, ran on device-b's model-d,). Pinned by TestINVqueue14ServeSetReleaseDispatchesCold,
   TestINVqueue14UnserveableNameStaysHeld and the gateway ingress rows
   (TestNamedModelIngressRegisteredServeSetDispatchesCold).
 - INV-queue-15: Chain-eligibility dispatch: a job dispatches only to an entry
@@ -362,7 +362,7 @@ config entry is enabled) is a queue dispatch concern.
   routing and no switch — the named entry's own actor runs the switch policy
   (INV-execution-14), and dispatch still requires the INV-queue-14 hold to
   clear on the EXACT reported profile. A queue-demand row carries `preempt`
-  (2026-11-25, docs/QUEUE_PLAN.md A.2-11): true when a job of the pair
+  (2026-11-25): true when a job of the pair
   outweighs the entry's loaded runtime's queued work — its aged band there
   is strictly stronger than the strongest aged band of that work, or it is
   foreign there and due (INV-queue-6) — and false when the loaded runtime
@@ -485,7 +485,7 @@ config entry is enabled) is a queue dispatch concern.
   big MEASURED contexts. The rule: while a sole P1 chain is LIVE on an entry
   (its latest job activity within residencyChainIdleWindow = 300s — the old
   system's P1 warm-hold grace, tuned down from 900s the same day,
-  DOMAIN_DECISIONS O26), foreign LOWER-priority waiters hold
+), foreign LOWER-priority waiters hold
   REGARDLESS of measured cost: a lone P1 keeps its KV hot its entire run.
   SCOPE (operator clarification): strictly lower-priority — parent↔child and
   any two-P1 flow contest under the 7/7s canary machinery (ruling 2026-11-24;
@@ -500,7 +500,7 @@ config entry is enabled) is a queue dispatch concern.
   KV; a different-model waiter, a full entry, an over-budget join or no P1 at
   all keeps the hold exactly as before (the measured starvation: a P3 256K coder
   held ~2h behind a live P1 512K coder with two slots free, job 63fd8cc7,
-  2026-12-06; PLAN D28, CHANGELOG 2026-12-06). The free-slot proof covers the
+  2026-12-06; PLAN D28). The free-slot proof covers the
   IDLE-but-loaded entry too (PLAN D44, 2026-12-11): `capacityRoom` also proves
   parallel capacity on a FREE entry of a concurrent model whose reported runtime
   EQUALS the candidate's runtime with `budgetRoom` holding — an idle entry of a
@@ -528,7 +528,7 @@ config entry is enabled) is a queue dispatch concern.
   window of a no-worse canary (ruling 2026-11-24; 30s before). The lapse needs no event: the pump's fallback
   poll (`core/cmd/mg3-control/wiring.go` `streamPoll`, 250ms) re-runs the pass.
   Pinned by `canary_gap_hold_test.go`.
-  INTERACTIVE-ONLY (O33, operator 2026-11-26, docs/BATCH_RELEASE_PLAN.md):
+  INTERACTIVE-ONLY (O33, operator 2026-11-26):
   this hold belongs to an interactive workstream (a P1 chain is his coding
   session) and the batch-release ruling keeps it. What the ruling changes is
   the warm holds a BATCH job's end used to earn (the flip cool-off, the
@@ -644,7 +644,7 @@ config entry is enabled) is a queue dispatch concern.
   grace. `chooseP1` now takes the entry's reload cost (the LARGER of the
   entry's MEASURED median switch time from the switch log and the
   `p1CrossRuntimeReloadSecs = 45` absent-cost floor — `reloadCostGrace`;
-  CORE_REQUESTS 2026-12-10 L315: the card's `flip_cooloff_secs` is NO LONGER a
+  : the card's `flip_cooloff_secs` is NO LONGER a
   term of this grace — it remains the arbiter's own per-card flip cool-off,
   untouched; the floor is 45 on the operator's 2026-12-11 ruling over the
   measured switch evidence (every card-1 runtime's median 0.57-0.58 s, max 1.1 s;
@@ -687,10 +687,10 @@ config entry is enabled) is a queue dispatch concern.
   `TestReloadCostGraceIsTheMeasuredCostFlooredAtSixty` (the cost reader:
   median 0 -> 60 (absent-cost floor), 9.4 -> 60 (below the floor raised to
   it), 62.2 -> 62.2 and 212 -> 212 (above the floor used)). Owner:
-  core/control/queue. See `docs/P1_TURN_MODEL.md` §6.2
+  core/control/queue. See `docs/design/P1_TURN_MODEL.md` §6.2
   (the timing ruleset by same-slot / same-runtime / cross-runtime) and §6.3
   (the cross-slot vs cross-runtime audit).
-  Amendment (2026-12-11, CORE_REQUESTS 2026-12-10 L314, operator ruling:
+  Amendment (2026-12-11, operator ruling:
   "if fairness drains queue, it probably should not hold the card for grace
   afterwards and just give it the fuck back" + "It should batch whatever
   fairness things it wants to run and then immediately release"): the
@@ -714,7 +714,7 @@ config entry is enabled) is a queue dispatch concern.
   gap grace. Pinned by batchrelease_test.go (four tests, mutation-proven:
   each of the three release readers disabled turns its test red, the guards
   stay green). Owner: core/control/queue.
-  Amendment (2026-12-12, review 2026-12-11 blocker 3, CORE_REQUESTS
+  Amendment (2026-12-12, review 2026-12-11 blocker 3, 
   L314): the live-mark cross-hold is read BEFORE the post-completion time
   window, so a fairness-driven batch completion (which zeroes the entry's
   cross grace) never disables it. `crossRuntimeHeld` checks the runtime-
@@ -802,7 +802,7 @@ config entry is enabled) is a queue dispatch concern.
   loaded model of same prio"; "We NEVER wanna have FIFO causing ABABABAB
   queue processing"). Inside a band the loaded runtime's work goes first;
   FIFO decides only among work for the same runtime. The wait of a job for
-  another runtime has its own clock since 2026-11-25 (docs/QUEUE_PLAN.md
+  another runtime has its own clock since 2026-11-25 (
   R3-R5, superseding "never by a clock of its own"): the wait clock of
   INV-queue-6, which starts at the switch away from the job's runtime when
   that is later than its `queued_ts`. The loaded runtime's work goes first
@@ -810,7 +810,7 @@ config entry is enabled) is a queue dispatch concern.
   losing runtime's queued jobs are foreign with a fresh clock, so the new
   runtime gets up to W(band) before they take the entry back: batches
   alternate, they never ping-pong job by job. The dispatch key, in order
-  (QUEUE_PLAN A.2-8): aged band → due rank → foreign-due rank → KV class →
+ : aged band → due rank → foreign-due rank → KV class →
   canary keep-ahead → the loaded runtime's work → displacement cost →
   queued time → admission sequence. A stronger band always goes first, a
   due job goes first in its band, and a due job for another runtime goes
@@ -849,7 +849,7 @@ config entry is enabled) is a queue dispatch concern.
   entry's loaded runtime has queued work of the job's aged band or
   stronger (only work that could dispatch on that entry this pass counts —
   work in a correctness hold, in its refusal cooldown or held by the deploy
-  drain does not, QUEUE_PLAN A.2-9, and neither does work the pass's own
+  drain does not, and neither does work the pass's own
   availability test bars from the entry or whose runtime the entry breaker
   demoted there, INV-queue-25, 2026-12-01; a `current` job is nobody's batch); the
   job keeps its place and its age, may take another entry, and goes once
@@ -952,7 +952,7 @@ config entry is enabled) is a queue dispatch concern.
   `TestDrainDeadlineIsBoundedByTheP2Window`,
   `TestAReplacedDrainKeepsItsStart`), `deploy_freeze_test.go` and
   `tests/contracts/gateway/queue_drain_test.go`. Owner: core/control/queue.
-- INV-queue-25: Accept-then-fail entry demotion (R6, CORE_REQUESTS
+- INV-queue-25: Accept-then-fail entry demotion (R6, 
   2026-11-24; the card-1 OOM window: 13 jobs were each accepted by a backend
   that had died and failed three minutes later, and every next job walked
   onto it again — the walk advanced at offer time only). A `run_failed`
@@ -971,7 +971,7 @@ config entry is enabled) is a queue dispatch concern.
   every eligible entry is demoted reads `hold=entry_breaker_held` with the
   demoted entry, runtime and the release condition beside it
   (`entry=<e> runtime=<r> release=served_or_lapse` — the `dispatch_hold`
-  line and the on-demand `WaitHolds()` read; CORE_REQUESTS 2026-12-06 L140,
+  line and the on-demand `WaitHolds()` read;
   the row's "make the dispatch hold visible to queued callers"). One backend
   interruption counts ONCE (the 2026-12-06 Model-B restart: three live
   generations died, three `run_failed` terminals landed seconds apart, and
@@ -994,7 +994,7 @@ config entry is enabled) is a queue dispatch concern.
   at a lapse, `entry_breaker cleared … event=served`
   (`core/control/queue/entrybreaker.go`). Pinned by
   `tests/contracts/queue/entrybreaker_test.go`. Owner: core/control/queue.
-- INV-queue-26: Render jobs are queue rows (docs/QUEUE_PLAN.md R8, §5 Packet
+- INV-queue-26: Render jobs are queue rows (, §5 Packet
   C; operator 2026-11-25, rulings 2, 3 and 6, "P1 LLM always beats External").
   A render executor (cards.json `render.executors`, Registry.RenderExecutor:
   its cards and its capacity) registers each render job at `POST
@@ -1035,7 +1035,7 @@ config entry is enabled) is a queue dispatch concern.
   unavailable is skipped like a busy-chain job, never head-of-line. STALL: a
   running render job whose executor sent no progress for its card's
   `heartbeat_timeout_secs` fails `render_stalled` and its card is freed
-  (the render lane's sweeper; no run-time cap, his "no caps"). HANDOVER: at
+  (the render lane's sweeper; no run-time cap, his "no caps"). at
   a render job's finish `Queue.NextFor(entry)` (a pure read: the job the
   ordering would dispatch there now, holds applied, the entry's busy state
   ignored) decides — a render job of the same executor parks the lease for
@@ -1049,7 +1049,7 @@ config entry is enabled) is a queue dispatch concern.
   `core/control/gateway/render_lane_test.go` and
   `tests/contracts/gateway/render_routes_test.go`. Owner: core/control/queue
   (the lane: core/control/gateway).
-- INV-queue-27: Work conservation is measured (docs/QUEUE_PLAN.md R9 and §7
+- INV-queue-27: Work conservation is measured (and §7
   Packet E; operator 2026-11-25, ruling 5: "I never want to see something
   get stuck that could run because it is idle"). No entry stays free while an eligible,
   un-held job waits: every hold that can keep a job off a free entry is
@@ -1107,7 +1107,7 @@ config entry is enabled) is a queue dispatch concern.
   retries) and is terminal (non-retryable): scripts/testing name `general`,
   coders carry a session. The `Prepare`/`PreparedFacts` path is NOT gated:
   its session fact is payload-derived and mutable, and a prepared row's
-  classification follows its facts (docs/BATCH_RELEASE_PLAN.md R1). The
+  classification follows its facts. The
   discriminator is the session identity alone — the SAME persona WITH a
   session (either field) is admitted untouched, so the coder path and every
   dispatch hold that keys on `session_id` (canary, residency, canary_rank)
@@ -1122,7 +1122,7 @@ config entry is enabled) is a queue dispatch concern.
   Owner: core/control/queue.
 - INV-queue-29: `Queue.FailRunning(jobID, entry, code, message)` terminalizes
   ONLY a row that is STILL RUNNING on exactly `entry` (review
-  2026-12-11 blocker 2, CORE_REQUESTS L311). Its CAS is scoped
+  2026-12-11 blocker 2,). Its CAS is scoped
   `status='running' AND executed_entry=?` — NOT `Fail`'s `readyStates`
   (queued/running/prepared) — so a queued or prepared row (a later accept
   whose running CAS has not landed), a terminal row, or a row running on
@@ -1143,7 +1143,7 @@ config entry is enabled) is a queue dispatch concern.
   orderings). Owner: core/control/queue.
 
 - INV-queue-30: A launch-phase expiry of an ADMITTED job re-queues, it does not
-  terminalize (CORE_REQUESTS 2026-12-12 row 70). The plane's demand-start
+  terminalize. The plane's demand-start
   readiness wait is bounded by a per-model ceiling (INV-execution-23); when the
   backend was LAUNCHED by the job's own grant and is not ready by that ceiling,
   the plane answers the typed `launch_budget_exceeded` (`wire.CodeLaunchBudgetExceeded`,
@@ -1310,7 +1310,7 @@ Correctness holds (unbounded; each has a named unblock condition):
 | named_model_not_loaded | the named model's registered profile is the loaded profile on the slot (exact profile; INV-queue-14) |
 | source_budget_exhausted | the source is explicitly released (ReleaseSource / ReleaseAllSources) or the safety-net cooldown lapses (queue.source_breaker_hold_seconds; <= 0 = explicit-release-only; INV-queue-18) |
 | context_fit_deferred | every free entry of the job's chain is one whose context cannot hold its prompt estimate plus output reserve (INV-queue-15's fit clause); released when an entry it fits frees or a remote slot reports a profile it fits. A walk filter (the job keeps its place and age), never a refusal; a job whose prompt alone exceeds every entry's largest context is failed `context_length_exceeded` instead of held. Evidence: `context_fit_deferred=true` on the `dispatch_hold` line |
-| entry_breaker_held | the accept-then-fail breaker's demotion stands on every entry the job could take for its runtime (INV-queue-25; CORE_REQUESTS 2026-12-06 L140 — the row's empty hold while waiting on a demoted entry). Released when the demotion ends: the first done terminal on the key or the hold lapse (half-open). The job keeps its place, age and due rank; the reason only names what the walk already filters. Detail: `entry=<e> runtime=<r> release=served_or_lapse`. Evidence: `reason=entry_breaker_held` on the `dispatch_hold` line and the on-demand `WaitHolds()` read |
+| entry_breaker_held | the accept-then-fail breaker's demotion stands on every entry the job could take for its runtime (INV-queue-25; — the row's empty hold while waiting on a demoted entry). Released when the demotion ends: the first done terminal on the key or the hold lapse (half-open). The job keeps its place, age and due rank; the reason only names what the walk already filters. Detail: `entry=<e> runtime=<r> release=served_or_lapse`. Evidence: `reason=entry_breaker_held` on the `dispatch_hold` line and the on-demand `WaitHolds()` read |
 
 Policy holds (bounded by the held job's band window W(band), INV-queue-6; released once it is out):
 
@@ -1353,7 +1353,7 @@ nonblocking child-admission path. Owner: core/execution/lifecycle.
 
 Job-terminal hook (queue.Options.OnTerminal): fires once per job after a
 successful terminal transition and feeds the arbiter's ReleaseJob seam.
-Lease-lifetime ownership law (docs/contracts/arbiter.md; docs/DOMAIN_DECISIONS.md
+Lease-lifetime ownership law (docs/contracts/arbiter.md; 
 decision O21): a job-terminal event never releases a lease the actor still
 holds — the ReleaseJob seam reaps provably-dead rows only.
 
@@ -1408,7 +1408,7 @@ an internal design note §1–2 (receipt, admission, state machine),
 § A-Consumer (consumer-wait guard), an internal design note
 (classification/floors — historical only, superseded by the 2026-10-22
 pure-priority directive; §Bounded session continuation policy version 2 for
-INV-queue-13, the original backend/runtime_plane/core/services/queue/_continuation.py),
+INV-queue-13, the original),
 an internal design note (P1-only-from-verified-
 ingress, header-without-credential), an internal design note (retention
 rules).

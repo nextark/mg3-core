@@ -857,8 +857,7 @@ func (a *Actor) advanceBoundary(st *state) {
 	a.emit(st)
 }
 
-// noteDeparture records the attempt that just ended (review 2026-12-11
-// blocker 2, CORE_REQUESTS 2026-12-11 L322): the departed id the NEXT idle
+// noteDeparture records the attempt that just ended (review 2026-12-11 blocker 2): the departed id the NEXT idle
 // report carries as DepartedJobID, so the control's attempt-scoped reconcile
 // terminalizes exactly this attempt's still-running row. An empty id (a
 // releaseOnly boundary, or a slot that never ran) records no departure — a pure

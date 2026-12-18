@@ -77,7 +77,7 @@ var routePolicies = []routePolicy{
 		pattern: "/v1/queue"},
 	{name: routeQueueRows, methods: []string{http.MethodGet},
 		pattern: "/v1/queue/rows"},
-	// The queue metrics read (queuemetrics.go, docs/QUEUE_PLAN.md §7): switches,
+	// The queue metrics read (queuemetrics.go): switches,
 	// band waits, idle-with-work spells, the render lane; evidence only.
 	{name: routeQueueMetrics, methods: []string{http.MethodGet},
 		pattern: "/v1/queue/metrics"},
@@ -125,8 +125,7 @@ var routePolicies = []routePolicy{
 		pattern: "/v1/prepared/abandon"},
 	{name: routePreparedWait, methods: []string{http.MethodPost},
 		pattern: "/v1/prepared/wait"},
-	// The render surface (docs/contracts/gateway.md "Render surface",
-	// docs/QUEUE_PLAN.md §5 Packet C): an executor registers render jobs, its
+	// The render surface (docs/contracts/gateway.md "Render surface"): an executor registers render jobs, its
 	// slots pull assignments, report progress and the end (render_routes.go).
 	{name: routeRenderJobs, methods: []string{http.MethodPost},
 		pattern: "/v1/render/jobs"},

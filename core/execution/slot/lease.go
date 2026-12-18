@@ -122,7 +122,7 @@ func (a *Actor) stepHeartbeat(st *state) {
 	}
 	// G3's quiet-card release (the 300s park's end): a parked lease whose
 	// window lapsed with no work releases — "a quiet card returns to elastic
-	// P5 work" (_execution_registry.py:287-293). The lease TTL's death
+	// P5 work". The lease TTL's death
 	// criterion bounds the no-tick case.
 	parked := !st.parkUntil.IsZero() && st.runningJobID == "" && st.pending == nil
 	if parked && a.now().After(st.parkUntil) {

@@ -25,7 +25,7 @@
         "status",
         "priority"
       ],
-      "description": "Async idempotent admission receipt (HTTP 202). A retry of an admitted identity returns the durable receipt (StatusRead with its markers) and never mints a second job (INV-gateway-3). `status` and `priority` are the reference receipt fields (queue/_payloads.py enqueue_response_payload) the long-working clients hard-require: submit_chat validates the status vocabulary and the callers pin the echoed priority.",
+      "description": "Async idempotent admission receipt (HTTP 202). A retry of an admitted identity returns the durable receipt (StatusRead with its markers) and never mints a second job (INV-gateway-3). `status` and `priority` are the reference receipt fields (enqueue_response_payload) the long-working clients hard-require: submit_chat validates the status vocabulary and the callers pin the echoed priority.",
       "properties": {
         "job_id": {
           "$ref": "urn:mg3:spec:job.json#/$defs/JobId"
@@ -61,7 +61,7 @@
         "status",
         "job_id"
       ],
-      "description": "Job status read (HTTP 200) and the repeat-admission durable receipt. An unknown id is present-but-absent, not an error: `not_found` means an adopt-first client may admit (gateway.md). queue/execution ride non-not_found reads; the repeat-admission markers ride `already_released`/`terminal` (gateway.md). `error` and `result` are the reference status fields (queue/_payloads.py job_status_payload) the long-working rewrite clients read off this surface; `priority` rides the repeat-admission receipts (the admission receipt echo).",
+      "description": "Job status read (HTTP 200) and the repeat-admission durable receipt. An unknown id is present-but-absent, not an error: `not_found` means an adopt-first client may admit (gateway.md). queue/execution ride non-not_found reads; the repeat-admission markers ride `already_released`/`terminal` (gateway.md). `error` and `result` are the reference status fields (job_status_payload) the long-working rewrite clients read off this surface; `priority` rides the repeat-admission receipts (the admission receipt echo).",
       "properties": {
         "status": {
           "$ref": "#/$defs/StatusReadStatus"
@@ -104,7 +104,7 @@
         "model",
         "service"
       ],
-      "description": "The completed run's result in the reference shape (queue/_payloads.py job_status_payload's result: the worker result dict the long-working clients parse — result.content / oai_raw / model / service / timings), projected from the durable row (the retained completion body, the executed-runtime key and the telemetry record). Provenance is never invented: model/service report empty strings when the row records no evidence and the caller's own provenance gate refuses the run. oai_raw is the upstream completion verbatim (open, contract-silent); timings is the closed telemetry record (ResultTimings).",
+      "description": "The completed run's result in the reference shape (job_status_payload's result: the worker result dict the long-working clients parse — result.content / oai_raw / model / service / timings), projected from the durable row (the retained completion body, the executed-runtime key and the telemetry record). Provenance is never invented: model/service report empty strings when the row records no evidence and the caller's own provenance gate refuses the run. oai_raw is the upstream completion verbatim (open, contract-silent); timings is the closed telemetry record (ResultTimings).",
       "properties": {
         "content": {
           "type": "string",
@@ -113,7 +113,7 @@
         "oai_raw": {
           "type": "object",
           "additionalProperties": true,
-          "description": "The retained OpenAI chat.completion body verbatim: an upstream pass-through whose member set the backend owns, never mg3 (CONVENTIONS.md openness case 2, contract-silent)."
+          "description": "The retained OpenAI chat.completion body verbatim: an upstream pass-through whose member set the backend owns, never mg3 (openness case 2, contract-silent)."
         },
         "model": {
           "type": "string",
@@ -281,7 +281,7 @@
         "message",
         "error"
       ],
-      "description": "Stable public error (INV-gateway-7) in the decided dual-emit envelope: the reference shape (`{\"error\": {...}}` — the mg3 error contract, error_contract.py) is served under `error`, with the SAME members also carried flat at the top level for mg3's own Python wire stack (mg3_shared.wire.client `_error_from` demonstrably reads the top-level keys and classifies a body without one as a protocol fault). One body serves both parsers; the flat half is the deletable one once that parser unwraps `error`. The public code never changes across releases; the precise rejection rides upstream_code.",
+      "description": "Stable public error (INV-gateway-7) in the decided dual-emit envelope: the reference shape (`{\"error\": {...}}` — the mg3 error contract) is served under `error`, with the SAME members also carried flat at the top level for mg3's own Python wire stack (mg3_shared.wire.client `_error_from` demonstrably reads the top-level keys and classifies a body without one as a protocol fault). One body serves both parsers; the flat half is the deletable one once that parser unwraps `error`. The public code never changes across releases; the precise rejection rides upstream_code.",
       "properties": {
         "code": {
           "type": "string",
@@ -312,7 +312,7 @@
         "upstream_code",
         "message"
       ],
-      "description": "The reference error object — the `error` member's shape (error_contract.py `return status, {\"error\": error}`): the same three members the flat half carries.",
+      "description": "The reference error object — the `error` member's shape (`return status, {\"error\": error}`): the same three members the flat half carries.",
       "properties": {
         "code": {
           "type": "string",

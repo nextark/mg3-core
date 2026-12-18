@@ -2,7 +2,7 @@
 
 > **What this is:** the plain-English model of how the queue orders P1 (interactive) work on one
 > card entry — the turn owner, the tool gap, the KV reservation, and the concurrency admission. It
-> exists because `docs/SCHEDULING.md` §5 still describes the retired 7 s canary gap and never
+> exists because `docs/design/SCHEDULING.md` §5 still describes the retired 7 s canary gap and never
 > mentions the P1 turn model, so anyone changing or debugging P1 ordering has to reverse-engineer
 > `core/control/queue/p1turn.go`. This doc shadows that code.
 > **It changed no code and no runtime state.** Every claim carries the file or constant that
@@ -86,7 +86,7 @@ For the P1 candidates queued on this entry (`p1turn.go` `chooseP1`), in order:
 trash. It needs to differentiate what is same model different slot and what is different
 model/runtime"; "cross runtime grace needs to be long enough to justify a full model reload"):**
 `chooseP1` takes the entry's reload cost (`crossGrace`, the LARGER of the entry's MEASURED median
-switch time from the switch log, floored at 45 s — `reloadCostGrace`; CORE_REQUESTS
+switch time from the switch log, floored at 45 s — `reloadCostGrace`; 
 2026-12-10 L315: the card's `flip_cooloff_secs` is NOT a term of this grace (it
 remains the arbiter's own per-card flip cool-off, untouched); the 45 s floor is
 the operator's 2026-12-11 ruling over the measured switch evidence — every card-1
@@ -202,7 +202,7 @@ or remote entry. The three kinds of hand-over and their rules:
 |---|---|---|---|
 | **Same slot** (same model, free slot, fits budget) | 0 — no reload, no KV displacement | **Nothing may hold it.** The `capacityRoom` predicate releases the canary defer AND the sole-P1/KV-hot residency hold; the `concurrent` flag exempts it from the P1 rotation. Since 2026-12-11 the proof covers the **idle-but-loaded** entry too: an idle entry of a concurrent model whose reported runtime equals the candidate's runtime has every slot free, so the serialization holds must not treat it as single-slot (PLAN D44 — the 2026-12-11 multi-slot stall: a model-q4 card-1 entry with three free slots held a ready P1 job behind a silent owner's tool gap). (operator 2026-12-06: "why is it picking it OVER instead of assigning in parallel") | `entryHasRoom`/`budgetRoom` (queue.go), `capacityRoom` (queue.go, idle + busy-but-capable branches) |
 | **Same runtime, no free slot** (the model is loaded; the job queues) | KV prefill only | The canary windows + the owner's turn gap + the P1 rotation — all SMALL, since the model is warm | canary keep-ahead 7 s (`sameModelCanaryGrace`), turn-end 7 s (`turnEndGrace`), tool gap 20 s (`p1ToolGapSecs`), cross-model P1 15 s (`crossModelP1Grace`) — ordering.go |
-| **Cross runtime** (a different model: a full stop+load) | the card's reload cost — the entry's MEASURED median switch time (`switch_secs_24h`: card-1 model-q/model-q4/q6 under 60 s, card-2 model-1 62.2 s), floored at the 45 s absent-cost floor (`p1CrossRuntimeReloadSecs`; a card with no measured switch yet reads the floor). The card's `flip_cooloff_secs` is NO LONGER a term of this grace (CORE_REQUESTS 2026-12-10 L315) — it stays the arbiter's own per-card flip cool-off (120 on both live cards), untouched | The **cross-runtime reload-cost grace** over the entry's P1 activity ACROSS ALL ITS SLOTS (§4 `cross_ready`: a flip is held while ANY slot has a P1 active — a live generation or activity within the cost; the tracked owner is the pick, the entry's activity is the hold; PLAN D37). AMENDED 2026-12-12 (D46, the cross-runtime wait window): the hold is `held = graceTerm && (st.live || !waited)` — the challenger's band window W(1) RELEASES the grace term over a still-warm, non-live incumbent ("grace expired OR waited its band window — whichever comes first"); a live generation is held at any grace and any wait. On the lease side, the arbiter's `crossRuntimeGrace` (`core/control/arbiter/helpers.go` — the arbiter's seat, its own `flip_cooloff_secs` knob) | `chooseP1`/`crossRuntimeHeld`/`reloadCostGrace` (p1turn.go, 2026-12-09, amended 2026-12-12); arbiter `crossRuntimeGrace` (helpers.go, 2026-12-09) |
+| **Cross runtime** (a different model: a full stop+load) | the card's reload cost — the entry's MEASURED median switch time (`switch_secs_24h`: card-1 model-q/model-q4/q6 under 60 s, card-2 model-1 62.2 s), floored at the 45 s absent-cost floor (`p1CrossRuntimeReloadSecs`; a card with no measured switch yet reads the floor). The card's `flip_cooloff_secs` is NO LONGER a term of this grace — it stays the arbiter's own per-card flip cool-off (120 on both live cards), untouched | The **cross-runtime reload-cost grace** over the entry's P1 activity ACROSS ALL ITS SLOTS (§4 `cross_ready`: a flip is held while ANY slot has a P1 active — a live generation or activity within the cost; the tracked owner is the pick, the entry's activity is the hold; PLAN D37). AMENDED 2026-12-12 (D46, the cross-runtime wait window): the hold is `held = graceTerm && (st.live || !waited)` — the challenger's band window W(1) RELEASES the grace term over a still-warm, non-live incumbent ("grace expired OR waited its band window — whichever comes first"); a live generation is held at any grace and any wait. On the lease side, the arbiter's `crossRuntimeGrace` (`core/control/arbiter/helpers.go` — the arbiter's seat, its own `flip_cooloff_secs` knob) | `chooseP1`/`crossRuntimeHeld`/`reloadCostGrace` (p1turn.go, 2026-12-09, amended 2026-12-12); arbiter `crossRuntimeGrace` (helpers.go, 2026-12-09) |
 | **Cross device** (fall through to another card) | that card's own rules apply | The chain walk never forces a runtime switch to batch work it does not own (`runtime_group_deferred`, entrygate.go) | `runtimeGroupDeferred` (entrygate.go) |
 
 **Priority differentiation:** a STRICTLY stronger band always displaces at the boundary (no grace
@@ -230,7 +230,7 @@ at any grace or wait (PARENT DECISION 1). The 19:02-class protection (a due
 flip over a warm incumbent paying two cold prefills) is preserved by the grace
 term for every challenger that has NOT waited its window.
 
-**The fairness exception (2026-12-11, CORE_REQUESTS 2026-12-10 L314):** a
+**The fairness exception (2026-12-11):** a
 fairness-driven batch — the walk's own pick under reason=`due`/`family`, or
 `rotate` OVER an incumbent — releases the entry AT COMPLETION: `p1Turns`
 stamps `batchCompleted[entry]` at the pick-carrying job's end, and the

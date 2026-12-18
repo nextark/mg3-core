@@ -37,17 +37,11 @@ type Persona struct {
 	rawLane              bool
 	memoryIndex          bool
 	timeoutSecs          int
-	// idleHoldSecs is the G3 warm-window park's bounded hold (the reference's
-	// Q6_CONSUMER_POLICIES idle_hold — _execution_registry.py:287-293: "long
-	// enough to absorb a real burst, short enough that a quiet card returns
-	// to elastic P5 work"; the Q6/conversation class 300s, canaries 30s,
-	// render 0). Consumed verbatim (INV-config-6): 0 is a MEANINGFUL value
+	// idleHoldSecs is the G3 warm-window park's bounded hold (the reference's Q6_CONSUMER_POLICIES idle_hold — : "long enough to absorb a real burst, short enough that a quiet card returns to elastic P5 work"; the Q6/conversation class 300s, canaries 30s, render 0). Consumed verbatim (INV-config-6): 0 is a MEANINGFUL value
 	// (never park — the render policy), so absence reads 0 exactly and code
 	// never invents a policy default.
 	idleHoldSecs int
-	// runtimeLora is the persona's conversational LoRA adapter (the retired
-	// persona_map `runtime_lora` entry — runtime_lora.py's "preload adapters
-	// once, enable them per request"): persona-SCOPED, never a model-wide
+	// runtimeLora is the persona's conversational LoRA adapter (the retired persona_map `runtime_lora` entry — "preload adapters once, enable them per request"): persona-SCOPED, never a model-wide
 	// default (operator 2026-10-30: "the persona_n lora only gets used for
 	// persona_n persona not globally for q4"). Absent = the persona runs the
 	// base model (never defaulted, INV-config-6).
@@ -84,8 +78,7 @@ type Persona struct {
 }
 
 // RuntimeLora is one persona's per-request LoRA adapter declaration. It rides
-// the request payload as the backend's own `lora: [{id, scale}]` field (the
-// retired core/utils/runtime_lora.py build_request_lora_params shape), enabled
+// the request payload as the backend's own `lora: [{id, scale}]` field (the retired build_request_lora_params shape), enabled
 // per request on a backend whose launch preloads the adapter with
 // --lora-init-without-apply. The adapter ID is the ENDPOINT's adapter id (the
 // --lora load order), declared here verbatim — never inferred or guessed
@@ -446,7 +439,7 @@ func (t ThinkingBudget) Set() bool { return t.Tokens != 0 || len(t.PerEffort) > 
 
 // For resolves the allowance for one normalized effort name: the bare count
 // applies to every effort, the map form only to the efforts it names
-// (0 = no separate allowance — the retired _generation_budget.py rule).
+// (0 = no separate allowance — the retired rule).
 func (t ThinkingBudget) For(effort string) int {
 	if t.Tokens > 0 {
 		return t.Tokens

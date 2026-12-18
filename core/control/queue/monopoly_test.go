@@ -11,7 +11,7 @@ import (
 // actor / dead remote class) must NOT keep winning the pick over a fresh P1
 // peer on another chain. Operator law: "no GPU idle while work is queued";
 // the 2026-10-30 ruling: "A refused job must leave the selection line so
-// other jobs and the other lane keep flowing" (queue.py:660).
+// other jobs and the other lane keep flowing".
 func TestUnplaceableTopJobsNeverStarveAFreshPeer(t *testing.T) {
 	clk := NewFakeClock(time.Unix(1_730_000_000, 0))
 	q := newChainHarness(t, clk, map[string][]string{

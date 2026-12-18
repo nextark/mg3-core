@@ -1,7 +1,7 @@
 package config
 
-// models_readywait_test.go — the per-model demand-start readiness ceiling
-// (CORE_REQUESTS 2026-12-12 row 69): a model declares `ready_wait_secs`
+// models_readywait_test.go — the per-model demand-start readiness ceiling:
+// a model declares `ready_wait_secs`
 // (models.json), read through the one named accessor (INV-config-6). A model
 // that declares none reads 0 (the plane keeps its backendReadyWait fallback);
 // a negative value fails the load by name; the live row pins the card-2 model-s

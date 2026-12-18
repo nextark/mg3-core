@@ -35,7 +35,7 @@ func renderFixture(t *testing.T, render string) (*config.Registry, error) {
 	return config.Load(dir)
 }
 
-// The render block (docs/QUEUE_PLAN.md C.1): read through RenderExecutor, every
+// The render block: read through RenderExecutor, every
 // refusal naming its field.
 func TestRenderBlockLoadsAndRefusesByName(t *testing.T) {
 	t.Parallel()

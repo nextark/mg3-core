@@ -1,7 +1,7 @@
 package arbiter
 
 // The P0 ROOT LANE's post-turn keep-warm hold (operator 2026-12-14,
-// docs/GRACE.md §3.1 "root lane hold", docs/an internal design note "The P0 root
+// docs/design/GRACE.md §3.1 "root lane hold", docs/an internal design note "The P0 root
 // lane"): after the operator's P0 turn (rank 0) finishes, the card stays warm
 // the card's root_lane_hold_secs (default 180 s) for his follow-up and NOBODY
 // ELSE takes it. A P0 requester is never held by it (the operator's follow-up

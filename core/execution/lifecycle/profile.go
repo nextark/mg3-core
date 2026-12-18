@@ -60,9 +60,7 @@ func (p ProfilePolicy) IdleReturn(loaded string, idleFor time.Duration, demand b
 //
 // demanded is the registered profile the standing unmet named demand names
 // ("" when no standing unmet demand exists); preempt is the queue's verdict
-// on that demand's row (wire.ProfileDemand.Preempt, docs/QUEUE_PLAN.md
-// A.2-11/A.4: a stronger aged band than the loaded profile's queued work, or
-// a foreign job past its band's window); unmetFor is how long that demand
+// on that demand's row (wire.ProfileDemand.Preempt, A.2-11/A.4: a stronger aged band than the loaded profile's queued work, or a foreign job past its band's window); unmetFor is how long that demand
 // has been CONTINUOUSLY unmet and preemptDelay the configured preemption
 // bound (INV-execution-18; 0 disables preemption).
 //

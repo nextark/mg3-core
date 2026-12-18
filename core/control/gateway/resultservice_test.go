@@ -5,8 +5,7 @@ package gateway
 // a runtime with no unit, and nothing when no model is known. A swappable peer
 // served on the resident's card never reads as the resident (the 2026-11-03
 // an excluded runtime first-start job did). A run on a remote slot never reads as a local
-// unit, even when its served key equals a local model's (the 2026-11-24 device-b
-// `card-b-q4` profile read as the local card-2's unit, CORE_REQUESTS R4).
+// unit, even when its served key equals a local model's (the 2026-11-24 device-b `card-b-q4` profile read as the local card-2's unit).
 
 import (
 	"path/filepath"

@@ -90,7 +90,7 @@ func TestDrainRefusesWithoutReasonInThePastOrPastTheBound(t *testing.T) {
 
 // TestDrainDeadlineIsBoundedByTheP2Window: a drain holds bands 2-5, so its
 // deadline may not pass the shortest of their windows, min W(2..5): P2's
-// 15 minutes with the defaults (QUEUE_PLAN A.2-10); the refusal names the
+// 15 minutes with the defaults; the refusal names the
 // window. A table whose shortest held window is another band's moves the
 // bound there.
 func TestDrainDeadlineIsBoundedByTheP2Window(t *testing.T) {

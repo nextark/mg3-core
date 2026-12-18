@@ -1,6 +1,6 @@
 package arbiter
 
-// Batch release (docs/BATCH_RELEASE_PLAN.md, operator ruling 2026-11-26): "for
+// Batch release (operator ruling 2026-11-26): "for
 // non-coding and non-chat p1 we know when the batch is done, so there is no
 // reason to hold the card warm for a following job." A request is INTERACTIVE
 // only if it is the operator's coding (an OpenCode session) or chat; everything
@@ -271,8 +271,8 @@ func parkedAfter(t *testing.T, a *Arbiter, clk *fakeClock, priority int) Request
 	return park
 }
 
-// A parked holder whose last job was batch yields to an equal claim at once
-// (BATCH_RELEASE_PLAN item 3, R2): the idle-flip window assumes the model's
+// A parked holder whose last job was batch yields to an equal claim at once:
+// the idle-flip window assumes the model's
 // next request is coming, and a batch's end is known. Until 2026-12-02 the
 // batch-leaver mark was set at a release only, so the claim waited the whole
 // window behind a finished batch job.

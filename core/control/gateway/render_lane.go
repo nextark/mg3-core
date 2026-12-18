@@ -1,6 +1,6 @@
 package gateway
 
-// The render lane (docs/QUEUE_PLAN.md R8, §5 Packet C; INV-queue-26): the
+// The render lane (§5 Packet C; INV-queue-26): the
 // render executors' offer channel. The queue ranks render jobs with the LLM
 // work (one ordering) and offers a render job here (queue.RenderAdmit, through
 // the StreamListener the dispatch pumps pass — no new pump); the lane hands it
@@ -36,11 +36,11 @@ import (
 )
 
 // renderOwnerPrefix is the prefix of a render job's claim owner: the claim
-// is `render:<job_id>`, stable per job (QUEUE_PLAN C.4).
+// is `render:<job_id>`, stable per job.
 const renderOwnerPrefix = "render:"
 
 // renderHeartbeatsPerTimeout is how many progress beats the lane asks for per
-// heartbeat timeout (QUEUE_PLAN C.5: six, so one late beat never kills a job).
+// heartbeat timeout ( six, so one late beat never kills a job).
 const renderHeartbeatsPerTimeout = 6
 
 // slotState is a waiting slot's lifecycle.
@@ -154,7 +154,7 @@ func (l *RenderLane) heartbeatTimeout(entry string) time.Duration {
 	return 0
 }
 
-// heartbeatSecs is the beat cadence a slot is told (QUEUE_PLAN C.5).
+// heartbeatSecs is the beat cadence a slot is told.
 func (l *RenderLane) heartbeatSecs(entry string) int {
 	timeout := int(l.heartbeatTimeout(entry) / time.Second)
 	if secs := timeout / renderHeartbeatsPerTimeout; secs > 0 || timeout <= 0 {
@@ -226,7 +226,7 @@ func (l *RenderLane) managedJobOn(entry string) bool {
 	return false
 }
 
-// OfferRender implements queue.RenderAdmit (QUEUE_PLAN C.4): the oldest
+// OfferRender implements queue.RenderAdmit: the oldest
 // waiting slot of the executor that lists entry takes the job once the card is
 // claimed for it — the parked lease renewed for the job, or a fresh claim
 // under the job's stable owner. Granted -> the slot gets its assignment
@@ -365,7 +365,7 @@ func (l *RenderLane) claim(entry string, d wire.Dispatched, park *renderPark) (q
 	}
 }
 
-// The render hold causes beyond executor_absent (QUEUE_PLAN C.4): the card's
+// The render hold causes beyond executor_absent: the card's
 // lease is held, or the host-RAM ledger refuses the job's need now.
 const (
 	causeLeaseHeld   = "lease_held"
@@ -579,7 +579,7 @@ func (l *RenderLane) endAtDeadline(p *renderPark) {
 	time.AfterFunc(p.deadline.Sub(l.clk.Now()), l.Sweep)
 }
 
-// RequestCancel asks a running render job's executor to stop it (QUEUE_PLAN
+// RequestCancel asks a running render job's executor to stop it (
 // C.5): its next progress answer is {"state": "cancel"}. The job ends when the
 // executor finishes it cancelled, or at the stall bound. It reports whether
 // the lane runs the job.
@@ -594,7 +594,7 @@ func (l *RenderLane) RequestCancel(jobID string) bool {
 	return true
 }
 
-// Sweep is one stall-sweeper pass (QUEUE_PLAN C.5): a running render job whose
+// Sweep is one stall-sweeper pass: a running render job whose
 // last beat is older than its card's heartbeat timeout fails render_stalled
 // and frees its card; a park past its deadline is released.
 func (l *RenderLane) Sweep() {
@@ -651,7 +651,7 @@ func (l *RenderLane) Sweep() {
 }
 
 // SweepInterval is the sweeper's cadence: the shortest heartbeat_secs of the
-// executors' cards (QUEUE_PLAN C.5). 0 when no executor is registered.
+// executors' cards. 0 when no executor is registered.
 func (l *RenderLane) SweepInterval() time.Duration {
 	var out time.Duration
 	for _, name := range l.reg.RenderExecutorNames() {
@@ -692,7 +692,7 @@ func (l *RenderLane) Run(stop <-chan struct{}) {
 	}
 }
 
-// Rebuild restores the lane after a control start (QUEUE_PLAN C.5): every
+// Rebuild restores the lane after a control start: every
 // running render row becomes a run again, with the lease the arbiter lists for
 // it (owner render:<job_id>, or the parked lease that took it) and its last
 // beat at this start, so a job whose executor never reports again fails
@@ -774,7 +774,7 @@ func (l *RenderLane) Rebuild() error {
 
 // --- reads ------------------------------------------------------------------
 
-// RenderMetrics implements queue.RenderMetricsSource (QUEUE_PLAN §7): the
+// RenderMetrics implements queue.RenderMetricsSource: the
 // slots waiting, the render jobs running, and the jobs failed render_stalled
 // in the last day.
 func (l *RenderLane) RenderMetrics() queue.RenderMetrics {
@@ -793,7 +793,7 @@ func (l *RenderLane) RenderMetrics() queue.RenderMetrics {
 	return m
 }
 
-// RenderRuntime is the runtime the lane holds on entry (QUEUE_PLAN C.5):
+// RenderRuntime is the runtime the lane holds on entry:
 // "render:<model>" while a render job runs or parks there, "" otherwise.
 func (l *RenderLane) RenderRuntime(entry string) string {
 	l.mu.Lock()
@@ -812,7 +812,7 @@ func (l *RenderLane) RenderRuntime(entry string) string {
 // no such lease. The legacy status read names a lane lease's holder by it:
 // the executor's own clock-band watcher proves its lease that way (Persona-A's
 // tools/gpu_clock_watch.sh reads `client`), and a lane claim's row records no
-// role (QUEUE_PLAN Packet D, 2026-11-25).
+// role (2026-11-25).
 func (l *RenderLane) LeaseExecutor(entry, leaseID string) string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -839,7 +839,7 @@ func (l *RenderLane) RenderBusy(entry string) (string, bool) {
 }
 
 // withdrawClaims withdraws the job's waiting claims on every chain card but
-// keep (QUEUE_PLAN C.4's render:<job_id> claims). An offer that was answered
+// keep (render:<job_id> claims). An offer that was answered
 // busy leaves a claim standing on that card; once the job runs elsewhere, or
 // ends, nothing else withdraws it (the queue's demand sync skips render rows),
 // and a stale claim kept every weaker job off an emptied card for the claim's

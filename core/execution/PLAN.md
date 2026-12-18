@@ -27,7 +27,7 @@ composition that builds them from the registry.
 |---|---|---|
 | `docs/contracts/execution.md` (INV-execution-1..20) | spec | the contract this package implements |
 | `docs/contracts/device-b.md`, `docs/contracts/device-a.md` | spec | the two remote devices |
-| the original `a set of internal design notes`, `an internal design note`, `queue/_remote_profile_control.py`, `_remote_profile_policy.py` (in `the pre-rewrite source`) | REWRITE-GO | serial actors, job-boundary expiry, cancellation, remote-profile control |
+| the original `a set of internal design notes`, `an internal design note`, (in `the pre-rewrite source`) | REWRITE-GO | serial actors, job-boundary expiry, cancellation, remote-profile control |
 | "Remote-profile design" below | record | the device-b remote model-profile port; code and tests cite its section numbers (§1.2, §2.2, §2.3, §2.4) |
 
 ## Decisions
@@ -35,7 +35,7 @@ composition that builds them from the registry.
 | # | Decision | Rationale |
 |---|---|---|
 | D1 | Models are units, never children of `mg3-execution`; its memory ceiling stays a leak guard | operator ruling 2026-11-03 (INV-execution-5 amended) |
-| D2 | A lease expires only at a job boundary; the actor that holds it releases it | INV-execution contract; DOMAIN_DECISIONS O21 |
+| D2 | A lease expires only at a job boundary; the actor that holds it releases it | INV-execution contract; |
 | D3 | A remote slot runs on its frozen endpoint with no lease; switching its profile is a serial transaction with an idle return to the anchor | "Remote-profile design" (INV-execution-12/17/19) |
 | D4 | Remote slots answer the whole completion, never live deltas | operator 2026-11-02, "device-a and device-b dont require streaming" |
 | D5 | A `card@model` chain pin is the job's runtime on a local card; on a remote slot a pin is held against the identity the slot serves (a profiled slot's loaded profile, a profile-free slot's declared runtime) | operator 2026-11-11 (INV-execution-8 pin clause); served-identity clause 2026-11-25 |
@@ -46,9 +46,9 @@ composition that builds them from the registry.
 | D10 | The idle-flip threshold has one reader and default (`config.ArbiterBounds.ManagedIdleFlip()`), shared by the arbiter and the slot's park grace | a card without the field must not give 30 s from one side and 0 from the other |
 | D11 | The unit's `TimeoutStopSec` covers the shutdown bound (`plane.ShutdownBound` = drain + release-all write + stop = 55 s); `installer/render/stoptimeout_test.go` pins it | a unit killed mid-shutdown strands leases |
 | D12 | A busy answer names its branch in the evidence phase (`busy_running`, `busy_unservable`, `busy_identity`, `busy_park`, `busy_grace`, `busy_lease_turn`; `preflight` for a refused lease or dark remote) | the count that led to the queue's entry hold |
-| D13 | On a remote slot the run's identity is what the admission probe observed serving (`slot.ServedIdentity`, `servedidentity.go`): a job stating another identity (named model, else pin, else a binding the slot can serve) answers `busy_identity`, one the slot can never serve is refused, and `executed_runtime`/`Timings.Model` carry the observed profile, never the declared anchor | CORE_REQUESTS 2026-11-24 R4/R5: a `card-b-q4`-pinned persona-n job ran on device-b's model-d labeled `card-b-q4` |
-| D14 | A queue demand row marked `preempt` (the queue's band-window verdict, wire.ProfileDemand) is the remote entry's switch target at once, before the idle grace and `demand_preemption_seconds` (`ProfilePolicy.Switch`'s `preempt`); the actor still switches only between jobs | operator 2026-11-25, docs/QUEUE_PLAN.md A.4 (INV-execution-18 amendment) |
-| D15 | A stop record takes the runtime it names; with that one gone it takes the runtime that is loaded, but only one that was loaded when the record arrived. Decisions are numbered on arrival (`grantTable.seq`) and a backend carries the number current at its start (`Backend.born`); a runtime started later is left and logged `flip_stop_superseded`, and the requester's next decision is a new record | audit 2026-12-01: the arbiter's record names the card's resident whatever is loaded. The stop of a job's own grant family waits on the host lock behind that job's swap and took the runtime the swap had just started ("stopped 4 s after its start", CORE_REQUESTS 2026-11-25/26) |
+| D13 | On a remote slot the run's identity is what the admission probe observed serving (`slot.ServedIdentity`, `servedidentity.go`): a job stating another identity (named model, else pin, else a binding the slot can serve) answers `busy_identity`, one the slot can never serve is refused, and `executed_runtime`/`Timings.Model` carry the observed profile, never the declared anchor | : a `card-b-q4`-pinned persona-n job ran on device-b's model-d labeled `card-b-q4` |
+| D14 | A queue demand row marked `preempt` (the queue's band-window verdict, wire.ProfileDemand) is the remote entry's switch target at once, before the idle grace and `demand_preemption_seconds` (`ProfilePolicy.Switch`'s `preempt`); the actor still switches only between jobs | operator 2026-11-25, (INV-execution-18 amendment) |
+| D15 | A stop record takes the runtime it names; with that one gone it takes the runtime that is loaded, but only one that was loaded when the record arrived. Decisions are numbered on arrival (`grantTable.seq`) and a backend carries the number current at its start (`Backend.born`); a runtime started later is left and logged `flip_stop_superseded`, and the requester's next decision is a new record | audit 2026-12-01: the arbiter's record names the card's resident whatever is loaded. The stop of a job's own grant family waits on the host lock behind that job's swap and took the runtime the swap had just started ("stopped 4 s after its start") |
 | D16 | A job reserves its backend from the moment it has it to its boundary (`Backend.Reserve`/`Unreserve`, taken in `cardClient.Complete` before the readiness wait, released by its `defer`); an instructed stop defers on a reserved backend exactly as on a completion in flight (`flip_stop_deferred`) | audit 2026-12-01: the backend was protected only inside the generation request, so a later decision could stop a runtime during a job's readiness wait (up to 3 min on a cold load). The pair lives in one function: a reservation cannot outlive its job |
 | D17 | A stop record is acted on once: `grantTable.put` returns 0 for the record the table already holds, and `RecordGrant` actuates only a numbered one | the grant stream is at-least-once and replays retained frames after a reconnect; a replay inside the lease's term ran the stop again on whatever the card had loaded by then (audit 2026-12-01) |
 | D18 | The completion's restart retry waits only for a backend that can come back by itself: not ordered to stop, its unit active or activating (`Backend.comingBack`, the helper's own state word through `UnitState`). A unit that reads inactive or failed ends the wait and the run at once; an unreadable state keeps waiting | audit 2026-12-01: a unit nobody restarts (`Restart=no` on the an excluded runtime profiles, a start limit) held the run, its lease and the card until `job_wall_clock_seconds` (an hour) |
@@ -88,7 +88,7 @@ Reduced from the 2026-10-28 device-b design record to what code cites. Section n
 
 ### 1.2 device-b device facts (read 2026-10-28)
 
-The device runs a fixed-argv controller (`runtime.py serve`, hardcoded `/usr/bin/llama-server`) under a forced-command
+The device runs a fixed-argv controller (serve`, hardcoded `/usr/bin/llama-server`) under a forced-command
 ssh key. A profile is a model file with a pinned whole-file sha256, a context and a `gpu_kv` flag; selection is
 `{"profile": <name>}`; a transition refuses when busy, saves and restores the KV slot with receipts, stops, writes
 the selection, starts, waits ready and rolls back fully on failure. mg3 reads the device through the registry's
@@ -148,5 +148,5 @@ evidence plus the INV-execution-12 policy). `runtime.grant` is NOT extended to r
 ## Provenance
 
 Decisions come from `docs/contracts/execution.md` and the operator rulings dated in the rows (2026-11-02 to
-2026-11-18); D6-D12 are each one incident's fix, named in `docs/CHANGELOG.md`. The remote-profile section is the
+2026-11-18); D6-D12 are each one incident's fix, named. The remote-profile section is the
 2026-10-28 device-b port design (packets P1-P6, all landed).

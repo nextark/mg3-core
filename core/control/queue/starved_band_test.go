@@ -1,7 +1,7 @@
 package queue
 
 // A due weaker job does not break a stronger session's live hold
-// (HANDOVER §5.2 B11, operator 2026-11-14: "a starved job takes a card at the
+// (operator 2026-11-14: "a starved job takes a card at the
 // holder's job boundary only at the same priority").
 //
 // Measured 2026-11-17 12:18:05-12:18:10: the operator pressed ESC in his P1
@@ -9,7 +9,7 @@ package queue
 // 1800 s bound (dispatch_hold ... persona=card-a-q6 priority=4 ... starved=true)
 // took the card at once and his next messages waited behind it until 12:21.
 // The starvation bound released every policy hold whatever the job's band.
-// Since 2026-11-25 the bound is each band's window W(band) (QUEUE_PLAN R4):
+// Since 2026-11-25 the bound is each band's window W(band):
 // a "starved" job here is one that has waited its band's window.
 
 import (

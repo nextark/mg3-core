@@ -179,7 +179,7 @@ func TestLegacyRefusalsSpeakTheRetiredArbitersWords(t *testing.T) {
 	if out["state"] != "busy" || !strings.HasPrefix(str(out["reason"]), "keep-warm grace holds") {
 		t.Fatalf("a weaker request past a waiting claim = %v, want state busy, reason the keep-warm carry", out)
 	}
-	// The exclusion's lock: `host_ram_busy` (host_memory.py:219); this route
+	// The exclusion's lock: `host_ram_busy` ; this route
 	// sent `host_lock`.
 	f.excludedLease(2)
 	if out = f.acquire(leaseTwo, legacyCardB, 2, 101); out["state"] != "host_ram_busy" {

@@ -173,8 +173,7 @@ type StreamListener struct {
 	// record (a report is at-least-once).
 	lastSlot   map[string]wire.SlotState
 	slotIdleMu sync.Mutex
-	// lastSlotRev is the slot-idle sink's freshness guard (review
-	// 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322): the highest slot.state
+	// lastSlotRev is the slot-idle sink's freshness guard (review 2026-12-11 blocker 2): the highest slot.state
 	// revision seen per entry. A report whose revision does not advance is stale
 	// or a duplicate delivery and never re-reconciles (the actor's revision is
 	// monotonic per process). Zero on an actor from before the addition (the
@@ -188,7 +187,7 @@ type StreamListener struct {
 	// slotIdleMu (it rides the same reconnect path as the lastSlotRev reset).
 	peerEpoch string
 	// lifecycle is the Device-A lifecycle verbs' CORRELATED result per entry
-	// (review 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11 L307): the
+	// (review 2026-12-11 blocker 1): the
 	// execution plane's actor reports the device transition's drain proof or
 	// named refusal as wire.LifecycleResult; the stop/start routes read it so
 	// the caller reads stopped/started or switch_not_idle instead of only a
@@ -202,8 +201,7 @@ type StreamListener struct {
 	// holds are the entries whose answer is already known (entryhold.go,
 	// CO-9): queue.EntryHold's local truth.
 	holds entryHolds
-	// slotIdleTerminalSink is a TEST SEAM (review 2026-12-11 blocker 2,
-	// CORE_REQUESTS 2026-12-11 L322): when set, the slot-idle reconcile's
+	// slotIdleTerminalSink is a TEST SEAM (review 2026-12-11 blocker 2): when set, the slot-idle reconcile's
 	// attempt-scoped terminalize records the terminalized (jobID, entry) here so
 	// an external contract test can assert the scoped terminalize deterministically
 	// (the "confirmed zombie fails exactly once" acceptance) without polling the
@@ -238,7 +236,7 @@ type StreamListener struct {
 	wg       sync.WaitGroup
 
 	// render is the render lane the pumps' seam delegates the render
-	// channel to (queue.RenderAdmit, docs/QUEUE_PLAN.md C.4). nil (unwired)
+	// channel to (queue.RenderAdmit). nil (unwired)
 	// answers every render entry not free and every render offer refused:
 	// render rows then wait, held executor_absent.
 	renderMu sync.Mutex
@@ -263,7 +261,7 @@ func (s *StreamListener) renderLane() *RenderLane {
 }
 
 // RenderEntryFree implements queue.RenderAdmit by delegating to the render
-// lane (QUEUE_PLAN C.4); unwired, no entry is free for a render job.
+// lane; unwired, no entry is free for a render job.
 func (s *StreamListener) RenderEntryFree(entry, executor string, priority int) bool {
 	l := s.renderLane()
 	return l != nil && l.RenderEntryFree(entry, executor, priority)
@@ -587,8 +585,7 @@ func (s *StreamListener) serveConn(conn net.Conn, active *atomic.Bool) {
 	live := hello.Liveness
 	s.framedAcks.Store(hello.FrameAcks)
 	s.epochAcks.Store(hello.EpochAcks)
-	// The LIVE execution peer's process identity (review 2026-12-11
-	// blocker 2, CORE_REQUESTS 2026-12-11 L322): a slot.state report whose Epoch
+	// The LIVE execution peer's process identity (review 2026-12-11 blocker 2): a slot.state report whose Epoch
 	// differs names another execution process and never reconciles the live
 	// one's rows. A plain hello (no Epoch) reads "" — the epoch guard is inert
 	// (the legacy behavior). An INCARNATION CHANGE (the peer's hello announces a
@@ -952,7 +949,7 @@ func (s *StreamListener) routeFrame(f wire.Frame) error {
 		// Live token deltas (the retired queue_stream's live chunks): straight
 		// to the live-display bus for the job's blocked streaming caller.
 		liveChunks.pub(e.JobID, e.Delta)
-		// The live decode-rate feed (CORE_REQUESTS 2026-12-10 L316): one
+		// The live decode-rate feed: one
 		// arrived token stamps the job's entry — the rows read's per-entry
 		// aggregate tok/s. The entry is the dispatch bookkeeping's (entryOf:
 		// the entry-targeted offer marked it); a job with no entry-targeted
@@ -973,8 +970,7 @@ func (s *StreamListener) routeFrame(f wire.Frame) error {
 		// carries no terminal authority beyond that reconcile.
 		s.noteSlotState(e)
 	case wire.LifecycleResult:
-		// The Device-A lifecycle verbs' CORRELATED result (review 2026-12-11
-		// blocker 1, CORE_REQUESTS 2026-12-11 L307): the execution plane's
+		// The Device-A lifecycle verbs' CORRELATED result (review 2026-12-11 blocker 1): the execution plane's
 		// actor reports the device transition's drain proof or named refusal.
 		// Record it per entry and wake the stop/start route's waiter so the
 		// caller reads stopped/started or switch_not_idle instead of only a
@@ -1167,7 +1163,7 @@ func (s *StreamListener) clearProgress(jobID string) {
 // capacity gate, not this reader, decides admission).
 func (s *StreamListener) EntryJob(entry string) (string, bool) {
 	if id, busy := s.renderOn(entry); busy && id != "" {
-		return id, true // a render job occupies the card (QUEUE_PLAN C.4)
+		return id, true // a render job occupies the card 
 	}
 	s.entryMu.Lock()
 	defer s.entryMu.Unlock()
@@ -1190,7 +1186,7 @@ func (s *StreamListener) EntryLoad(entry string) int {
 	if _, busy := s.renderOn(entry); busy {
 		// A negative load names an EXCLUSIVE or unknown occupant (2026-12-05
 		// review, finding 6): the render lane holds the card and is NOT
-		// concurrent with an LLM (QUEUE_PLAN C.4), so no capacity-two model may
+		// concurrent with an LLM, so no capacity-two model may
 		// offer onto it. The queue's entryHasRoom reads a negative load as "no
 		// room" (the old 1 read as one shareable mark and let a capacity-two
 		// model onto a render-busy entry).
@@ -1206,7 +1202,7 @@ func (s *StreamListener) EntryLoad(entry string) int {
 // gate charges the entry's committed context across ALL live occupants, which a
 // single-occupant read (EntryJob) cannot see. A render-busy entry reports NO
 // occupant set: the render lane holds the card and is not concurrent with an
-// LLM (QUEUE_PLAN C.4), so the budget gate reads an empty set as "no room".
+// LLM, so the budget gate reads an empty set as "no room".
 func (s *StreamListener) EntryJobs(entry string) []string {
 	if _, busy := s.renderOn(entry); busy {
 		return nil
@@ -1318,7 +1314,7 @@ func (s *StreamListener) markOccupies(entry string, m busyMark, outstanding map[
 // a stale "busy" only delays the job until the entry's job goes terminal or
 // the peer reports that job quiescent.
 func (s *StreamListener) EntryFree(entry string) bool {
-	// A render job running on the card (the render lane's, QUEUE_PLAN C.4)
+	// A render job running on the card (the render lane's)
 	// holds it as an LLM job would: no LLM offer goes there meanwhile.
 	if _, busy := s.renderOn(entry); busy {
 		return false
@@ -1844,8 +1840,7 @@ func (s *StreamListener) SendWake(w wire.RuntimeWake) error {
 	return s.sendRuntime(wire.EventRuntimeWake, w)
 }
 
-// SendRuntimeStop routes one Device-A lifecycle stop demand (wire.RuntimeStop —
-// the stop route's demand, CORE_REQUESTS 2026-12-07 L307) to the execution
+// SendRuntimeStop routes one Device-A lifecycle stop demand (wire.RuntimeStop — the stop route's demand) to the execution
 // peer, on the SAME outbox discipline as SendWake: rule 1/3 seq+acks,
 // ack-exact bounded retention, the reconnect's retransmit with the original
 // seq. With no live peer the frame is retained and reported not-delivered-now
@@ -1856,8 +1851,7 @@ func (s *StreamListener) SendRuntimeStop(stop wire.RuntimeStop) error {
 	return s.sendRuntime(wire.EventRuntimeStop, stop)
 }
 
-// SendRuntimeStart routes one Device-A lifecycle start demand (wire.RuntimeStart —
-// the start route's demand, CORE_REQUESTS 2026-12-07 L307) to the execution
+// SendRuntimeStart routes one Device-A lifecycle start demand (wire.RuntimeStart — the start route's demand) to the execution
 // peer, on the SAME outbox discipline as SendWake: the start is the wake
 // seam's own relaunch (the registered frozen startup — no model or profile
 // selection), delivered as its own disclosed event so the grant gate never
@@ -2098,8 +2092,7 @@ func (s *StreamListener) fail(jobID, code, msg string) {
 	}
 }
 
-// launchBudget routes a launch budget expiry (the typed
-// launch_budget_exceeded, CORE_REQUESTS 2026-12-12): the admitted job's
+// launchBudget routes a launch budget expiry (the typed launch_budget_exceeded): the admitted job's
 // backend was launched by its own grant and is not ready by the ceiling. It
 // is RE-QUEUED (bounded per-job retry — queue.launch_retry_limit) until the
 // retry expires, then terminalized. A mid-run death (run_failed) is NOT

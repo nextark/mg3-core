@@ -245,8 +245,7 @@ func (m *Manager) RecordGrant(g wire.RuntimeGrant) {
 // (born before seq). One started later was started under this decision or a
 // newer one: the stop of a job's own grant family waits on the host lock
 // behind that job's swap, and used to take the runtime the swap had just
-// started, before the job could reach it (2026-12-01; the "stopped 4 s
-// after its start" of CORE_REQUESTS 2026-11-25/26). A requester that still
+// started, before the job could reach it (2026-12-01; the "stopped 4 s after its start" of). A requester that still
 // needs the card empty asks again, and that decision is a new record.
 func (m *Manager) actuateStop(g wire.RuntimeGrant, seq uint64) {
 	m.hostMu.Lock()
@@ -316,8 +315,7 @@ func (m *Manager) actuateStop(g wire.RuntimeGrant, seq uint64) {
 // with Unreserve. Without it the backend was protected only inside the
 // completion call: a flip's stop record, which names the card's resident and
 // takes whatever is loaded, stopped the runtime a job had just started and
-// was waiting on for readiness (2026-12-01; the "stopped 4 s after its
-// start" of CORE_REQUESTS 2026-11-25/26).
+// was waiting on for readiness (2026-12-01; the "stopped 4 s after its start" of).
 func (b *Backend) Reserve() bool { return b.beginCompletion() }
 
 // Unreserve ends a reservation Reserve granted.
@@ -364,7 +362,7 @@ func (m *Manager) residentModelOf(card string) string {
 // the unit's own is-active answer, with the same contract state evidence the
 // child path emits (phase=stopped, drain_proven on the confirmed stop).
 //
-// Stop coalescing (INV-execution-24, CORE_REQUESTS 2026-12-12 row 71): ONE
+// Stop coalescing (INV-execution-24): ONE
 // unitControl.Stop per unit per stop-completion. Each arbiter stop record (one
 // per grant) actuates this path; the per-unit gate (unitStopGate) lets the FIRST
 // grant own the stop and the later grants for the SAME unit observe it — they
@@ -417,8 +415,7 @@ func (m *Manager) stopUnitResident(g wire.RuntimeGrant) {
 	m.emitUnitState(g.Runtime, PhaseStopped, true, stopReason(g))
 }
 
-// RestoreUnitResident is the release-side restore's unit half (the original
-// restore.py's `start_unit`): the card's resident unit is started directly. It
+// RestoreUnitResident is the release-side restore's unit half (the original `start_unit`): the card's resident unit is started directly. It
 // reports true when the unit path handled the restore (started, or already
 // resident); false means the caller restores through its Start transaction
 // instead: the card names no resident unit, or this manager already holds a

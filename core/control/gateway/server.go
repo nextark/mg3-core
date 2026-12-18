@@ -57,7 +57,7 @@ type Server struct {
 	// fail-closed 503 wake_unavailable (never a fake success).
 	wakeSink func(slot string) error
 	// stopSink/startSink, when set, deliver the Device-A lifecycle route family's
-	// stop/start demands (CORE_REQUESTS 2026-12-07 L307) to the execution
+	// stop/start demands to the execution
 	// plane's device control channel (the disclosed runtime.stop /
 	// runtime.start events — stream_listener.go's SendRuntimeStop /
 	// SendRuntimeStart seams). Production wires them from the same stream
@@ -72,9 +72,7 @@ type Server struct {
 	// listener through SetEntryReachability; nil reads every entry reachable.
 	reach EntryReachability
 	// lifecycle, when set, is the stop/start routes' read of the stream
-	// listener's correlated lifecycle results (the execution plane's actor's
-	// device-transition proof or refusal — review 2026-12-11 blocker 1,
-	// CORE_REQUESTS 2026-12-11 L307) and its outstanding-offer mark truth (the
+	// listener's correlated lifecycle results (the execution plane's actor's device-transition proof or refusal — review 2026-12-11 blocker 1) and its outstanding-offer mark truth (the
 	// drain/idle guard's fence against an offer in flight). Production wires the
 	// stream listener through SetLifecycleResults; nil reads no result (the
 	// routes answer the submission receipt only, the pre-repair behavior).
@@ -93,7 +91,7 @@ type Server struct {
 	// the boot recovery's disposition — never cleared without a positive
 	// release.
 	cancelSink func(jobID, reason string) error
-	// render is the render lane (render_lane.go, docs/QUEUE_PLAN.md §5): the
+	// render is the render lane (render_lane.go): the
 	// render executors' offer channel and the state behind the render
 	// routes. New builds it over the same queue and arbiter; the composition
 	// hands it to the stream listener (the pumps' seam), the profile truth
@@ -126,9 +124,7 @@ type Options struct {
 	// its own terminal or the boot recovery.
 	CancelSink func(jobID, reason string) error
 	// StopSink/StartSink deliver the Device-A lifecycle route family's stop/start
-	// demands (CORE_REQUESTS 2026-12-07 L307; optional — production wires the
-	// stream listener's SendRuntimeStop / SendRuntimeStart in
-	// core/cmd/mg3-control/wiring.go). nil means the routes answer fail-closed
+	// demands (optional — production wires the stream listener's SendRuntimeStop / SendRuntimeStart in core/cmd/mg3-control/wiring.go). nil means the routes answer fail-closed
 	// 503 (never a fake stopped/started).
 	StopSink  func(slot string) error
 	StartSink func(slot string) error
@@ -159,7 +155,7 @@ func New(reg *config.Registry, q *queue.Queue, a *arbiter.Arbiter, opts Options)
 		cancelSink:   opts.CancelSink,
 	}
 	s.render = newRenderLane(reg, q, a, c, s.callArbiter)
-	q.SetRenderMetrics(s.render) // the metrics read's render block (QUEUE_PLAN §7)
+	q.SetRenderMetrics(s.render) // the metrics read's render block 
 	return s, nil
 }
 
@@ -346,7 +342,7 @@ func drainBodyEOF(r *http.Request) {
 
 // maxRequestBodyBytes is the one request-body bound of every body-reading
 // route (chat, prepared, lease): the reference's MAX_REQUEST_BODY_BYTES
-// default (core/utils/http_limits.py, 10 MiB). The vision QC clients
+// default (, 10 MiB). The vision QC clients
 // legitimately exceed the old 1 MiB cap — their `messages` carry base64 image
 // blocks — and the prepared surface stores the same chat-shaped worker
 // payload, so one bound serves both; the lease body shares it.
@@ -362,8 +358,7 @@ func writeBodyTooLarge(w http.ResponseWriter) {
 // decodeChatRequest decodes one chat request within the body-size bound;
 // members it does not read are ignored (docs/contracts/gateway.md "everything
 // else in the request is ignored").
-// The body-admission rules are the reference's (body_admission.py
-// decode_json_object + read_bounded_json_body): the typed rejection codes the
+// The body-admission rules are the reference's (decode_json_object + read_bounded_json_body): the typed rejection codes the
 // clients classify on — `request_body_too_large` (413) over the bound,
 // `invalid_json` (400) for malformed JSON or a valid non-object — and the
 // reference's double-encoded-object compatibility (a JSON string whose
@@ -377,8 +372,7 @@ func decodeChatRequest(w http.ResponseWriter, r *http.Request) (*chatRequest, bo
 	cr.Model = stringField(body, "model")
 	cr.Stream = boolField(body, "stream")
 	cr.Persona = stringField(body, "persona")
-	// `idempotency_uid` rides `meta` (the reference's idempotency_uid_from_body,
-	// idempotent_async.py — that is where the clients write it); the top-level
+	// `idempotency_uid` rides `meta` (the reference's idempotency_uid_from_body, — that is where the clients write it); the top-level
 	// key is this port's accepted fallback spelling. A meta uid that is PRESENT
 	// but not a string is the named rejection (the reference's
 	// `idempotency_uid_invalid`), never a silent absent; the 64-hex shape is
@@ -397,7 +391,7 @@ func decodeChatRequest(w http.ResponseWriter, r *http.Request) (*chatRequest, bo
 	// stored payload keeps the body verbatim (INV-gateway-5 binds the raw
 	// bytes, not the struct), so decoding it here adds nothing to the digest.
 	cr.Subject = stringField(body, "subject")
-	// R3 (docs/BATCH_RELEASE_PLAN.md item 4, O33): the caller's batch hint
+	// R3 (O33): the caller's batch hint
 	// (`{"batch": {"id": "...", "more": true}}`) is parsed and validated at
 	// admission — the object must be a JSON object with at most the keys
 	// `id` (a spec-shaped batch identity, the wire's Batch id grammar —
@@ -472,7 +466,7 @@ func decodeChatRequest(w http.ResponseWriter, r *http.Request) (*chatRequest, bo
 }
 
 // decodeBatchHint parses and validates the chat body's optional `batch`
-// object (R3, docs/BATCH_RELEASE_PLAN.md item 4). It is the admission's
+// object (R3). It is the admission's
 // request-shape check, the same class as declaredPriority / metaUIDField: a
 // PRESENT value whose shape is wrong is a named 400, never a silent absent —
 // a silently dropped `more: true` would make the R2 rule apply at the job
@@ -530,8 +524,7 @@ func decodeBatchHint(w http.ResponseWriter, obj map[string]json.RawMessage) (wir
 }
 
 // decodeChatBody reads and decodes one request body under the request-body
-// bound, applying the reference's body-admission rules (body_admission.py
-// decode_json_object + read_bounded_json_body). The typed rejections are the
+// bound, applying the reference's body-admission rules (decode_json_object + read_bounded_json_body). The typed rejections are the
 // codes the clients classify on (persona_a's _TERMINAL_REQUEST_CODES):
 // `request_body_too_large` (413) when the body exceeds maxRequestBodyBytes, and
 // `invalid_json` (400) for malformed JSON or a valid non-object. The
@@ -594,10 +587,10 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 // errorEnvelope is the wire error body: the reference shape
-// (`{"error": {...}}` — the mg3 error contract, error_contract.py) is
+// (`{"error": {...}}` — the mg3 error contract) is
 // served under the `error` member, with the same members ALSO carried flat at
 // the top level. The flat half is not decoration: mg3's own Python wire stack
-// (mg3_shared.wire.client `_error_from` — the live converse/* callers' typed
+// (mg3_shared.wire.client `_error_from` — the live the converse callers callers' typed
 // error parser) demonstrably reads the top-level `code`/`upstream_code`/
 // `message` on these same routes and classifies a body without a top-level
 // `code` as a protocol fault, so the clean cut would break a port consumer.
@@ -648,10 +641,7 @@ func nullStringArg(s string) any {
 // --- remote-slot wake (docs/contracts/gateway.md) --------------------------
 
 // wakeReceipt is the wake route's receipt — the THE ORIGINAL vocabulary, byte-shape
-// parity with the deployed wake bridge (mg3
-// subprojects/device_watchdog/http.py gateway_wakeup + the Device-A slot actor's
-// request_wakeup: states are the closed {pending, ready, blocked}; `profile`
-// is named ONLY on ready; `code` names a refusal or a wait reason). The
+// parity with the deployed wake bridge (mg3 gateway_wakeup + the Device-A slot actor's request_wakeup: states are the closed {pending, ready, blocked}; `profile` is named ONLY on ready; `code` names a refusal or a wait reason). The
 // caller's exit condition (the agent plane/opencode/device.js) is exactly
 // `200 {"state":"ready","profile":<one of the launcher profiles>}` and it
 // LOOPS on every `{"state":"pending",…}` receipt — so a receipt that never
@@ -776,8 +766,7 @@ type EntryReachability interface {
 func (s *Server) SetEntryReachability(r EntryReachability) { s.reach = r }
 
 // LifecycleResults is the stop/start routes' read of the stream listener's
-// correlated lifecycle results and its outstanding-offer mark truth (Reviewer
-// review 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11 L307). *StreamListener
+// correlated lifecycle results and its outstanding-offer mark truth (Reviewer review 2026-12-11 blocker 1). *StreamListener
 // implements it. The routes use it to (a) fence the drain/idle guard against an
 // offer in flight (EntryOccupied reads the listener's busy marks, which include
 // QUEUED outstanding offers landed pre-send at offer()) and (b) read the

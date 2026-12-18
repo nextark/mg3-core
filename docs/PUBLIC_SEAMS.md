@@ -263,4 +263,4 @@ example registry unchanged.
 
 See `docs/contracts/` for the per-plane contracts (gateway, queue, arbiter,
 execution, config-registry) and `docs/design/` for the scheduling design
-(GRACE, SCHEDULING, P1_TURN_MODEL, ELASTIC_BUDGET_AND_LANE_HEALTH).
+(GRACE, SCHEDULING, P1_TURN_MODEL).

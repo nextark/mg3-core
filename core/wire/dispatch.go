@@ -44,10 +44,7 @@ import (
 //     authenticated wake seam consumes it, INV-execution-10) and
 //     profile.demand (the named-profile demand feed — profiledemand.go, the
 //     disclosed demand-only transport; the named entry's actor's switch policy
-//     consumes it, INV-queue-17), runtime.stop and runtime.start (the Device-A
-//     lifecycle route family's stop/start demands — runtimestop.go /
-//     runtimestart.go, the disclosed transports; the named slot's entry's
-//     device control channel consumes them, CORE_REQUESTS 2026-12-07 L307).
+// consumes it, INV-queue-17), runtime.stop and runtime.start (the Device-A lifecycle route family's stop/start demands — runtimestop.go / runtimestart.go, the disclosed transports; the named slot's entry's device control channel consumes them).
 //   - Execution → control: job.offer_ack (the execution-side answer to an
 //     offer, driving the queue's INV-queue-8 backoff taxonomy),
 //     job.cancel_ack (the cancellation ack, INV-execution-3), job.progress,
@@ -55,9 +52,7 @@ import (
 //     and the optional telemetry record), job.error, job.quiescent, and
 //     profile.state (the execution plane's actually-loaded profile set and
 //     readiness — profilestate.go, the one disclosed addition) and
-//     slot.state (the slot actor's phase snapshot — slotstate.go, the
-//     disclosed state-truth addition; the control's slot-idle sink consumes
-//     it for the zombie reconcile, CORE_REQUESTS 2026-12-09 L311).
+// slot.state (the slot actor's phase snapshot — slotstate.go, the disclosed state-truth addition; the control's slot-idle sink consumes it for the zombie reconcile).
 //
 // These are the only new wire types in this packet. Changing a Kind value is a
 // breaking wire change requiring consumer review.
@@ -89,15 +84,9 @@ const (
 	// queue's named-model hold demand and the operator's explicit selection to
 	// the named entry's actor's switch policy).
 	EventProfileDemand = "profile.demand"
-	// EventSlotState is the slot actor's phase report (see slotstate.go — the
-	// disclosed state-truth wire addition; the plane's actor emits it at its
-	// state-change cadence and the control's slot-idle sink reconciles the
-	// zombie running rows, CORE_REQUESTS 2026-12-09 L311).
+	// EventSlotState is the slot actor's phase report (see slotstate.go — the disclosed state-truth wire addition; the plane's actor emits it at its state-change cadence and the control's slot-idle sink reconciles the zombie running rows).
 	EventSlotState = "slot.state"
-	// EventRuntimeStop is the Device-A lifecycle route family's stop demand (see
-	// runtimestop.go — the disclosed wire addition carrying the stop route's
-	// demand to the named slot's entry's device control channel: the
-	// device-side graceful stop, CORE_REQUESTS 2026-12-07 L307).
+	// EventRuntimeStop is the Device-A lifecycle route family's stop demand (see runtimestop.go — the disclosed wire addition carrying the stop route's demand to the named slot's entry's device control channel: the device-side graceful stop).
 	EventRuntimeStop = "runtime.stop"
 	// EventRuntimeStart is the Device-A lifecycle route family's start demand (see
 	// runtimestart.go — the disclosed wire addition carrying the start route's
@@ -105,11 +94,7 @@ const (
 	// seam's own relaunch, the frozen startup with no model selection).
 	EventRuntimeStart = "runtime.start"
 	// EventLifecycleResult is the execution plane's correlated answer of one
-	// lifecycle verb (see lifecycle_result.go — the disclosed wire addition
-	// carrying the transition's drain proof or refusal back to the control
-	// side, so the caller reads stopped/started or switch_not_idle instead of
-	// only a submission receipt, review 2026-12-11 blocker 1,
-	// CORE_REQUESTS 2026-12-11 L307).
+	// lifecycle verb (see lifecycle_result.go — the disclosed wire addition carrying the transition's drain proof or refusal back to the control side, so the caller reads stopped/started or switch_not_idle instead of only a submission receipt, review 2026-12-11 blocker 1).
 	EventLifecycleResult = "lifecycle.result"
 )
 
@@ -234,19 +219,17 @@ type Dispatched struct {
 	// OfferSeq and echoed as OfferAck.OfferEpoch (N-4c).
 	OfferEpoch string `json:"-"`
 	// Starved: the job is due at this offer — its wait has reached its
-	// band's wait window (docs/QUEUE_PLAN.md R4; the queue's one window
-	// table, INV-queue-6). Every policy hold yields to it (INV-queue-7), the
+	// band's wait window (the queue's one window table, INV-queue-6). Every policy hold yields to it (INV-queue-7), the
 	// slot's park included (CO-63d). Data from the queue, never re-derived by
 	// execution. The JSON name stays `starved`.
 	Starved bool `json:"starved,omitempty"`
 	// NamedModel is the job's named model (INV-queue-14's opaque identity,
 	// the queue row's named_model), carried so the entry that runs the job
-	// can hold it to exactly that identity (INV-execution-8's served-identity
-	// clause, CORE_REQUESTS 2026-11-24 R5). Data from the queue, compared and
+	// can hold it to exactly that identity (INV-execution-8's served-identity clause). Data from the queue, compared and
 	// never interpreted; omitted when the job names none. An execution from
 	// before it ignores the field.
 	NamedModel string `json:"named_model,omitempty"`
-	// The render job's facts (docs/QUEUE_PLAN.md R8, C.4): JobKind (wire
+	// The render job's facts (C.4): JobKind (wire
 	// name `job_kind`: neither `Kind` nor `kind` is free — Kind is the Event
 	// method and `kind` the frame envelope's event key) is
 	// "render" for a render job and empty for an LLM job. A render offer goes
@@ -261,7 +244,7 @@ type Dispatched struct {
 	HostRAMBytes int64  `json:"host_ram_bytes,omitempty"`
 }
 
-// DispatchKindRender is Dispatched.JobKind for a render job (QUEUE_PLAN C.4).
+// DispatchKindRender is Dispatched.JobKind for a render job.
 const DispatchKindRender = "render"
 
 // Kind implements Event.

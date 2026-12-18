@@ -12,8 +12,7 @@ import (
 )
 
 // 2026-10-29 wiring-audit (wake receipt parity): the route must speak the
-// the original vocabulary (device_watchdog/http.py gateway_wakeup + the slot actor's
-// request_wakeup) so the caller's own exit condition passes —
+// the original vocabulary (gateway_wakeup + the slot actor's request_wakeup) so the caller's own exit condition passes
 // `200 {"state":"ready","profile":<one of the launcher profiles>}`. The
 // pre-change receipt always read {"state":"pending",...} and the caller's
 // bounded wait loop therefore never exited (RECODED WRONG).

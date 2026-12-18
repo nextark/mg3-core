@@ -1,9 +1,7 @@
 package gateway
 
 // The coder-stream identity and resume vocabulary — the 2026-10-31 port of
-// the original's idempotent stream recovery (core/gateway/idempotent_async.py
-// coder_payload / coder_stream_job_id / coder_successor_job_id /
-// coder_stream_interrupted + queue_stream.py's resume flow). A transport
+// the original's idempotent stream recovery (coder_payload / coder_stream_job_id / coder_successor_job_id / coder_stream_interrupted + resume flow). A transport
 // retry of an OpenCode turn must adopt the SAME durable job, and a job that
 // lost its work to a stream disconnect must resume under a successor
 // identity — never mint a second generation for one turn.
@@ -22,10 +20,9 @@ package gateway
 //     mg3 spelling yet: an executor restart here releases the claim and the
 //     queue's re-offer RE-RUNS the job (same outcome, different mechanism).
 //     When a distinct worker-restarted failure code lands, it joins the
-//     predicate here (queue_stream.py:128's first clause).
+// predicate here (first clause).
 //   - a deliberate cancel is never interrupted: a user ESC stays cancelled.
-//   - the resume runs ONLY when nothing was published yet ("a native
-//     continuation owns partial-output recovery" — queue_stream.py:143): a
+// - the resume runs ONLY when nothing was published yet ("a native continuation owns partial-output recovery" —): a
 //     restarted generation must never be appended to a published prefix.
 
 import (
@@ -101,8 +98,7 @@ func InterruptedCoderTerminal(status, reason string) bool {
 	return status == "cancelled" && reason == cancelReasonClientGone
 }
 
-// ResumableGeneration is the resume decision over a durable generation (the
-// the original's queue_stream.py:128-132 branch): the interruption was recorded
+// ResumableGeneration is the resume decision over a durable generation (the the original's branch): the interruption was recorded
 // (state interrupted — the disconnect-cancel class), execution ownership is
 // released, NOTHING was published (a native continuation owns partial-output
 // recovery), and a deterministic successor exists. The successor re-admit is

@@ -16,8 +16,7 @@ import (
 // (core/wire/prepared.go).
 //
 // The verbs mirror the old worker's prepared surface
-// (backend/runtime_plane/core/workers/_prepared_jobs_context.py — the read-only
-// the original) and answer the typed decisions converse/turn/prepared branches on:
+// (— the read-only the original) and answer the typed decisions the turn plane/prepared branches on:
 //
 //	Prepare          reserve | renew (payload replaced) | adopt (already
 //	                 released, never re-minted) | terminal receipt
@@ -247,8 +246,7 @@ func (q *Queue) Prepare(in PrepareInput) PreparedResult {
 		SessionID:  in.Facts.SessionID,
 		JobClass:   in.Facts.JobClass,
 		NamedModel: in.Facts.NamedModel,
-		// The R1 classification for a prepared row (docs/BATCH_RELEASE_PLAN.md
-		// item 1): the payload's session fact is the one the prepared surface
+		// The R1 classification for a prepared row (item 1): the payload's session fact is the one the prepared surface
 		// carries — a prepared job with a session is his coding (interactive),
 		// whatever its persona; a sessionless prepared job is batch. The chat
 		// family never prepares (its admission releases prepared in place), so

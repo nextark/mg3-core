@@ -111,8 +111,7 @@ type entryBreaker struct {
 	mu      sync.Mutex
 	streaks map[entryKey]int
 	demoted map[entryKey]time.Time
-	// lastInterruption is the key's last COUNTED run_failed terminal (the
-	// burst-collapse window's anchor, CORE_REQUESTS 2026-12-06 L140): a
+	// lastInterruption is the key's last COUNTED run_failed terminal (the burst-collapse window's anchor): a
 	// terminal inside burstCollapseWindow of it is absorbed into the
 	// in-progress interruption instead of counting. recordServed clears it
 	// with the streak (a served terminal starts the count over).
@@ -133,8 +132,8 @@ func newEntryBreaker(policy entryBreakerPolicy) *entryBreaker {
 }
 
 // recordRunFailed counts one accept-then-fail run on the key and reports the
-// notice when this failure demotes it. One backend interruption counts ONCE
-// (CORE_REQUESTS 2026-12-06 L140): once the key's demotion stands, every
+// notice when this failure demotes it. One backend interruption counts ONCE:
+// once the key's demotion stands, every
 // terminal strictly inside the key's burstCollapseWindow is ABORBED into the
 // in-progress interruption — the streak is not incremented (it reads the
 // threshold, never 3×), no notice fires (the zero notice, false) — the
@@ -295,7 +294,7 @@ func (q *Queue) noteEntryOutcome(j Job, code string) {
 		}
 	case wire.CodeRunFailed, wire.CodeLaunchBudgetExceeded:
 		// INV-queue-25: every launch expiry — requeued or terminal — counts on
-		// the entry that launched it (CORE_REQUESTS 2026-12-12), so a genuinely
+		// the entry that launched it, so a genuinely
 		// broken entry is still demoted. The mid-run death (run_failed) and the
 		// launch-phase expiry (launch_budget_exceeded) are the two transient
 		// codes the breaker counts; both name the (entry, runtime) that accepted.

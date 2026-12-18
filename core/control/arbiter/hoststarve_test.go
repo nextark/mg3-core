@@ -1,7 +1,6 @@
 package arbiter
 
-// The band wait window holds across the host-RAM exclusion (CO-66; the one
-// starvation bound until 2026-11-25, docs/QUEUE_PLAN.md R2). The
+// The band wait window holds across the host-RAM exclusion (CO-66; the one starvation bound until 2026-11-25). The
 // measured shape, 2026-11-12 04:01-04:42: one `excluded_runtime-persona-m` P2 job asked the
 // card-2 307 times and was refused before loading every time, while personaA held
 // the card-1 at P2 as one batch (its next job granted with no gap); Persona-m

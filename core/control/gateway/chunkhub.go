@@ -76,7 +76,7 @@ func writeSSEDelta(w io.Writer, jobID, delta string) error {
 	return err
 }
 
-// writeSSEKeepalive is the original's _chunk({}) frame (queue_stream.py:100-102)
+// writeSSEKeepalive is the original's _chunk({}) frame 
 // — a REAL chat.completion.chunk with an empty delta, emitted per poll while
 // the caller waits its turn. An SSE comment never reaches an event parser;
 // these frames keep every client's read alive (the 2026-10-31 drops). The
@@ -89,8 +89,7 @@ func writeSSEKeepalive(w io.Writer, jobID string) error {
 	return err
 }
 
-// writeSSERole is the original's opening frame (queue_stream.py:68,
-// self._chunk({"role": "assistant"})) — the stream commits with content the
+// writeSSERole is the original's opening frame (, self._chunk({"role": "assistant"})) — the stream commits with content the
 // instant it opens. The write error is returned (see writeSSEDelta).
 func writeSSERole(w io.Writer, jobID string) error {
 	_, err := io.WriteString(w, "data: "+jsonString(map[string]any{

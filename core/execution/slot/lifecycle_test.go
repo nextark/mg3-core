@@ -1,7 +1,6 @@
 package slot
 
-// The Device-A lifecycle verbs' actor serial fence (review 2026-12-11 blocker
-// 1, CORE_REQUESTS 2026-12-11 L307). The review's reservation requirement:
+// The Device-A lifecycle verbs' actor serial fence (review 2026-12-11 blocker 1). The review's reservation requirement:
 // "Fence new offers while the actor verifies its own acquiring/running/
 // quiescing state and performs the transition." The actor is the outstanding-
 // work fence: a lifecycle verb (stop/start) against a slot that is NOT idle is

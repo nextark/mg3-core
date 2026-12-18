@@ -35,7 +35,7 @@ func (a *Arbiter) externalStarved(req Request, bounds config.ArbiterBounds, now 
 // wait of an external requester as [first poll, last poll + claim life]
 // without a line per poll: on 2026-11-10 those windows had to be rebuilt from
 // the per-acquire `class_eval` dump (deleted 2026-11-12, CO-12). rule names
-// the decision's RULE (docs/BATCH_RELEASE_PLAN.md item 6) — the warm-hold
+// the decision's RULE — the warm-hold
 // regime the answer was decided under; "-" when no release rule governs.
 func (a *Arbiter) noteExternal(req Request, outcome, why, rule string, holder *holder, now time.Time) {
 	key := req.Card + "|" + req.Owner
@@ -59,7 +59,7 @@ func (a *Arbiter) noteExternal(req Request, outcome, why, rule string, holder *h
 		}
 	}
 	if why == "" {
-		// AA-6 (CORE_REQUESTS 2026-11-26): a grant that weighed host RAM logs
+		// AA-6: a grant that weighed host RAM logs
 		// its fit numbers as a refusal does — an empty why BECOMES the fit line.
 		if req.fitLine != "" {
 			why = req.fitLine

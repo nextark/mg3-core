@@ -11,7 +11,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// The queue metrics (docs/QUEUE_PLAN.md §7 Packet E): the switch log's full
+// The queue metrics: the switch log's full
 // switch time, the band waits against their windows, the measured load
 // medians, and the daily evidence line.
 

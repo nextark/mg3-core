@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-queue-overview.json",
   "x-version": 1,
   "title": "mg3 queue overview (gateway)",
-  "description": "The queue overview (docs/contracts/gateway.md Wire/state, HTTP 200, GET /v1/queue): live queue depth facts plus the execution-scheduler snapshot, including the INV-queue-13 bounded-session-continuation snapshot. INV-queue-13's machinery spans plan/commit/identity/snapshot; only the SNAPSHOT crosses this wire. The continuation plan, its commit and the continuation identity tuple (authenticated subject, repository, native session, runtime) are queue-internal, and the durable tool_followup/executed_runtime audit columns ride the job row (job.json), not this surface. The disabled continuation state must be observable here (INV-queue-13): mode `off` and config_state `not_loaded`/`invalid_or_unavailable` carry it. The file name rides the core `job-<topic>` inventory (CONVENTIONS.md naming); this is a core gateway surface, not a domain family.",
+  "description": "The queue overview (docs/contracts/gateway.md Wire/state, HTTP 200, GET /v1/queue): live queue depth facts plus the execution-scheduler snapshot, including the INV-queue-13 bounded-session-continuation snapshot. INV-queue-13's machinery spans plan/commit/identity/snapshot; only the SNAPSHOT crosses this wire. The continuation plan, its commit and the continuation identity tuple (authenticated subject, repository, native session, runtime) are queue-internal, and the durable tool_followup/executed_runtime audit columns ride the job row (job.json), not this surface. The disabled continuation state must be observable here (INV-queue-13): mode `off` and config_state `not_loaded`/`invalid_or_unavailable` carry it. The file name rides the core `job-<topic>` inventory (naming); this is a core gateway surface, not a domain family.",
   "anyOf": [
     {
       "$ref": "#/$defs/QueueOverview"
@@ -113,7 +113,7 @@
         "stages": {
           "type": "object",
           "additionalProperties": true,
-          "description": "The contract example shows {} and defines no member shape — contract-silent (open slot, CONVENTIONS.md). The INV-queue-16 estimator's stage windows are the expected future content; nothing is normative here."
+          "description": "The contract example shows {} and defines no member shape — contract-silent (open slot). The INV-queue-16 estimator's stage windows are the expected future content; nothing is normative here."
         }
       }
     },

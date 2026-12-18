@@ -6,7 +6,7 @@ import (
 	"sync"
 )
 
-// Idle with work (INV-queue-27, docs/QUEUE_PLAN.md R9 and §7 Packet E).
+// Idle with work (INV-queue-27, and §7 Packet E).
 //
 // Operator 2026-11-25, ruling 5: "I never want to see something get stuck
 // that could run because it is idle". The queue measures every second a chain
@@ -183,7 +183,7 @@ func (q *Queue) observeIdle(seam CardAdmit, pass passView) {
 			}
 			if j.IsRender() {
 				// A render job's offer channel is the render lane's
-				// (QUEUE_PLAN §7: RenderEntryFree).
+				// ( RenderEntryFree).
 				if !rs.free(e, j.Executor, j.Priority) || q.order.entryDemoted(j, e) {
 					continue
 				}

@@ -1,6 +1,6 @@
 package gateway
 
-// The render lane (docs/QUEUE_PLAN.md C.4-C.5, INV-queue-26) over the real
+// The render lane (-C.5, INV-queue-26) over the real
 // queue and the real arbiter: a card parks between two render jobs of one
 // executor and is released at once for LLM work; a job that stops reporting
 // fails render_stalled and frees its card; a cancel reaches the executor
@@ -465,7 +465,7 @@ func TestStableClaimOwnerAcrossRetries(t *testing.T) {
 // TestLegacyStatusNamesTheLaneLeasesExecutor: the legacy status read names a
 // render-lane lease's holder by its executor, running and parked, so the
 // executor's clock-band watcher proves its own lease (Persona-A's
-// tools/gpu_clock_watch.sh reads `client`; QUEUE_PLAN Packet D).
+// tools/gpu_clock_watch.sh reads `client`;).
 func TestLegacyStatusNamesTheLaneLeasesExecutor(t *testing.T) {
 	t.Parallel()
 	f := newLaneFixture(t)

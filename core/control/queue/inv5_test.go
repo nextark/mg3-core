@@ -1,7 +1,6 @@
 package queue
 
-// INV-queue-5 internal: aging is bounded (+1 band once the job has waited its
-// band's window W(band), docs/QUEUE_PLAN.md R4), never mints P1, floors at P2,
+// INV-queue-5 internal: aging is bounded (+1 band once the job has waited its band's window W(band)), never mints P1, floors at P2,
 // and a missing queued_ts reads as age 0 (never due). These need the
 // orderer's ageOn() and a store-level queued_ts injection not reachable from
 // the external test package.
@@ -84,7 +83,7 @@ func TestInv5AgeProducesExactBandedValues(t *testing.T) {
 //
 // TestInv5AgingCapKeepsADueJobOneBand pins evidence 2 behaviorally (the cap
 // keeps a long-due competitor one band up; cumulative aging would hand it the
-// pick at the first term). Since 2026-11-25 (QUEUE_PLAN R4) aging and the due
+// pick at the first term). Since 2026-11-25 aging and the due
 // rank are one event — a job ages exactly when its window runs out — so a
 // due competitor tied at the aged band wins the due rank above the grace;
 // the cap's evidence is pinned against a continuation one band stronger.

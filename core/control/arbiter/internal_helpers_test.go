@@ -178,7 +178,7 @@ func reopenArb(t *testing.T, live *fakeLiveness, vr *fakeVram, hs *fakeHostram, 
 	return a, clk
 }
 
-// r2BandWaits is the band wait table of docs/QUEUE_PLAN.md R2 (the defaults).
+// r2BandWaits is the band wait table of (the defaults).
 var r2BandWaits = [5]int{300, 900, 1800, 3600, 7200}
 
 // uniformWaits is a band wait table with one window for every band.
@@ -186,7 +186,7 @@ func uniformWaits(secs int) [5]int { return [5]int{secs, secs, secs, secs, secs}
 
 // newArbWithBandWaits is newArb over a copy of the regdir fixture whose
 // cards.json declares the queue's band wait windows W(1)..W(5)
-// (`queue.band_wait_secs`, docs/QUEUE_PLAN.md R2), which the shipped fixture
+// (`queue.band_wait_secs`), which the shipped fixture
 // leaves at the defaults.
 func newArbWithBandWaits(t *testing.T, w [5]int) (*Arbiter, *fakeClock) {
 	t.Helper()

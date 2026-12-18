@@ -23,7 +23,7 @@ func (a *Arbiter) SetCoderTurnReporter(fn func(jobID string) bool) {
 // managedGrace reports whether a managed lease working jobID keeps the coder's
 // same-priority grace. Only the coder's own turns do: a lease whose job is
 // unknown (the reporter says so) or names no job at all (a park) is BATCH, not
-// coder (docs/BATCH_RELEASE_PLAN.md item 2, R2): batch work earns no warm hold,
+// coder (R2): batch work earns no warm hold,
 // so an unattributed job's activity must not keep the card hot like his coding
 // session.
 //

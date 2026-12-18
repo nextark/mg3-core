@@ -29,8 +29,7 @@
 //     HostRAMReserveBytes (the cards.json `host` block's reserve for the
 //     arbiter's host-RAM ledger, INV-arbiter-13; ok=false when absent).
 //     BandWaitSecs is the single owner of the per-band wait windows
-//     (INV-queue-6, docs/QUEUE_PLAN.md R2; BandWaits is the whole table for
-//     display). JobWallClockSeconds is the single owner of the job
+// (INV-queue-6; BandWaits is the whole table for display). JobWallClockSeconds is the single owner of the job
 //     wall-clock bound (INV-config-13): the seconds one job's run may take at
 //     the slot boundary (INV-execution-14; 0 disables). CardArbiterBounds
 //     returns the per-card arbiter bounds when the file carries them.

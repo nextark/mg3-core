@@ -72,7 +72,7 @@ func TestInv7PolicyHoldsBoundedByTheBandWindow(t *testing.T) {
 	}
 }
 
-// TestInv7MaximumWindowHoldsADay: there is no disabled window (QUEUE_PLAN
+// TestInv7MaximumWindowHoldsADay: there is no disabled window (
 // A.1); the longest window the config accepts holds a policy hold for a day
 // and releases it then.
 func TestInv7MaximumWindowHoldsADay(t *testing.T) {

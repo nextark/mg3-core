@@ -1,6 +1,6 @@
 package queue
 
-// R4 (docs/BATCH_RELEASE_PLAN.md): O31's band window (a job for another model
+// R4: O31's band window (a job for another model
 // waits W(band) behind the loaded model) applies only while the loaded model
 // HAS queued work of that band. With none queued, the waiting job is due at
 // once — the card does not sit idle with work queued.

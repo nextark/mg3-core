@@ -4,11 +4,11 @@ package gateway
 //
 // "Port mg3 to mg3 so it picks up and works as before": the deployed
 // clients of the GPU arbiter — persona_a's queue worker
-// (/opt/persona_a/subprojects/external_core/src/persona_a/gpu.py, queue_policy.py)
+// 
 // — speak the old mg3 dialect at POST /api/gpu/lease and are not ours to
 // change. The the original is the retired handler
-// (the kernel tree/backend/gpu_arbiter/core/gpu_arbiter/handler.py) and its
-// public lease projection (_public() in arbiter.py). This adapter serves that
+// (the kernel) and its
+// public lease projection (_public() in). This adapter serves that
 // exact contract at the same route and translates to the internal arbiter in
 // both directions; the spec dialect (shared/spec/lease.json) keeps its closed
 // shapes untouched.
@@ -54,12 +54,11 @@ package gateway
 //	          "expires_ts","expires_in_secs","ttl_secs","gpu_device",
 //	          "device_uuid","pci_bus_id","resource_key","model"}
 //
-// The timing contract is mg3's exactly (config.py / _slot_actor.py):
+// The timing contract is mg3's exactly (/):
 // DEFAULT_TTL_SECS=1800 when a request names none, clamped to
 // max(30, min(7200)) by the arbiter bounds (cards.json min/max_ttl_secs).
 // acquired_ts/expires_ts are epoch floats; every persona_a reader keys on them
-// (gpu.py:391, queue.py:694, the comfy mg3_arbiter node, and the
-// launcher's lease proofs), so every lease-bearing response carries them.
+// (, the comfy mg3_arbiter node, and the launcher's lease proofs), so every lease-bearing response carries them.
 //
 // Lease handles keep the old mint (gpu-<client>-<12hex>) and key the internal
 // row; that also dissolves the old one-row-per-client collision when one
@@ -429,13 +428,12 @@ func (s *Server) legacyProject(out arbiter.Result, req legacyLeaseRequest, res l
 	// The state is the wire vocabulary's, never the engine's internal bucket:
 	// the retired arbiter said `busy`, `queue_busy`, `host_ram_busy`, ... and
 	// those are the words its clients branch on. Until 2026-11-11 this route
-	// sent the buckets as they were: `host_lock` (the retired arbiter's
-	// `host_ram_busy`, host_memory.py:219) and `priority_low` (its `busy`)
+	// sent the buckets as they were: `host_lock` (the retired arbiter's `host_ram_busy`) and `priority_low` (its `busy`)
 	// fell into the client's unknown-state fallback, a 300 s park that was
 	// exactly the claim's life.
 	//
 	// The the original's renew carries the cooperative-yield SIGNAL to the holder
-	// (arbiter.py renew: {"ok":true,"state":"renewed","yield":...}) — a
+	// (renew: {"ok":true,"state":"renewed","yield":...}) — a
 	// yielded RENEW is a successful renew the holder honors at its job
 	// boundary, never a refusal. Only the waiter-side yield reads busy
 	// (WireState maps that outcome too). (2026-10-29 audit item 10: rewriting
@@ -465,7 +463,7 @@ func (s *Server) legacyProject(out arbiter.Result, req legacyLeaseRequest, res l
 		body["state"] = state
 		body["restore"] = out.Restore
 		if out.Yielded {
-			// The the original's renew yield signal (arbiter.py renew): the holder
+			// The the original's renew yield signal (renew): the holder
 			// yields at its job boundary for the more-urgent waiter.
 			body["yield"] = true
 			if out.DemandWaitSecs > 0 {

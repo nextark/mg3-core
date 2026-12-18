@@ -133,9 +133,7 @@ type p1Turns struct {
 	// of its conversations — the anchor of the grace when no turn is live:
 	// entry -> job id -> its accept or turn-end time.
 	lastActive map[string]map[string]float64
-	// decisions is the entry's P1 rotation outcome tally (CORE_REQUESTS
-	// 2026-12-10 L318 — the grace and fairness counters the operator asked
-	// for): entry -> outcome -> count, counted at EVERY chooseP1 decision,
+	// decisions is the entry's P1 rotation outcome tally (— the grace and fairness counters the operator asked for): entry -> outcome -> count, counted at EVERY chooseP1 decision,
 	// not only traced ones (the 30 s trace suppression must not suppress the
 	// tally — the counter is the journal's replacement for grep-and-count).
 	// The five tallied outcomes are the row's vocabulary exactly: continue,
@@ -559,8 +557,7 @@ func (p *p1Turns) endTurn(j Job, now float64, charge int) {
 	// cross-runtime hold reads it: as long as any slot has a P1 active).
 	if j.Priority == 1 && !j.IsRender() {
 		p.noteP1Activity(entry, j.JobID, false, now)
-		// The fairness-driven batch release (CORE_REQUESTS 2026-12-10 L314,
-		// parts 2/3 of review 2026-12-11 blocker 3): a completed job
+		// The fairness-driven batch release (parts 2/3 of review 2026-12-11 blocker 3): a completed job
 		// whose admission the walk made under a fairness reason (due/rotate/
 		// family) AND whose offer actually succeeded (promoted at accept)
 		// reads the entry QUIET-PAST-GRACE — but ONLY when the LAST relevant
@@ -1309,8 +1306,7 @@ func (p *p1Turns) batchCompletedFor(entry string) bool {
 
 // decisionTallies answers a copy of the entry's outcome tally (nil when the
 // entry has none — the omitted field on the metrics read). The same 1 h
-// live-mark bound the entry state prunes at applies here (CORE_REQUESTS
-// 2026-12-10 L318): an entry that HAS activity marks and every one of them is
+// live-mark bound the entry state prunes at applies here: an entry that HAS activity marks and every one of them is
 // older than the bound has gone quiet — it reads nil and its whole outcome
 // sub-map drops. An entry with no marks at all has nothing to age out, so its
 // tally stands (the tallies run from the control start, decisionsSince).
@@ -1420,7 +1416,7 @@ func (g *entryGate) planP1(queued []Job, eligible func(Job, string) bool) {
 		if o.p1.crossReady != nil {
 			crossGrace = o.p1.crossReady(entry)
 		}
-		// The fairness-driven batch release (CORE_REQUESTS 2026-12-10 L314):
+		// The fairness-driven batch release:
 		// the entry's tail reads QUIET-PAST-GRACE at the batch's completion —
 		// the batch's OWN turn-end anchor retires below (the completion stamped
 		// end() at its own completion, so its anchor IS a post-completion
@@ -1464,8 +1460,7 @@ func (g *entryGate) planP1(queued []Job, eligible func(Job, string) bool) {
 		}
 		window := float64(o.bw.BandWaitSecs(1))
 		winner, why := chooseP1(cs, t, st, loaded, g.now, window, crossGrace, ownerLive)
-		// The fairness-driven batch release's pick record (CORE_REQUESTS
-		// 2026-12-10 L314): the plan's walk records which job it picked under
+		// The fairness-driven batch release's pick record: the plan's walk records which job it picked under
 		// a fairness reason (due/rotate/family) so the completion path stamps
 		// the entry's batchCompleted at the job's end. A job the walk picked
 		// under a NON-fairness reason (continue/tool_gap/uncontended) is a
@@ -1493,7 +1488,7 @@ func (g *entryGate) planP1(queued []Job, eligible func(Job, string) bool) {
 		// notePick-after-markRunning contract); one in some pass's set is
 		// re-recorded by that pass's pick.
 		o.p1.retireStalePendingPick(byEntry, g.now)
-		// The decision tally (CORE_REQUESTS 2026-12-10 L318): EVERY decision
+		// The decision tally: EVERY decision
 		// counts, traced or not — the 30 s trace suppression below must not
 		// suppress the tally. The five tallied outcomes are the row's
 		// vocabulary exactly (family/uncontended/empty are not tallied).

@@ -10,8 +10,7 @@ import (
 func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds, onWinner *holder) Result {
 	now := a.now()
 
-	// THE WAITER BAR comes first — the original's acquire order (arbiter.py:
-	// 855-866: the reap, then the bar, then the grant). Until 2026-11-11 it ran
+	// THE WAITER BAR comes first — the original's acquire order (: 855-866: the reap, then the bar, then the grant). Until 2026-11-11 it ran
 	// after the load gate below, so a request the bar was about to refuse had
 	// already stopped the card's resident for itself (2026-11-10 04:52:14: a
 	// P2 job's flip stopped the freshly restored card-2 resident with a P1 claim
@@ -50,9 +49,7 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 		}
 	}
 
-	// THE WARM ADOPT (resident_flip.go's adoptsResident — the ported
-	// resident.py:43-44 / arbiter.py:868-873 rule: "residency itself is not
-	// activity"): a demand naming the card's own LOADED resident runs ON that
+	// THE WARM ADOPT (resident_flip.go's adoptsResident — the ported / rule: "residency itself is not activity"): a demand naming the card's own LOADED resident runs ON that
 	// resident — nothing loads and nothing stops, so neither the VRAM floor
 	// (INV-arbiter-6's load gate) nor the flip applies. Every other demand
 	// (an unnamed borrower, a cold card, another runtime) takes the load gate
@@ -89,8 +86,7 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 			(err == nil && (onWinner == nil || onWinner.released || onWinner.yielded) &&
 				a.residentActive(ls.card) && a.flipWarrants(ls.card, req, onWinner)) {
 			// RESIDENT FLIP — the ported turn-taking of the retired arbiter's
-			// acquire (gpu_arbiter arbiter.py: `stop_q6_and_prove_free` /
-			// `_stop_resident`, called from its acquire path): when the card's
+			// acquire (gpu_arbiter: `stop_q6_and_prove_free` / `_stop_resident`, called from its acquire path): when the card's
 			// managed resident is what holds the VRAM and no live lease holder
 			// stands in front, the arbiter stops its own resident and re-proves
 			// free VRAM before granting — ONE grant family (the stop carries the
@@ -160,7 +156,7 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 						// journal reads it back — release=cooloff).
 						Rule: "release=cooloff"}
 				}
-				// THE BATCH MORE-GAP (docs/BATCH_RELEASE_PLAN.md R3): a batch job
+				// THE BATCH MORE-GAP: a batch job
 				// that just ended with more: true keeps its model loaded for at
 				// most the card's batch_gap_secs against a WEAKER flip — its next
 				// call, while the model is still warm, never pays a model load.
@@ -181,7 +177,7 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 						Rule: "release=batch_gap"}
 				}
 				if c, ok := a.reg.Card(ls.card); ok && c.ResidentModelKey() != "" {
-					// PREEMPT_REQUIRE_BACKING (the original arbiter.py:953-965):
+					// PREEMPT_REQUIRE_BACKING (the original):
 					// a grant that would stop a loaded resident must carry
 					// live work backing — a live owner PID (verified exactly
 					// like the resident path) or a claimed active job id.
@@ -197,7 +193,7 @@ func (a *Arbiter) grant(ls *leaseState, req Request, bounds config.ArbiterBounds
 					// window the flip is the INSTRUCTED busy ONLY while
 					// same-card resident work waits. Idle weights alone do
 					// not block a live borrower (the original's own rule).
-					// THE BATCH-LEAVER RULE (docs/BATCH_RELEASE_PLAN.md item 3, R2):
+					// THE BATCH-LEAVER RULE (R2):
 					// a card whose most recent holder left as a batch leaver (its
 					// job done, its model's queue empty) does not bar a flip
 					// behind the flip hold — the hold's "a flip should stick"
@@ -537,7 +533,7 @@ func ownInFlightJob(ls *leaseState, req Request) bool {
 // INV-arbiter-5, INV-arbiter-6, INV-arbiter-9).
 func (a *Arbiter) applyGrant(ls *leaseState, req Request, bounds config.ArbiterBounds, winner *holder, stopped []string) Result {
 	now := a.now()
-	// Item 6 (docs/BATCH_RELEASE_PLAN.md): the grant names the rule that
+	// Item 6: the grant names the rule that
 	// governed the handoff that JUST put it on the card, captured BEFORE the
 	// batch-leaver mark is cleared below (the clear is part of the grant — the
 	// switch is complete). It names a rule only where a warm hold STANDS for
@@ -608,7 +604,7 @@ func (a *Arbiter) applyGrant(ls *leaseState, req Request, bounds config.ArbiterB
 	// The host-RAM lock (INV-arbiter-12) is derived from this row from here
 	// on (hostlock.go): an excluded grant is a live exclusion-class lease and
 	// holds it; every lease-end path clears it by construction.
-	// AA-6 (CORE_REQUESTS 2026-11-26) + review 2026-12-11 blocker 4: the
+	// AA-6 + review 2026-12-11 blocker 4: the
 	// grant IS the record — a record that cannot be completed (an identity the
 	// registry does not name, or a payload the record's own Validate rejects)
 	// is a REFUSAL, never a granted-without-record: the start transaction would
@@ -647,7 +643,7 @@ func (a *Arbiter) applyGrant(ls *leaseState, req Request, bounds config.ArbiterB
 	// A fresh grant supersedes any owed restore for this card: the new flip
 	// family owes the resident's restore at its own release (INV-arbiter-5).
 	delete(a.pendingRestore, ls.card)
-	// THE BATCH-LEAVER MARK (docs/BATCH_RELEASE_PLAN.md item 3, R2): the card's
+	// THE BATCH-LEAVER MARK (R2): the card's
 	// next grant completes its handoff — the warm-hold question now belongs to
 	// the new holder, so the previous batch leaver's mark is cleared.
 	a.clearBatchLeaver(ls.card)
@@ -712,7 +708,7 @@ func (a *Arbiter) applyGrant(ls *leaseState, req Request, bounds config.ArbiterB
 	a.noteHeldRestores(req.Unit, req.Owner, now)
 	// The flip cool-off's hot-model evidence: a grant for the resident's own
 	// unit is model demand (helpers.go cardFlipCooloff). The INTERACTIVITY gate
-	// (docs/BATCH_RELEASE_PLAN.md R2) — only an INTERACTIVE turn (a coder/
+	// — only an INTERACTIVE turn (a coder/
 	// session job, the managedGrace default: unknown is batch) arms the
 	// cool-off; a batch job earns no warm hold, so its grant notes no
 	// hot-model evidence and the card goes to the best waiter at its job
@@ -720,7 +716,7 @@ func (a *Arbiter) applyGrant(ls *leaseState, req Request, bounds config.ArbiterB
 	if a.managedGrace(req.JobID) {
 		a.noteResidentActivity(req.Card, req.Unit, req.JobID, req.Priority, now)
 	}
-	// THE BATCH MORE HINT (docs/BATCH_RELEASE_PLAN.md item 4): keep the LATEST
+	// THE BATCH MORE HINT: keep the LATEST
 	// more per (card, model) — the job's hint supersedes the earlier one for
 	// the model it ran on (the lane model key, the same key the flip cool-off
 	// and the more-gap hold use). The release side reads it: a more:true
@@ -999,7 +995,7 @@ func (a *Arbiter) SetBlockingProcsProbe(fn func(card string) (int, error)) {
 
 // abandonedIdleFor is the G2 abandoned-idle rule per holder CLASS. An
 // EXTERNAL/unit-less holder (persona_a's window-hold class) follows the
-// original's legacy branch exactly (arbiter.py:525-556): real GPU work —
+// original's legacy branch exactly: real GPU work
 // gpu_blocking_procs, non-exempt/non-backend — is the ONLY activity. A
 // heartbeat or a named (often finished) job id is not activity; the operator's
 // law is "no grace period for persona_a": the hold is real only while the GPU

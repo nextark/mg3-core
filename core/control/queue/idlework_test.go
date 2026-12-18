@@ -8,7 +8,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// Idle with work (INV-queue-27, docs/QUEUE_PLAN.md R9 / §7 Packet E): an entry
+// Idle with work (INV-queue-27, / §7 Packet E): an entry
 // free while eligible work in no correctness hold waits for it is measured,
 // the best waiting job and its hold are named, and an accept ends the spell.
 

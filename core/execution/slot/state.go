@@ -129,11 +129,7 @@ type state struct {
 	// checked and acted on at the job boundary only; a running generation is
 	// never killed or interrupted mid-flight.
 	leaseExpired bool
-	// parkUntil/parkPriority/parkJobID are G3's warm-window park (the 300s
-	// contention-park semantics — _execution_registry.py:287-293 "keeps the
-	// incumbent lease for one such window: long enough to absorb a real
-	// burst, short enough that a quiet card returns to elastic P5 work";
-	// canaries 30s, render 0): the job boundary HOLDS the lease for the
+	// parkUntil/parkPriority/parkJobID are G3's warm-window park (the 300s contention-park semantics — "keeps the incumbent lease for one such window: long enough to absorb a real burst, short enough that a quiet card returns to elastic P5 work"; canaries 30s, render 0): the job boundary HOLDS the lease for the
 	// job's persona idle_hold window instead of releasing it. Follow-up work
 	// JOINS the held lease (admitOffer's warm join — the per-job
 	// acquire/start/release cycle that flipped the model per job is gone),

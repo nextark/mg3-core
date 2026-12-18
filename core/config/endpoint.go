@@ -20,8 +20,7 @@ import (
 // world-accessible file fails the load naming it, while an ABSENT file never
 // fails the config load — the named failure is deferred to where the
 // credential is consumed (ReadAPIKey/openKeyFile at the client read). mg3's
-// own HTTP clients send `Authorization: Bearer <key>` (the retired consumers'
-// header, core/utils/backend_auth.py's backend_auth_headers).
+// own HTTP clients send `Authorization: Bearer <key>` (the retired consumers' header, backend_auth_headers).
 type Endpoint struct {
 	// Host is the loopback address the unit binds (127.0.0.1, ::1 or
 	// localhost; anything else fails validation).
@@ -136,8 +135,7 @@ func checkAPIKeyFileWhenPresent(path string) error {
 
 // ReadAPIKey reads the backend API key from one `--api-key-file` format file
 // (INV-config-9): one key per line, `#` comments — the FIRST usable line is
-// the key (the retired stack's read_backend_key semantics,
-// core/utils/backend_auth.py). The shape checks run first (openKeyFile), a
+// the key (the retired stack's read_backend_key semantics). The shape checks run first (openKeyFile), a
 // file with no usable line is a named failure (never an empty credential),
 // and the key content is returned to the caller only — it is never formatted
 // into an error or a log line.

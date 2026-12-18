@@ -8,7 +8,7 @@ package wire
 // the code STRING has one owner here (this file), so every plane — Go control,
 // Go execution, and any Python consumer through the shared wire — recognizes
 // the same typed outcome and no policy is duplicated. The converse plane's
-// `deadline_expired` recovery vocabulary (converse/turn/completion/attempts.py)
+// `deadline_expired` recovery vocabulary 
 // maps onto this code rather than re-declaring a deadline.
 
 // CodeJobWallClockExceeded is the typed job.error code of the job wall-clock

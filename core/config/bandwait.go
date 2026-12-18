@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-// The per-band wait windows (docs/QUEUE_PLAN.md R2, INV-queue-6).
+// The per-band wait windows (INV-queue-6).
 //
 // cards.json's `queue.band_wait_secs` is one table W(band): how long a job of
 // that band waits behind another runtime's batch on its entry before it is due

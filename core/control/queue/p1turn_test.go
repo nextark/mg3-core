@@ -272,9 +272,7 @@ func TestP1MultiSlotActivityStandsAgainstAFlip(t *testing.T) {
 // wrong flip is never cheaper than the wait it imposes, a measured cost BELOW
 // the floor is raised to the floor (the card-1 case: 0.6 s measured, the floor
 // decides), and a measured cost ABOVE the floor is used (the card-2 model-1 case:
-// 62.2 s). The card's flip_cooloff_secs is no longer a term (CORE_REQUESTS
-// 2026-12-10 L315: it stays the arbiter's own per-card flip cool-off,
-// untouched); the floor is 45 on the operator's 2026-12-11 ruling over the
+// 62.2 s). The card's flip_cooloff_secs is no longer a term (: it stays the arbiter's own per-card flip cool-off, untouched); the floor is 45 on the operator's 2026-12-11 ruling over the
 // measured switch evidence (every card-1 runtime medians 0.57-0.58 s, max 1.1 s).
 func TestReloadCostGraceIsTheMeasuredCostFlooredAtFortyFive(t *testing.T) {
 	t.Parallel()

@@ -1,7 +1,6 @@
 package queue
 
-// FailRunning — the attempt-scoped terminalize (review 2026-12-11 blocker
-// 2, CORE_REQUESTS 2026-12-11 L322). The slot-idle reconcile must terminalize
+// FailRunning — the attempt-scoped terminalize (review 2026-12-11 blocker 2). The slot-idle reconcile must terminalize
 // the ONE attempt that departed, never the entry's whole current set. Fail's CAS
 // accepts queued/running/prepared (`readyStates`), so an entry-only idle report
 // could terminalize a job a later accept had just started. FailRunning's CAS is

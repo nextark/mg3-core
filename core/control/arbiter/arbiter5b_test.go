@@ -64,10 +64,7 @@ func TestINV5bDemandPressureUnlocks(t *testing.T) {
 // P1 waiting claim (fresh P1 demand) unlocks the same-card flip-hold — and the
 // handoff the unlock frees belongs to THAT claim's owner. Operator ruling
 // 2026-10-31 ("Coder P1 does NOT yield to persona-a UNLESS grace expired" / the
-// render boundary yield) and the original's acquire ORDER (arbiter.py:855-866:
-// the reap/unlock first, then stronger_waiter_refusal (admission.py:25-31,
-// "Release does not erase its claim, so a fast weaker actor cannot steal the
-// handoff"), then the grant): a weaker requester arriving with the demand that
+// render boundary yield) and the original's acquire ORDER (: the reap/unlock first, then stronger_waiter_refusal (, "Release does not erase its claim, so a fast weaker actor cannot steal the handoff"), then the grant): a weaker requester arriving with the demand that
 // unlocked the hold is refused the handoff; the P1 claimant then takes the
 // card. The earlier reading ("a fresh grant proceeds" to ANY requester) let a
 // P2 steal the card-1 at a live render boundary while a P1 waited — exactly the
@@ -91,7 +88,7 @@ func TestINV5bFreshP1DemandUnlocks(t *testing.T) {
 		t.Fatalf("a fresh P1 demand must count as resident-demand pressure")
 	}
 	// A WEAKER requester is refused the handoff the demand just unlocked
-	// (admission.py:25-31) — and the unlock itself still fired: the released
+	// — and the unlock itself still fired: the released
 	// holder is reaped (the INV-5b unlock, demand pressure).
 	res := a.Acquire(req("w", 3, 1002))
 	if res.State != refusalKindHigherPriorityWaiter {

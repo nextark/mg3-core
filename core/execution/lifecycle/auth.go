@@ -11,8 +11,8 @@ import (
 // units serve with `--api-key-file <unit.api_key_file>` (their env file) and
 // mg3's own HTTP clients authenticate to them EXACTLY the way
 // the retired consumers do — `Authorization: Bearer <key>`, the header
-// core/utils/backend_auth.py's backend_auth_headers sends (the worker's
-// completions) and runtime_serving/tools/wait_for_http_ready.py sends (the
+// backend_auth_headers sends (the worker's
+// completions) and sends (the
 // backend readiness gate). llama-server accepts Bearer or x-api-key; the
 // retired stack sends Bearer, so old consumers keep working unchanged and mg3
 // sends the same.

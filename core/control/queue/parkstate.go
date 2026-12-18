@@ -32,7 +32,7 @@ package queue
 //
 // The file is a pure state machine the elastic packet can call: the outcome →
 // credit table below IS the contract (docs/contracts/queue.md's park-wait
-// vocabulary row; docs/GRACE.md's park-wait row).
+// vocabulary row; docs/design/GRACE.md's park-wait row).
 
 // ParkAckOutcome is the closed set of a park handshake's answers (§4C).
 type ParkAckOutcome string
@@ -63,7 +63,7 @@ const (
 // victim or parking room exists"). DECLARED, NOT LIVE on three slots: no
 // producer exists yet — the engine cannot park (the §1.3 engine dependency);
 // the elastic packet is the producer. Declaring the name here is the
-// contract's half: the hold vocabulary's row exists (docs/GRACE.md §4,
+// contract's half: the hold vocabulary's row exists (docs/design/GRACE.md §4,
 // docs/contracts/queue.md) so the elastic packet builds against it.
 const ParkHoldNoVictim = "park_wait_no_victim"
 

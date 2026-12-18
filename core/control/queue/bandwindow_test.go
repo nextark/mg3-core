@@ -1,6 +1,6 @@
 package queue
 
-// Band wait windows (docs/QUEUE_PLAN.md R2-R6, Packet A). Every case runs the
+// Band wait windows (Packet A). Every case runs the
 // real Queue over the runtime-grouping fixture (runtime_group_test.go): one
 // card serving rt.a ("L", the loaded runtime) and rt.b ("F", the foreign
 // one), the R2 table W = 300/900/1800/3600/7200, and full dispatch passes.

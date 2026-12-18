@@ -70,7 +70,7 @@ type ReportedProfiles struct {
 	reported bool
 	ready    bool
 	loaded   map[string]string
-	// render is the render lane's runtime read (QUEUE_PLAN C.5): while the
+	// render is the render lane's runtime read: while the
 	// lane runs or parks a render job on an entry, that entry's loaded
 	// runtime is "render:<model>". nil = no render lane.
 	render func(entry string) string
@@ -157,7 +157,7 @@ func (p *ReportedProfiles) LoadedProfile(job queue.Job) string {
 // chain answered with a later entry's runtime (live 2026-11-11 18:41-18:46).
 //
 // A render job the render lane runs or parks on the entry is the entry's
-// runtime ("render:<model>", QUEUE_PLAN C.5), so the queue's switch anchors
+// runtime ("render:<model>"), so the queue's switch anchors
 // (observeRank, lostAt) treat a render runtime like any other.
 func (p *ReportedProfiles) EntryProfile(entry string) string {
 	p.mu.Lock()

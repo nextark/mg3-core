@@ -1,7 +1,7 @@
 package slot
 
 // The Device-A lifecycle verbs (runtime.stop / runtime.start) through the serial
-// actor (review 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11 L307).
+// actor (review 2026-12-11 blocker 1).
 //
 // The review's two failure modes on this path: (1) the router invoked the
 // device control channel's verb DIRECTLY on the shared stream receive loop — a

@@ -21,7 +21,7 @@ import (
 //
 //  2. a persona WITH a runtime_lora gets the adapter enabled PER REQUEST as
 //     the backend's own payload field `lora: [{id, scale}]` — the retired
-//     core/utils/runtime_lora.py build_request_lora_params shape ("preload
+// build_request_lora_params shape ("preload
 //     adapters once, enable them per request") on a backend whose launch
 //     preloads the adapter with --lora-init-without-apply (models.json). A
 //     persona without one runs the base model: ABSENCE is the unapplied

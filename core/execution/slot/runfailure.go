@@ -73,8 +73,8 @@ const (
 	// (core/wire: errors ride job.error). The spelling is the wire's
 	// (wire.CodeRunFailed): the queue's entry breaker counts it (INV-queue-25).
 	RunFailedCode = wire.CodeRunFailed
-	// LaunchBudgetExceededCode is the typed code of a launch-budget expiry
-	// (CORE_REQUESTS 2026-12-12): the backend was launched by this grant and
+	// LaunchBudgetExceededCode is the typed code of a launch-budget expiry:
+	// the backend was launched by this grant and
 	// was not ready by the readiness ceiling. Distinct from the mid-run death
 	// (RunFailedCode): the queue re-queues it under a bounded per-job retry.
 	LaunchBudgetExceededCode = wire.CodeLaunchBudgetExceeded

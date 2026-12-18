@@ -1,6 +1,6 @@
 package queue
 
-// Store schema v8 (docs/QUEUE_PLAN.md C.2): a v7 store opens as v8 with every
+// Store schema v8: a v7 store opens as v8 with every
 // existing row an LLM row, the render schema in place (one registration per
 // (executor, external_ref), the job_progress table, the telemetry render
 // columns), and the retention sweep takes a job's progress row with its job.

@@ -1,7 +1,6 @@
 package wire
 
-// Slot-state report (the L311 disclosed wire addition — CORE_REQUESTS
-// 2026-12-09 L311).
+// Slot-state report (the L311 disclosed wire addition —).
 //
 // The slot actor's phase state JSON (INV-execution-1's state machine: idle /
 // acquiring / running / quiescing) was the execution plane's own log line
@@ -24,8 +23,8 @@ package wire
 // 2026-12-11 blocker 2) the departed attempt's identity with a monotonically
 // ordered revision and the reporting execution process's epoch.
 //
-// The three additive fields are the attempt-scoped reconcile's evidence
-// (CORE_REQUESTS 2026-12-11 L322): an idle report alone carries NO departing job
+// The three additive fields are the attempt-scoped reconcile's evidence:
+// an idle report alone carries NO departing job
 // identity and NO freshness, so control used the entry-only empty snapshot as
 // permission to terminalize the WHOLE current mark set — including a job a later
 // accept had just started. Revision orders the reports (a stale/duplicate report

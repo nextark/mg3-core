@@ -122,7 +122,7 @@ type ProfileDemand struct {
 	// demand row above, and a proof naming an unregistered card is unknown.
 	LocalCardLeases map[string]string `json:"local_card_leases,omitempty"`
 	// Preempt is the queue's verdict that this demand outweighs the loaded
-	// profile's queued work (docs/QUEUE_PLAN.md A.2-11): the demanding job's
+	// profile's queued work: the demanding job's
 	// aged band on the entry is strictly stronger than the strongest aged
 	// band of the loaded runtime's queued work there, or the job is foreign
 	// and due there (its band's wait window is out). False when the loaded
@@ -157,7 +157,7 @@ var profileDemandKeys = map[string]bool{
 	// data — the frame carries no grant identity and no expiry.
 	"class": true, "unit": true, "job_id": true, "live_owner_proof": true,
 	"eligible": true, "local_card_leases": true,
-	// docs/QUEUE_PLAN.md A.2-11: the queue's band-window verdict.
+	// the queue's band-window verdict.
 	"preempt": true,
 }
 

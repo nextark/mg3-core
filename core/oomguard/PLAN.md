@@ -2,7 +2,7 @@
 
 **Plane:** core
 **Owner invariant:** A leaking mg3 Go service dies by its own memory ceiling and OOM rank, never the host (operator rule 2026-10-30, after mg3-control reached 47 GB).
-**Status:** live; applied at boot by all four binaries (`core/cmd/mg3-control`, `core/cmd/mg3-execution`, `system/cmd/mg3-system`, `edge/cmd/mg3-edge`).
+**Status:** live; applied at boot by all four binaries (`core/cmd/mg3-control`, `core/cmd/mg3-execution`, `the system plane binary`, `the edge plane binary`).
 **Depends on:** the Go runtime (`runtime/debug`) and `/proc/self/oom_score_adj`; nothing in mg3.
 **Process shape:** library
 

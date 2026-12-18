@@ -25,9 +25,7 @@ type Registry struct {
 
 	capabilities map[string]bool
 
-	// bandWait is W(0)..W(5), the per-band wait windows (docs/QUEUE_PLAN.md R2;
-	// band 0 = the P0 root lane, optional key, default 0 = never due —
-	// INV-queue-3 as amended 2026-12-14).
+	// bandWait is W(0)..W(5), the per-band wait windows (band 0 = the P0 root lane, optional key, default 0 = never due — INV-queue-3 as amended 2026-12-14).
 	bandWait [6]int
 
 	jobWallClock int
@@ -42,7 +40,7 @@ type Registry struct {
 	entryBreakerHold         int
 	// idleWithWorkAlarm is queue.idle_with_work_alarm_secs (INV-queue-27).
 	idleWithWorkAlarm int
-	// launchRetryLimit is queue.launch_retry_limit (CORE_REQUESTS 2026-12-12):
+	// launchRetryLimit is queue.launch_retry_limit:
 	// the bounded per-job launch re-queue count.
 	launchRetryLimit int
 
@@ -57,8 +55,7 @@ type Registry struct {
 	hostRAMReserve    int64
 	hostRAMReserveSet bool
 
-	// interactivePersonas is the R1 "his chat" list (docs/BATCH_RELEASE_PLAN.md
-	// item 1, R6): the persona names whose requests count as INTERACTIVE.
+	// interactivePersonas is the R1 "his chat" list (item 1, R6): the persona names whose requests count as INTERACTIVE.
 	// Absent / empty means no persona is chat-interactive (only a native or
 	// fork session is) — the R2 fail-safe direction (a misread-interactive job
 	// would earn a warm hold its end does not need). The queue block carries
@@ -73,7 +70,7 @@ type Registry struct {
 	// named reader (INV-config-6).
 	rootLanePersonas map[string]bool
 
-	// renderExecutors is the cards.json `render` block (QUEUE_PLAN C.1):
+	// renderExecutors is the cards.json `render` block:
 	// executor name -> its cards and capacity (render.go).
 	renderExecutors map[string]RenderExecutor
 
@@ -243,8 +240,7 @@ func (r *Registry) CardArbiterBounds(card string) (ArbiterBounds, bool) {
 	return c.ArbiterBounds()
 }
 
-// BandWaitSecs is the single owner of the per-band wait windows (INV-queue-6,
-// docs/QUEUE_PLAN.md R2): W(band) in seconds, band clamped to 0..5 (band 0 =
+// BandWaitSecs is the single owner of the per-band wait windows (INV-queue-6): W(band) in seconds, band clamped to 0..5 (band 0 =
 // the P0 root lane: W(0) defaults 0 = never due — INV-queue-3 as amended
 // 2026-12-14).
 func (r *Registry) BandWaitSecs(band int) int {
@@ -260,7 +256,7 @@ func (r *Registry) BandWaitSecs(band int) int {
 func (r *Registry) BandWaits() [6]int { return r.bandWait }
 
 // InteractivePersonas is the one reader of the queue block's
-// `interactive_personas` key (docs/BATCH_RELEASE_PLAN.md item 1, R1/R6): the
+// `interactive_personas` key (R1/R6): the
 // persona names that count as INTERACTIVE — HIS chat UI, the requests whose
 // next message is expected after tool time and thinking and earn the warm
 // holds (the flip cool-off, the idle-flip window, the restore grace, the flip
@@ -351,8 +347,8 @@ func (r *Registry) EntryBreakerHoldSeconds() int { return r.entryBreakerHold }
 // alarm. Absent = the documented default (120); validated at load (30..3600).
 func (r *Registry) IdleWithWorkAlarmSecs() int { return r.idleWithWorkAlarm }
 
-// LaunchRetryLimit is the one reader of queue.launch_retry_limit
-// (CORE_REQUESTS 2026-12-12): the bounded per-job launch re-queue count.
+// LaunchRetryLimit is the one reader of queue.launch_retry_limit:
+// the bounded per-job launch re-queue count.
 // Absent = the documented default (3); validated at load (1..100).
 func (r *Registry) LaunchRetryLimit() int { return r.launchRetryLimit }
 

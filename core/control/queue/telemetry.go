@@ -50,7 +50,7 @@ type TelemetryRecord struct {
 	// Kind is the generation's job kind (KindLLM, KindRender; schema v8).
 	// A render record carries no token figures: its Timings hold the model
 	// (the render runtime), the card, the load time (switch_ms), started and
-	// finished, and Steps/Rate/RateUnit its sampling figures (QUEUE_PLAN C.5).
+	// finished, and Steps/Rate/RateUnit its sampling figures.
 	Kind     string
 	Steps    int64
 	Rate     float64

@@ -79,7 +79,7 @@ const (
 	maxEntryBreakerHoldSeconds     = 86400
 )
 
-// queue.launch_retry_limit (CORE_REQUESTS 2026-12-12): the number of
+// queue.launch_retry_limit: the number of
 // CONSECUTIVE launch budget expiries (wire.CodeLaunchBudgetExceeded terminals
 // of an admitted job's own launch) a job is re-queued for before its bounded
 // retry expires and the job terminalizes. Default 3: a slow (not dead)
@@ -92,8 +92,7 @@ const (
 	maxLaunchRetryLimit     = 100
 )
 
-// queue.idle_with_work_alarm_secs (INV-queue-27, docs/QUEUE_PLAN.md R9 and
-// Packet E): how long a chain entry may stay free while eligible work in no
+// queue.idle_with_work_alarm_secs (INV-queue-27, and Packet E): how long a chain entry may stay free while eligible work in no
 // correctness hold waits for it before the queue names the spell an alarm
 // (the entry_idle_with_work log line, the sentinel incident, the wall row).
 // Default 120: above every bounded hold that can keep a job off a free entry
@@ -177,14 +176,14 @@ func parseIdleWithWorkAlarm(queue json.RawMessage) (int, error) {
 		defaultIdleWithWorkAlarmSecs, minIdleWithWorkAlarmSecs, maxIdleWithWorkAlarmSecs)
 }
 
-// parseLaunchRetryLimit reads queue.launch_retry_limit (CORE_REQUESTS 2026-12-12).
+// parseLaunchRetryLimit reads queue.launch_retry_limit.
 func parseLaunchRetryLimit(queue json.RawMessage) (int, error) {
 	return parseIntKnob("queue.launch_retry_limit", queue, "launch_retry_limit",
 		defaultLaunchRetryLimit, minLaunchRetryLimit, maxLaunchRetryLimit)
 }
 
 // parseInteractivePersonas reads the queue block's `interactive_personas` key
-// (docs/BATCH_RELEASE_PLAN.md item 1, R1/R6): the persona names that count as
+// (R1/R6): the persona names that count as
 // INTERACTIVE (his chat UI). Absent key = nothing listed (only a session
 // makes a request interactive). A present key must be an array of non-empty
 // strings — anything else fails the load naming the field (fail closed, the

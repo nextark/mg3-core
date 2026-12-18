@@ -1,7 +1,7 @@
 package arbiter
 
 // sweep.go — the PERIODIC reaper sweep (G1): the original's
-// gpu_arbiter/arbiter.py `start_reaper_thread` + `reap()` (a 30s daemon sweep
+// `start_reaper_thread` + `reap()` (a 30s daemon sweep
 // serving every card, "reap failures are swallowed so the reaper never dies").
 // One concern per file: the steady-state twin of the startup orphan recovery —
 // reap provably-dead/expired holders and check the deferred restore EVEN WITH
@@ -17,8 +17,7 @@ import (
 )
 
 // ReapInterval is the reaper cadence — the original's 30s
-// (_REAPER_INTERVAL_SECS / arbiter.py:1274,1472-1499; the scheduling study's
-// recommendation table row 11: KEEP 30s and port it).
+// (_REAPER_INTERVAL_SECS / ; the scheduling study's recommendation table row 11: KEEP 30s and port it).
 const ReapInterval = 30 * time.Second
 
 // ReapSweep runs one reaper cycle over every governed card and returns the

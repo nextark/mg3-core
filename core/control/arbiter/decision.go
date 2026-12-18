@@ -83,7 +83,7 @@ type Request struct {
 	// undeclared: the borrower keeps INV-arbiter-12's blanket exclusion. A
 	// request naming a Unit is declared by its model's config instead.
 	HostRAMBytes int64 `json:"host_ram_bytes"`
-	// Batch carries the caller's batch hint (docs/BATCH_RELEASE_PLAN.md R3): the
+	// Batch carries the caller's batch hint: the
 	// `{"id": "<string>", "more": true}` object the request body sends. ID is an
 	// opaque batch identity (display/log only, never keyed on). More is the
 	// hint: a BATCH request that still has more calls for the same model coming
@@ -101,7 +101,7 @@ type Request struct {
 	// host-RAM decision for the grant record it rides (INV-arbiter-13). Never
 	// a wire field.
 	admittedRAM int64
-	// fitLine is the admission's fit line (AA-6, CORE_REQUESTS 2026-11-26):
+	// fitLine is the admission's fit line (AA-6):
 	// the ledger's figures a granted host-RAM admission weighed, carried on the
 	// admit path and appended to the granted claim line so a grant is as
 	// readable as a refusal. "" when the admission weighed no fit or refused.
@@ -109,8 +109,7 @@ type Request struct {
 	fitLine string
 }
 
-// BatchHint is the request body's `batch` object (docs/BATCH_RELEASE_PLAN.md
-// R3): the caller's hint that more of its calls for the same model are coming.
+// BatchHint is the request body's `batch` object (R3): the caller's hint that more of its calls for the same model are coming.
 // ID is an opaque batch identity (display/log only, never keyed on); More is
 // the hint itself. A batch request that says more: true keeps its model loaded
 // for at most the card's batch_gap_secs against a WEAKER waiter after its job
@@ -180,7 +179,7 @@ type Result struct {
 	// extra detail.
 	Refusal *wire.Refusal `json:"refusal"`
 
-	// Rule is the decision's named rule (docs/BATCH_RELEASE_PLAN.md item 6):
+	// Rule is the decision's named rule:
 	// the token the journal carries so nobody has to infer afterwards why a
 	// card waited or a grant landed — one of release=batch_done (a batch
 	// leaver's release: no warm hold, the card goes to the best waiter at
@@ -220,8 +219,7 @@ func (a *Arbiter) Acquire(req Request) Result {
 	}
 
 	res := a.acquireInner(req)
-	// The owed resident restore (the original's recorded deferred restore —
-	// restore.py `_defer_restore` + the reaper) rides the next grantless
+	// The owed resident restore (the original's recorded deferred restore — `_defer_restore` + the reaper) rides the next grantless
 	// result while its card is free of live holders: the restore record goes
 	// to the execution plane through the same decision channel (forwardDecision),
 	// so the resident returns at the no-flap moment instead of at the next
@@ -326,7 +324,7 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 			// one line per such grant, never one per ask the waiter bar or the
 			// flip then refuses (2026-11-13 13:28:12-13:28:54: 26 lines, one
 			// grant).
-			// AA-6 (CORE_REQUESTS 2026-11-26): a managed grant that took no fit
+			// AA-6: a managed grant that took no fit
 			// says so on the spare's own line (a grant that never logged a wait
 			// logs no managed_claim line, CO-12 — the spare event IS its grant
 			// line).
@@ -374,7 +372,7 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 			result.Rule = "release=external_boundary_grace"
 			return result
 		}
-		// THE P0 ROOT-LANE HOLD (operator 2026-12-14, docs/GRACE.md §3.1): after
+		// THE P0 ROOT-LANE HOLD (operator 2026-12-14, docs/design/GRACE.md §3.1): after
 		// the operator's P0 turn finishes the card stays warm (default 180 s) for
 		// his follow-up — nobody else takes it. Every requester except the
 		// operator's own root lane (rank 0) waits the window out; a P0 requester
@@ -418,8 +416,7 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 		onWinner = a.applyFlipHoldUnlock(ls, req, bounds, onWinner)
 	}
 
-	// The the original's idempotent re-acquire (arbiter.py:822-824: "idempotent
-	// re-acquire of one's own live lease" -> state "held", reused:True): a
+	// The the original's idempotent re-acquire (: "idempotent re-acquire of one's own live lease" -> state "held", reused:True): a
 	// requester presenting its own LIVE lease re-acquires it — ACTIVE or
 	// released. The prior mg3 reading ("an ACTIVE own row stays refused") is
 	// contradicted by the original: the actor releases at the job boundary and
@@ -433,8 +430,8 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 
 	// INV-arbiter-11: load and purge expired waiting claims on this card.
 	// The claim's life is the THE ORIGINAL's demand-row life: waiters.read's
-	// freshness is REFUSAL_FRESH_SECS=300 (arbiter.py:413), refreshed at
-	// every acquire attempt (_write_card_demand, arbiter.py:822) — the legacy
+	// freshness is REFUSAL_FRESH_SECS=300, refreshed at
+	// every acquire attempt (_write_card_demand) — the legacy
 	// 120s DEMAND_FRESH_SECS belongs to the retired flat demand.json, a
 	// different mechanism. Purging at 120s made the 300s read window a lie
 	// and killed the handoff fence mid-wait (live 2026-10-31: the fence died
@@ -457,7 +454,7 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 	req.admittedRAM = admitted
 	if kind == "" {
 		sparedBy = why
-		// AA-6 (CORE_REQUESTS 2026-11-26): the admission's fit line rides the
+		// AA-6: the admission's fit line rides the
 		// request so the granted claim line carries the ledger's figures, as a
 		// refusal does.
 		req.fitLine = fitLine
@@ -511,7 +508,7 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 		} else if !a.p1CoderClaimStands(req.Card, now) {
 			strong = req.Priority <= onWinner.priority || a.externalStarved(req, bounds, now)
 		}
-		// THE BATCH-LEAVER RULE (docs/BATCH_RELEASE_PLAN.md item 3, R2): a PARKED
+		// THE BATCH-LEAVER RULE (R2): a PARKED
 		// holder that left as a batch leaver (the batchLeaver mark: its last job
 		// was batch and its model has no queued work; the mark is set at that
 		// release, cleared by the next grant or by a new job starting on the
@@ -599,7 +596,7 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 // waiterBar is the one place a request that no live holder stands in front of
 // is weighed against the claims waiting on its card: "" lets it through, else
 // the refusal kind. It runs BEFORE the load gate (grant.go) — the original's
-// acquire order (arbiter.py:855-866: the reap, then the bar, then the grant)
+// acquire order (: the reap, then the bar, then the grant)
 // — so a request it refuses never stops the card's resident for itself.
 func (a *Arbiter) waiterBar(req Request, onWinner *holder, now time.Time) string {
 	if onWinner != nil {
@@ -654,7 +651,7 @@ func (a *Arbiter) handoffRefusal(req Request) string {
 	}
 	// An own-row RESUME — the same job, or a request naming none (it can
 	// start nothing; the slot actor always names its job) — is the original's
-	// idempotent re-acquire (arbiter.py:822-824), never a free-card steal
+	// idempotent re-acquire, never a free-card steal
 	// (the churn pin TestRePlacementDoesNotBarQueuedRenderDemand).
 	if ownRow && (req.JobID == "" || req.JobID == row.jobID) {
 		return ""
@@ -698,9 +695,7 @@ func (a *Arbiter) handoffRefusal(req Request) string {
 			continue
 		}
 		// THE HANDOFF — the original's stronger_waiter_refusal
-		// (admission.py:25-31: `waiting[0] < priority` -> refused, "Release
-		// does not erase its claim, so a fast weaker actor cannot steal the
-		// handoff"): nothing takes the card past strictly-stronger waiting
+		// (: `waiting[0] < priority` -> refused, "Release does not erase its claim, so a fast weaker actor cannot steal the handoff"): nothing takes the card past strictly-stronger waiting
 		// demand, coder turn or not (operator 2026-11-11: "finished whatever
 		// it had, yielded to the p1 ... and not started again until no p1s").
 		// Live 2026-10-31: a P2 render stole the card-1 at the render boundary

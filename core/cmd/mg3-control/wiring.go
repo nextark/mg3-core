@@ -218,7 +218,7 @@ func wireGatewayWithHost(reg *config.Registry, stateDir, streamAddr string, list
 	if err != nil {
 		return nil, nil, fmt.Errorf("queue.New: %w", err)
 	}
-	// The interactive grace is the operator's (docs/BATCH_RELEASE_PLAN.md R1):
+	// The interactive grace is the operator's:
 	// HIS coding or HIS chat keeps the warm holds; every other job is batch
 	// and earns none. The classification is the R1 union, read from the
 	// durable row: the stored `Interactive` flag (the gateway's admission
@@ -281,8 +281,7 @@ func wireGatewayWithHost(reg *config.Registry, stateDir, streamAddr string, list
 	// evidence).
 	demandFeed.setSender(sl.PublishProfileDemand)
 
-	// The periodic reaper sweep (G1 — the original's start_reaper_thread,
-	// "the gateway calls this from its serve entrypoint", arbiter.py:1472-1499):
+	// The periodic reaper sweep (G1 — the original's start_reaper_thread, "the gateway calls this from its serve entrypoint"):
 	// a 30s daemon ticker drives the arbiter's Acquire-independent
 	// classify-and-reap + deferred-restore check (sweep.go), so stale lease
 	// rows can never outlive a sweep interval with zero incoming traffic
@@ -313,8 +312,7 @@ func wireGatewayWithHost(reg *config.Registry, stateDir, streamAddr string, list
 		GenStorePath: genStore,
 		DecisionSink: sl.SendDecision,
 		WakeSink:     wakeSender(sl, wakeToken),
-		// The Device-A lifecycle route family's stop/start demands (CORE_REQUESTS
-		// 2026-12-07 L307): the same stream outbox's senders — the disclosed
+		// The Device-A lifecycle route family's stop/start demands: the same stream outbox's senders — the disclosed
 		// runtime.stop / runtime.start events to the named slot's entry's
 		// device control channel.
 		StopSink:  stopSender(sl),
@@ -330,14 +328,13 @@ func wireGatewayWithHost(reg *config.Registry, stateDir, streamAddr string, list
 	}
 	gw.SetProfiles(profiles)    // the stream-fed truth for GET /api/gpu/status `profiles`
 	gw.SetEntryReachability(sl) // the wake receipt reads the listener's unreachable hold
-	// The Device-A lifecycle verbs' correlated-result read (review 2026-12-11
-	// blocker 1, CORE_REQUESTS 2026-12-11 L307): the stop/start routes read the
+	// The Device-A lifecycle verbs' correlated-result read (review 2026-12-11 blocker 1): the stop/start routes read the
 	// execution plane's actor's device-transition proof (or refusal) and fence
 	// the drain/idle guard against an offer in flight (the listener's busy marks
 	// include QUEUED outstanding offers).
 	gw.SetLifecycleResults(sl)
 
-	// The render lane (docs/QUEUE_PLAN.md §5 Packet C): the pumps' seam
+	// The render lane: the pumps' seam
 	// offers render jobs through it and the profile truth reads its runtime
 	// on each card. Its rebuild and its stall sweeper are the serving boot's
 	// (wireGateway): they write leases, and this composition is --dry-run's
@@ -439,9 +436,7 @@ func wakeSender(sl *gateway.StreamListener, token string) func(string) error {
 }
 
 // stopSender is the gateway's StopSink: the stream-outbox sender for the Device-A
-// lifecycle route family's stop demand (SendRuntimeStop — the runtime.stop
-// event to the named slot's entry's device control channel, CORE_REQUESTS
-// 2026-12-07 L307). A stop is a device-side graceful demand, never grant-
+// lifecycle route family's stop demand (SendRuntimeStop — the runtime.stop event to the named slot's entry's device control channel). A stop is a device-side graceful demand, never grant-
 // family: no token gates it (the grant gate must never see one). A
 // SendRuntimeStop error is the delivery status surfaced to the route as "not
 // delivered now" (the route answers 503, never a fake stopped).
@@ -719,8 +714,7 @@ func (l *leaseDemandLedger) PublishDemand(entry string, rows []queue.DemandRow) 
 }
 
 // SignalWait carries the queue's OWN waiting demand to the arbiter's
-// queue-owned claim entry (queue.DemandLedger; the original's signal_demand —
-// _lease_wait.py publish_demand -> arbiter.signal_demand). In-process, no
+// queue-owned claim entry (queue.DemandLedger; the original's signal_demand — publish_demand -> arbiter.signal_demand). In-process, no
 // wire type and no HTTP round trip (this composition's queue and arbiter share
 // the process). Entries that name no registry card (remote slots) carry no
 // claim ledger and are skipped there.
@@ -844,9 +838,9 @@ func newVRAMProbe(reg *config.Registry) *nvidiaSMIProbe {
 }
 
 // BlockingProcs counts REAL GPU work processes on the card — the port of the
-// original's gpu_blocking_procs (mg3.bak gpu_arbiter arbiter.py:132-163):
+// original's gpu_blocking_procs:
 // "processes still holding real VRAM that are neither exempt nor a llama
-// backend". Exclusions, verbatim from the original's config.py: allocations of
+// backend". Exclusions, verbatim from the original's: allocations of
 // DRAIN_SLACK_MB (512 MiB) or less; the exempt embed unit
 // (mg3-embed.service); llama backend units (^mg3-llm-*.service$); and
 // the mg3 managed runtime's own unit (its backend children are the llama
@@ -892,7 +886,7 @@ func (p *nvidiaSMIProbe) BlockingProcs(card string) (int, error) {
 	return count, nil
 }
 
-// pidUnit is the original's _pid_unit (arbiter.py:125-132): the systemd unit
+// pidUnit is the original's _pid_unit: the systemd unit
 // owning a pid from /proc/<pid>/cgroup, or "" when unknown.
 func pidUnit(pid string) string {
 	b, err := os.ReadFile("/proc/" + pid + "/cgroup")

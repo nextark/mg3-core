@@ -1,6 +1,6 @@
 package main
 
-// The `--dry-run` verify mode for mg3-execution (the nine stems' boot
+// The `--dry-run` verify mode for mg3-execution (the binaries' boot
 // contract): runtime credentials resolve, the registry and launch inputs
 // load and the plane composes — then the readiness summary prints and the
 // process exits 0 without connecting to the control stream, spawning a

@@ -105,9 +105,7 @@ func (a *Arbiter) noteResidentActivity(card, unit, jobID string, priority int, a
 	// This 5-arg form is the DIRECT both-maps semantic: it records the activity
 	// into BOTH maps, so the two direct cool-off pins (jobbookkeeping_test.go,
 	// flipback_test.go) that call it with an unattributed job id keep the
-	// evidence standing. The INTERACTIVITY gate (docs/BATCH_RELEASE_PLAN.md R2:
-	// only interactive activity is cool-off evidence; a batch job or an
-	// unattributed park earns no warm hold) is applied at the PRODUCTION call
+	// evidence standing. The INTERACTIVITY gate (: only interactive activity is cool-off evidence; a batch job or an unattributed park earns no warm hold) is applied at the PRODUCTION call
 	// sites (grant.go / release.go), which call this only for a coder/
 	// interactive turn (a.managedGrace). A batch job's lease end therefore
 	// notes neither map here.
@@ -267,7 +265,7 @@ const (
 	defaultRestoreGraceSecs = 60 * time.Second
 
 	// defaultBatchGapSecs is what an absent or non-positive `batch_gap_secs`
-	// falls back to (cardBatchGap, docs/BATCH_RELEASE_PLAN.md R3). It is the
+	// falls back to (cardBatchGap). It is the
 	// measured p90 gap between consecutive same-model grants of a batch persona
 	// with a backlog (2026-11-26 journal: card-a-vision p90 507 s, rounded to
 	// 540) — long enough that a batch's next call, while its model is still
@@ -281,7 +279,7 @@ const (
 
 	// defaultRootLaneHoldSecs is what an absent or non-positive
 	// `root_lane_hold_secs` falls back to (cardRootLaneHold, the P0 root lane —
-	// operator 2026-12-14, docs/GRACE.md §3.1): the operator's post-turn
+	// operator 2026-12-14, docs/design/GRACE.md §3.1): the operator's post-turn
 	// keep-warm window. 180 s both cards (config/cards.json carries it per
 	// card); the compiled default keeps the operator's follow-up warm even on
 	// a card that never declares it — a wrong/absent field never silently
@@ -321,8 +319,7 @@ func (a *Arbiter) cardRestoreGrace(card string) time.Duration {
 	return defaultRestoreGraceSecs
 }
 
-// cardBatchGap is the card's batch more-gap window (docs/BATCH_RELEASE_PLAN.md
-// R3): how long a batch that said `more: true` keeps its model loaded against
+// cardBatchGap is the card's batch more-gap window (R3): how long a batch that said `more: true` keeps its model loaded against
 // a weaker waiter after its job ends. config's one reader with its one
 // default; an unknown card reads the default.
 func (a *Arbiter) cardBatchGap(card string) time.Duration {
@@ -351,7 +348,7 @@ func (a *Arbiter) cardExternalBoundaryGrace(card string) time.Duration {
 }
 
 // cardRootLaneHold is the card's post-turn root-lane keep-warm window (the P0
-// root lane, operator 2026-12-14, docs/GRACE.md §3.1): after the operator's P0
+// root lane, operator 2026-12-14, docs/design/GRACE.md §3.1): after the operator's P0
 // turn finishes the card stays warm this long for his follow-up — nobody else
 // takes it unless the operator releases it early. config's one reader with its
 // one default; an unknown card reads the default.

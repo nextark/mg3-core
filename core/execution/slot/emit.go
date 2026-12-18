@@ -70,8 +70,7 @@ func (a *Actor) emit(st *state) {
 // (the state JSON stays the floor). The emit cadence is state-change driven
 // (the heartbeat never emits), so no dedup is needed at this site.
 //
-// The snapshot carries the attempt-scoped reconcile's evidence (review
-// 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322): the actor's monotonic
+// The snapshot carries the attempt-scoped reconcile's evidence (review 2026-12-11 blocker 2): the actor's monotonic
 // Revision (the freshness guard — the control ignores a report whose revision
 // does not advance), its Epoch (the old-incarnation guard) and the
 // DepartedJobID of the attempt that just ended (the departed-attempt identity

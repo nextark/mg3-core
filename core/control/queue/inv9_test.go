@@ -163,7 +163,7 @@ func TestInv9MissingPayloadFailsLoud(t *testing.T) {
 }
 
 // TestInv9QueuedRenderRowWithoutPayloadRecovers: a render row carries no
-// payload by design (QUEUE_PLAN Packet C); boot recovery must not call it
+// payload by design; boot recovery must not call it
 // corrupt (2026-11-25 19:07: 63 queued render rows kept mg3-control from booting).
 func TestInv9QueuedRenderRowWithoutPayloadRecovers(t *testing.T) {
 	t.Parallel()

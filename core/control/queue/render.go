@@ -16,7 +16,7 @@ import (
 	"github.com/nextark/mg3-core/core/wire"
 )
 
-// Render jobs in the queue (docs/QUEUE_PLAN.md R8, §5 Packet C; INV-queue-26).
+// Render jobs in the queue (§5 Packet C; INV-queue-26).
 //
 // A render job (an executor's render-backend work, Persona-A's today) is a queue row
 // like an LLM job: it is admitted here (POST /v1/render/jobs), ranked with the
@@ -30,14 +30,14 @@ import (
 // neutral KV rank and no named model; the source breaker skips it and the
 // entry breaker counts it.
 
-// RenderRuntimePrefix prefixes a render model to name its runtime on an entry
-// (QUEUE_PLAN C.3): "render:model-render".
+// RenderRuntimePrefix prefixes a render model to name its runtime on an entry:
+// "render:model-render".
 const RenderRuntimePrefix = "render:"
 
-// RenderJobIDPrefix is the render job identity's prefix (QUEUE_PLAN C.3).
+// RenderJobIDPrefix is the render job identity's prefix.
 const RenderJobIDPrefix = "render-v1-"
 
-// The render admission refusals (QUEUE_PLAN C.3, Appendix A): the
+// The render admission refusals (Appendix A): the
 // upstream_code of each answer, checked in this order.
 const (
 	RenderExecutorUnknown  = "render_executor_unknown"
@@ -53,14 +53,14 @@ const (
 	RenderCapacity         = "render_capacity"
 )
 
-// The render field grammars (QUEUE_PLAN C.3).
+// The render field grammars.
 var (
 	renderRefRe   = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 	renderModelRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 	renderLabelRe = regexp.MustCompile(`^[ -~]{0,64}$`)
 )
 
-// The render media (QUEUE_PLAN C.3).
+// The render media.
 const (
 	RenderMediaImage = "image"
 	RenderMediaVideo = "video"
@@ -98,7 +98,7 @@ func renderRefusal(status int, code, msg string) *RenderError {
 	return &RenderError{Status: status, Code: code, Message: msg}
 }
 
-// RenderJobID is the render job identity (QUEUE_PLAN C.3):
+// RenderJobID is the render job identity:
 // "render-v1-" + hex(sha256(executor + "\x00" + external_ref)).
 func RenderJobID(executor, ref string) string {
 	sum := sha256.Sum256([]byte(executor + "\x00" + ref))
@@ -114,7 +114,7 @@ func wholeNumber(n json.Number, lo, hi float64) (int64, bool) {
 	return int64(f), true
 }
 
-// AdmitRender admits one render registration (QUEUE_PLAN C.3). It answers
+// AdmitRender admits one render registration. It answers
 // the row and whether it was created now. A refusal is a *RenderError
 // carrying its status and code; a store failure is a plain error. Every check
 // runs in the plan's order, then the identity: a non-terminal row of the same
@@ -255,7 +255,7 @@ func (q *Queue) reRegisterRender(have, want Job) (Job, error) {
 }
 
 // countRenderLive counts the executor's render rows that are not terminal
-// (its capacity's measure, QUEUE_PLAN C.1).
+// (its capacity's measure).
 func (s *store) countRenderLive(executor string) (int, error) {
 	var n int
 	err := s.db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE kind = 'render' AND executor = ?
@@ -263,7 +263,7 @@ func (s *store) countRenderLive(executor string) (int, error) {
 	return n, err
 }
 
-// RenderProgress is one render job's latest progress report (QUEUE_PLAN C.5,
+// RenderProgress is one render job's latest progress report (
 // the job_progress row).
 type RenderProgress struct {
 	Phase     string
@@ -274,7 +274,7 @@ type RenderProgress struct {
 	UpdatedTS float64
 }
 
-// The render progress phases and rate units (QUEUE_PLAN C.5).
+// The render progress phases and rate units.
 var (
 	RenderPhases    = []string{"loading", "sampling", "decoding", "saving"}
 	RenderRateUnits = []string{"it/s", "s/it"}
@@ -311,7 +311,7 @@ func (q *Queue) RenderProgressFor(jobID string) (RenderProgress, bool, error) {
 }
 
 // RenderFinish is one render job's end as its executor reports it
-// (QUEUE_PLAN C.5). Entry is the card it ran on, StartedAt its start (unix
+//. Entry is the card it ran, StartedAt its start (unix
 // seconds); the rest is the finish body.
 type RenderFinish struct {
 	Status    string
@@ -326,7 +326,7 @@ type RenderFinish struct {
 	StartedAt float64
 }
 
-// The render finish statuses and codes (QUEUE_PLAN C.5).
+// The render finish statuses and codes.
 const (
 	RenderFinishDone      = "done"
 	RenderFinishError     = "error"
@@ -404,7 +404,7 @@ func (q *Queue) FinishRender(jobID string, f RenderFinish) (*Job, error) {
 	return out, nil
 }
 
-// recordRenderTelemetry writes a render job's one telemetry row (QUEUE_PLAN
+// recordRenderTelemetry writes a render job's one telemetry row (
 // C.5): no token figures, the render runtime, the card, the load time as
 // switch_ms, started and finished, and the sampling figures.
 func (s *store) recordRenderTelemetry(jobID, runtime, card string, started, finished float64, f RenderFinish) error {
@@ -416,14 +416,14 @@ func (s *store) recordRenderTelemetry(jobID, runtime, card string, started, fini
 }
 
 // RunningRender answers the running render rows (the lane's rebuild at
-// control start, QUEUE_PLAN C.5).
+// control start).
 func (q *Queue) RunningRender() ([]Job, error) {
 	rows, err := q.store.listLight(`SELECT ` + scanColumns + ` FROM jobs WHERE status = 'running' AND kind = 'render' ORDER BY started_ts ASC, rowid ASC`)
 	return rows, err
 }
 
 // NextFor answers the job the ordering would dispatch to entry now
-// (QUEUE_PLAN C.5's handover): the most urgent queued job by preferredOver
+// (handover): the most urgent queued job by preferredOver
 // whose chain contains entry, with the holds a dispatch pass applies to it
 // (the correctness holds, the deploy drain and the refusal cooldown), and the
 // entry's busy state ignored. The finishing run supplies the actual resident
@@ -468,7 +468,7 @@ func (q *Queue) NextFor(entry, resident string) (*Job, error) {
 	return best, nil
 }
 
-// renderSeam is one dispatch pass's render channel (QUEUE_PLAN C.4): the
+// renderSeam is one dispatch pass's render channel: the
 // seam's RenderAdmit when it is also an EntryAdmit (ok), its optional cause
 // reader, its optional detail reader (2026-12-10, FINDINGS-card-a-flip-wedge:
 // the hold's substance in words beside the cause), and the pass's memo of
@@ -542,7 +542,7 @@ func (r renderSeam) detailFor(j Job) func(entry string, priority int) string {
 
 // renderP1Rank is the render tier right after the aged band (operator
 // 2026-11-25, "P1 LLM always beats Persona-A", widening the 2026-10-31 coder
-// ruling; QUEUE_PLAN C.4): 1 for a render job whose aged band is 1, else 0,
+// ruling;): 1 for a render job whose aged band is 1, else 0,
 // so at P1 every LLM job goes before a render job and below P1 the kind never
 // matters.
 func (o *priorityOrderer) renderP1Rank(j Job, now float64) int {
@@ -592,7 +592,7 @@ func (q *Queue) offerRender(seam CardAdmit, job *Job, walk func(j Job, entry str
 }
 
 // RenderStalledSince counts the render jobs failed render_stalled that ended
-// at or after since (unix seconds): the metrics' stalled_24h (QUEUE_PLAN §7),
+// at or after since (unix seconds): the metrics' stalled_24h,
 // from the durable rows the retention keeps.
 func (q *Queue) RenderStalledSince(since float64) (int, error) {
 	var n int

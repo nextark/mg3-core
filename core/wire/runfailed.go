@@ -17,7 +17,7 @@ package wire
 const CodeRunFailed = "run_failed"
 
 // CodeLaunchBudgetExceeded is the typed job.error code of the launch-phase
-// half of a run's readiness wait (CORE_REQUESTS 2026-12-12): the backend was
+// half of a run's readiness wait: the backend was
 // LAUNCHED by this grant and was not ready by the readiness ceiling (the
 // model's ready_wait_secs, or the backendReadyWait default). It is distinct
 // from CodeRunFailed, which is the mid-run death (a backend that was serving,

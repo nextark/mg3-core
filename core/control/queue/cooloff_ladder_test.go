@@ -3,7 +3,7 @@ package queue
 // G5/G6 (the scheduling study's dispatch cooloff ladder + the KV-class
 // tiebreak): the original's dispatch rank was
 // (group, locality_rank, affinity_rank, runtime_rank, pri, seq) —
-// queue/_dispatch.py:162-205 — with the window ladder from _runtime.py's
+// — with the window ladder from 
 // class table (rec. rows 1-2: same-model canary 12s < cross-model P1 15s; the
 // operator's floor 10-15s). Without the runtime tier every dispatch was a
 // cold coin-flip (96-125s cold prefill vs 1.6-3.2s warm). Row 3, the 30s
@@ -133,8 +133,7 @@ func TestG5ClassLadder(t *testing.T) {
 	}
 }
 
-// TestG6KVTiebreakWarmAffine is G6's KV-class tiebreak (the original's
-// locality_rank — _cache_policy.py:30-33): at equal standing the WARM cache
+// TestG6KVTiebreakWarmAffine is G6's KV-class tiebreak (the original's locality_rank —): at equal standing the WARM cache
 // ranks first (warm-affine), protecting the coder's KV at equal priority.
 func TestG6KVTiebreakWarmAffine(t *testing.T) {
 	kv := func(j Job, _ string) int {

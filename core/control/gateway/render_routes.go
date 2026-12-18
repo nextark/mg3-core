@@ -1,7 +1,6 @@
 package gateway
 
-// The render surface (docs/contracts/gateway.md "Render surface",
-// docs/QUEUE_PLAN.md Appendix A; shared/spec/job-render-*.json): an executor
+// The render surface (docs/contracts/gateway.md "Render surface", Appendix A; shared/spec/job-render-*.json): an executor
 // registers its render jobs with the queue, its slots pull their assignments,
 // report progress and the end. Every body is one strict JSON object (an
 // unknown field, a wrong type or a trailing value is refused); errors use the
@@ -126,7 +125,7 @@ func writeRenderError(w http.ResponseWriter, err error) {
 	writeError(w, re.Status, code, re.Code, re.Message)
 }
 
-// handleRenderJobs serves POST /v1/render/jobs (QUEUE_PLAN C.3).
+// handleRenderJobs serves POST /v1/render/jobs.
 func (s *Server) handleRenderJobs(w http.ResponseWriter, r *http.Request) {
 	var b renderJobBody
 	if !decodeRenderBody(w, r, &b) {
@@ -156,7 +155,7 @@ type renderNextBody struct {
 	WaitSecs json.RawMessage `json:"wait_secs"`
 }
 
-// handleRenderNext serves the slot's long poll (QUEUE_PLAN C.4): 200 with an
+// handleRenderNext serves the slot's long poll: 200 with an
 // assignment, 204 when nothing came within wait_secs.
 func (s *Server) handleRenderNext(w http.ResponseWriter, r *http.Request) {
 	var b renderNextBody
@@ -276,8 +275,8 @@ type renderState struct {
 	State string `json:"state"`
 }
 
-// handleRenderProgress serves POST /v1/render/jobs/{jobID}/progress
-// (QUEUE_PLAN C.5): it stores the progress, renews the lease and answers
+// handleRenderProgress serves POST /v1/render/jobs/{jobID}/progress:
+// it stores the progress, renews the lease and answers
 // running, or cancel after a cancel request.
 func (s *Server) handleRenderProgress(w http.ResponseWriter, r *http.Request) {
 	var b renderProgressBody
@@ -322,7 +321,7 @@ type renderFinishBody struct {
 	LoadMs  *int64   `json:"load_ms"`
 }
 
-// valid checks the finish body's values (QUEUE_PLAN C.5).
+// valid checks the finish body's values.
 func (b renderFinishBody) valid() bool {
 	switch b.Status {
 	case queue.RenderFinishDone, queue.RenderFinishCancelled:
@@ -351,7 +350,7 @@ func (b renderFinishBody) valid() bool {
 	return b.Unit == "" || slices.Contains(queue.RenderRateUnits, b.Unit)
 }
 
-// handleRenderFinish serves POST /v1/render/jobs/{jobID}/finish (QUEUE_PLAN
+// handleRenderFinish serves POST /v1/render/jobs/{jobID}/finish (
 // C.5): the terminal, the telemetry row and the card's handover.
 func (s *Server) handleRenderFinish(w http.ResponseWriter, r *http.Request) {
 	var b renderFinishBody

@@ -82,8 +82,7 @@ func (nilProfileReadiness) EntryProfile(string) string { return "" }
 //
 // The hold is JOB-level: a card's serve set releases it for the whole chain,
 // so it never decides which ENTRY may run the named profile. That per-entry
-// gate is the execution admission's (INV-execution-8's served-identity
-// clause, CORE_REQUESTS 2026-11-24 R5): the offer carries the named model
+// gate is the execution admission's (INV-execution-8's served-identity clause): the offer carries the named model
 // (wire.Dispatched.NamedModel) and an entry observed serving another profile
 // answers busy, so the walk moves on or the job stays queued — the 2026-11-24
 // persona_n job released here by the local card-2's serve set ran on device-b's model-d.

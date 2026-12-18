@@ -1,7 +1,6 @@
 package plane
 
-// The Device-A lifecycle route family's two verbs through a BUILT plane (review
-// 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11 L307): `runtime.stop` and
+// The Device-A lifecycle route family's two verbs through a BUILT plane (review 2026-12-11 blocker 1): `runtime.stop` and
 // `runtime.start` cross the control->execution channel and reach the named
 // entry's device control channel.
 //

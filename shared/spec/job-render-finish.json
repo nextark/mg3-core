@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-render-finish.json",
   "x-version": 1,
   "title": "mg3 render finish (POST /v1/render/jobs/{id}/finish)",
-  "description": "A render job's end (docs/QUEUE_PLAN.md C.5): done keeps the outputs as the job's result; error with code backend_failed (the card or the render backend died) fails the job run_failed and counts on the entry breaker, any other code fails it render_error; cancelled cancels it. One telemetry row is written (kind render). The card is parked for the executor's next render job when that is the job the queue would run there next, else released. 400 render_finish_invalid, 404 not_found, 409 render_lease_mismatch, 410 render_job_finished.",
+  "description": "A render job's end: done keeps the outputs as the job's result; error with code backend_failed (the card or the render backend died) fails the job run_failed and counts on the entry breaker, any other code fails it render_error; cancelled cancels it. One telemetry row is written (kind render). The card is parked for the executor's next render job when that is the job the queue would run there next, else released. 400 render_finish_invalid, 404 not_found, 409 render_lease_mismatch, 410 render_job_finished.",
   "anyOf": [
     {
       "$ref": "#/$defs/RenderFinishRequest"

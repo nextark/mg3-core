@@ -3,8 +3,8 @@
 The mechanism as it runs, in plain words, for the operator and for a coder who has to change it. Who runs
 at which band is `docs/an internal design note`. The exact rules are the contracts (`docs/contracts/queue.md`,
 `arbiter.md`, `gateway.md`, `execution.md`); where this page and a contract differ, the contract is right
-and this page is wrong. The rulings and the evidence behind the rules are `docs/QUEUE_PLAN.md`
-(2026-11-25) and `docs/BATCH_RELEASE_PLAN.md` (2026-11-26). Verified against the code on 2026-12-01.
+and this page is wrong. The rulings and the evidence behind the rules are
+(2026-11-25) and (2026-11-26). Verified against the code on 2026-12-01.
 
 ## 1. The parts
 
@@ -78,7 +78,7 @@ A job whose chain is exhausted stays queued. It is never failed for waiting.
   measured reload cost while ANY slot of the entry has a P1 active, the 2026-12-09 fix to the
   rotate path; on a multi-slot card the hold reads the entry's activity across all its slots,
   not the single tracked owner):
-  `docs/P1_TURN_MODEL.md` (incl. §6.2 the timing ruleset by same-slot / same-runtime / cross-runtime
+  `docs/design/P1_TURN_MODEL.md` (incl. §6.2 the timing ruleset by same-slot / same-runtime / cross-runtime
   and §6.3 the cross-slot-vs-cross-runtime audit). That page is the shadow doc for
   `core/control/queue/p1turn.go`; it also names the open gap where a smaller-context owner's tool
   gap holds a larger-context coder.
@@ -214,6 +214,6 @@ runtime started after its decision and left it.
 
 The queue, gateway, arbiter and execution code of 2026-11-25 to 2026-12-01 was read against the contracts
 and fixed where it left a card idle, leased for nobody, or stopped under a job. Each fix has a test that
-fails without it; `docs/CHANGELOG.md` 2026-12-01 has one entry per package. What the audit found and did
+fails without it; 2026-12-01 has one entry per package. What the audit found and did
 not fix is open work with its acceptance in the package `TODO.md`: queue QA-1..4, gateway GA-1..6, arbiter
-AA-1..7, execution E-ack, E-stop, E-more, E-grants, E-cool. `docs/HANDOVER.md` §4 orders them.
+AA-1..7, execution E-ack, E-stop, E-more, E-grants, E-cool. §4 orders them.

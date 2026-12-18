@@ -32,8 +32,7 @@
 //     whichever registered runtime its chain entry declares. The declaration
 //     is data, never a guess: an entry whose declared runtime is unknown or
 //     unregistered is refused by name.
-//   - SERVED-IDENTITY CLAUSE (servedidentity.go, CORE_REQUESTS 2026-11-24
-//     R4/R5): on an entry whose served runtime is observed (ServedIdentity —
+// - SERVED-IDENTITY CLAUSE (servedidentity.go): on an entry whose served runtime is observed (ServedIdentity
 //     a remote slot, which for a profiled slot holds one registered profile
 //     at a time) the job runs only when the observed identity is the one the
 //     job states (named model, else pin, else a binding the entry can serve),
@@ -134,8 +133,7 @@ const RuntimeNoPin = "current"
 
 // RuntimeSet is the optional ExecutionClient capability of an entry that
 // serves a SET of registered runtimes — a local card's resident plus its
-// swappable peers (the retired card_config.py `swappable_peer_units` law:
-// "exactly one of resident_unit / these peers may be loaded at a time").
+// swappable peers (the retired `swappable_peer_units` law: "exactly one of resident_unit / these peers may be loaded at a time").
 // The persona-binding clause of model selection (INV-execution-8) resolves
 // against the whole set; what is LOADED at a moment is the lifecycle's swap
 // transaction (exactly one loaded, never two). A client without this
@@ -340,8 +338,8 @@ func (m chatMessage) carriesOutput() bool {
 
 // toolCallRaw is one raw tool call in the real OpenAI/llama-server shape
 // ({"id":..,"type":"function","function":{"name":..,"arguments":"<json>"}}).
-// This is the shape the deployment's own admission validates
-// (worker_core/_final_completion.py, _stream_tools.py): arguments is a JSON
+// This is the shape the deployment's own admission validates:
+// arguments is a JSON
 // STRING encoding a JSON object, never a bare object.
 type toolCallRaw struct {
 	Type     string        `json:"type"`
@@ -524,8 +522,7 @@ func (e errIncompleteCompletionMsg) Error() string {
 // names the job's own runtime instead of the entry's resident: the arbiter
 // decides on the runtime the job loads (the host-lock spare, CO-18c). The
 // host-RAM-excluded class also needs a lease of its own, whose admission and
-// start grant key on the disclosed unit (DisclosesRuntime; INV-arbiter-12,
-// INV-execution-6, docs/contracts/excluded_runtime.md).
+// start grant key on the disclosed unit (DisclosesRuntime; INV-arbiter-12, INV-execution-6, docs/contracts/).
 type RuntimeLease interface {
 	// DisclosesRuntime reports whether a lease for runtimeKey must be its own
 	// (a held lease of another runtime can never carry it).
@@ -537,7 +534,7 @@ type RuntimeLease interface {
 // RuntimeDrainer is the optional ExecutionClient capability of an entry that can
 // unload a runtime and prove it. A RuntimeLease's runtime is drained BEFORE its
 // lease is released: the lease is what holds the host lock, so the lock must
-// outlive the RAM it protects (INV-arbiter-12, docs/contracts/excluded_runtime.md).
+// outlive the RAM it protects (INV-arbiter-12, docs/contracts/).
 type RuntimeDrainer interface {
 	// DrainRuntime unloads runtimeKey if it is loaded. A nil return proves the
 	// release; an error keeps the lease, and the caller tries again.

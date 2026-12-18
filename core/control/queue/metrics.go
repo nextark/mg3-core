@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// The queue metrics (docs/QUEUE_PLAN.md §7 Packet E; GET /v1/queue/metrics,
-// shared/spec/job-queue-metrics.json): how often each entry switches runtime and
+// The queue metrics (GET /v1/queue/metrics, shared/spec/job-queue-metrics.json): how often each entry switches runtime and
 // what a switch costs in full, how long each band waits against its window,
 // how long entries sat idle with work, and the render lane. The figures are
 // evidence for tuning the windows (R7: no rule reads them).
@@ -20,7 +19,7 @@ const (
 	metricsDaySecs  = 24 * metricsHourSecs
 )
 
-// RenderMetrics is the render lane's part of the metrics (QUEUE_PLAN C.4/C.5):
+// RenderMetrics is the render lane's part of the metrics (/C.5):
 // executor slots waiting for work, render jobs running, render jobs failed
 // render_stalled in the last day. All zero until the render lane exists.
 type RenderMetrics struct {
@@ -56,8 +55,7 @@ type EntryMetrics struct {
 	IdleWithWorkSecs24h float64
 	IdleWithWorkNow     *IdleSpell
 	IdleWithWorkNowSecs float64
-	// P1Decisions is the entry's P1 rotation outcome tally (CORE_REQUESTS
-	// 2026-12-10 L318): outcome -> count over the five tallied outcomes
+	// P1Decisions is the entry's P1 rotation outcome tally: outcome -> count over the five tallied outcomes
 	// (continue, tool_gap, cross_ready, due, rotate). Like the band table's
 	// windows the bound is the 1 h live-mark prune — an entry with no P1
 	// activity within the hour reads absent (nil, omitted from the read).
@@ -81,8 +79,8 @@ type Metrics struct {
 	// Since is when the in-memory figures (switches, idle spells) started:
 	// the control start.
 	Since float64
-	// P1DecisionsSince is when the P1 rotation decision tallies started
-	// (CORE_REQUESTS 2026-12-10 L318): the control start the per-entry
+	// P1DecisionsSince is when the P1 rotation decision tallies started:
+	// the control start the per-entry
 	// outcome counters run from (the same construction clock as Since).
 	P1DecisionsSince float64
 	// IdleWithWorkAlarmSecs is the alarm a spell is weighed against

@@ -15,10 +15,7 @@ import (
 )
 
 // The slot actor's lease lifecycle over the control plane's lease HTTP API
-// (POST <gateway>/api/gpu/lease — the gateway's declared lease route
-// (gateway/authz.go routePolicies) and the shared wire client's documented
-// path (shared/py/wire/client.py LEASE_PATH); shared/spec/lease.json governs
-// the BODY shapes and names no route). The arbiter in the control process owns
+// (POST <gateway>/api/gpu/lease — the gateway's declared lease route (gateway/authz.go routePolicies) and the shared wire client's documented path (LEASE_PATH); shared/spec/lease.json governs the BODY shapes and names no route). The arbiter in the control process owns
 // the lease decision; this client is the execution process's thin pass-through
 // (the same shapes the gateway's handleLease validates: one POST per action
 // with an "action" discriminator and shared/spec/lease.json's exact keys).
@@ -137,7 +134,7 @@ func (c *LeaseClient) acquire(jobID string, priority int, unit string, payload j
 		// instead of flipping it (target_unit parity).
 		Unit: unit,
 	}
-	// R3 (docs/BATCH_RELEASE_PLAN.md item 4, O33): the caller's batch hint
+	// R3 (O33): the caller's batch hint
 	// rides the admitted payload (the chat body keeps its `batch` object
 	// verbatim — the gateway's admission validated its shape at ingress).
 	// The acquire's disclosed `batch` key (wire.LeaseAcquire.Batch) is what

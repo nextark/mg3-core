@@ -99,9 +99,7 @@ func (s *store) migrate() error {
 		}
 		if version < schemaV6 {
 			// v6: the waiting claim's demand unit (the resident-model class)
-			// — the flip-hysteresis's resident_demand source (the original
-			// arbiter.py:997-1014 distinguishes resident demand from idle
-			// borrower weights; the unit is what classifies a claim).
+			// — the flip-hysteresis's resident_demand source (the original distinguishes resident demand from idle borrower weights; the unit is what classifies a claim).
 			if err := s.addClaimUnit(); err != nil {
 				return err
 			}

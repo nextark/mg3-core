@@ -3,7 +3,7 @@
   "$id": "urn:mg3:spec:job-render-next.json",
   "x-version": 1,
   "title": "mg3 render slot poll (POST /v1/render/next)",
-  "description": "One executor slot's long poll for its next assignment (docs/QUEUE_PLAN.md C.4 and Appendix A): 200 with an assignment, 204 when nothing came within wait_secs; 400 render_executor_unknown, render_slot_invalid, render_cards_invalid or render_wait_invalid; 409 render_slot_busy (the slot runs a job) or render_slot_replaced (a newer poll of the slot replaced this one). Before the assignment is answered the lane has claimed the card under the lease it names.",
+  "description": "One executor slot's long poll for its next assignment (and Appendix A): 200 with an assignment, 204 when nothing came within wait_secs; 400 render_executor_unknown, render_slot_invalid, render_cards_invalid or render_wait_invalid; 409 render_slot_busy (the slot runs a job) or render_slot_replaced (a newer poll of the slot replaced this one). Before the assignment is answered the lane has claimed the card under the lease it names.",
   "anyOf": [
     {
       "$ref": "#/$defs/RenderNextRequest"

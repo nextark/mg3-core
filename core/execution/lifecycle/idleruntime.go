@@ -76,7 +76,7 @@ type demandRow struct {
 	source   string
 	priority int
 	// preempt is the queue's band-window verdict on the row
-	// (wire.ProfileDemand.Preempt, docs/QUEUE_PLAN.md A.2-11).
+	// (wire.ProfileDemand.Preempt).
 	preempt       bool
 	since         time.Time
 	preemptLogged bool

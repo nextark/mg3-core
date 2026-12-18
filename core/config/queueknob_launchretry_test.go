@@ -1,7 +1,6 @@
 package config
 
-// queueknob_launchretry_test.go — queue.launch_retry_limit (CORE_REQUESTS
-// 2026-12-12): the bounded per-job launch re-queue count. Default 3; a declared
+// queueknob_launchretry_test.go — queue.launch_retry_limit: the bounded per-job launch re-queue count. Default 3; a declared
 // value reads back; an out-of-range value fails the load naming the field.
 
 import (

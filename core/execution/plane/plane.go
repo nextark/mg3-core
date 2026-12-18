@@ -108,8 +108,7 @@ type Options struct {
 	// the persistent-error path — fail-open warm, the prior behavior.
 	QueueRows func(ctx context.Context) (int, error)
 	// Epoch is THIS execution process's identity (its incarnation), carried on
-	// every slot.state report as the old-incarnation guard (review
-	// 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322): the control compares
+	// every slot.state report as the old-incarnation guard (review 2026-12-11 blocker 2): the control compares
 	// a report's epoch to the live peer's and ignores one of another process.
 	// Production passes core/cmd/mg3-execution's process epoch (pid + kernel
 	// start ticks, the same shape the control's N-4c epoch uses). Empty (a test
@@ -165,9 +164,7 @@ type Plane struct {
 	// without a registered profile set have none (they switch nothing).
 	switches map[string]*lifecycle.SwitchWiring
 
-	// ctl is the per-entry device control channel registry (the Device-A lifecycle
-	// verbs' resolver — review 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11
-	// L307): resolved per profiled entry at Build (the SAME instance the switch
+	// ctl is the per-entry device control channel registry (the Device-A lifecycle verbs' resolver — review 2026-12-11 blocker 1): resolved per profiled entry at Build (the SAME instance the switch
 	// wiring and the wake-recover seam use) under ctlMu; an entry without one
 	// reads nil and the router answers its named refusal. The router's ctlFor
 	// (wired into newRouter at construction) reads this map — the duplicate
@@ -345,8 +342,7 @@ func Build(opts Options) (*Plane, error) {
 		// documented on-demand resident load form ("an on-demand resident
 		// load claims none and the entry/runtime pair identifies the
 		// record") — the arbiter mints it on a restoring release and this
-		// plane ACTUATES it by materializing the entry's resident (the
-		// the original restore.py's `start_unit` half). Every deployed lease
+		// plane ACTUATES it by materializing the entry's resident (the the original `start_unit` half). Every deployed lease
 		// acquire names its job; the unclaimed form is exactly the restore.
 		if g.Decision == wire.RuntimeDecisionStart && g.JobID == "" &&
 			g.ExpiresAt > float64(time.Now().Unix()) {
@@ -370,8 +366,7 @@ func Build(opts Options) (*Plane, error) {
 			}
 			p.router.noteDrop(wire.EventProfileDemand)
 		},
-		// The Device-A lifecycle verbs' device-control resolver (review
-		// 2026-12-11 blocker 1, CORE_REQUESTS 2026-12-11 L307): wired INTO
+		// The Device-A lifecycle verbs' device-control resolver (review 2026-12-11 blocker 1): wired INTO
 		// the router at construction — the same p.ctlMu-protected per-entry
 		// registry the switch wiring and the wake-recover seam use (one device
 		// pack instance per profiled entry, never a second). An entry without
@@ -659,8 +654,7 @@ func Build(opts Options) (*Plane, error) {
 						st.Entry, st.Phase, err)
 				}
 			},
-			// The Device-A lifecycle verbs' CORRELATED result (review 2026-12-11
-			// blocker 1, CORE_REQUESTS 2026-12-11 L307): the actor's device
+			// The Device-A lifecycle verbs' CORRELATED result (review 2026-12-11 blocker 1): the actor's device
 			// transition's drain proof or named refusal rides the plane's sender
 			// (wire.LifecycleResult) so the control side reads stopped/started or
 			// switch_not_idle instead of only a submission receipt. A failed send

@@ -17,7 +17,7 @@
 // loaded for the next plane to adopt (only a host-RAM-excluded runtime is
 // drained, plane.Stop) -> close cleanly.
 //
-// `--dry-run` is the stems' verify mode: credential resolution and the whole
+// `--dry-run` is the binaries' verify mode: credential resolution and the whole
 // composition run, the readiness summary is printed and the process exits 0
 // without connecting, spawning a child or serving anything.
 package main
@@ -244,7 +244,7 @@ func main() {
 		os.Exit(1)
 	}
 	if *dryRun {
-		// --dry-run (the nine stems' verify mode — flame-knowledge/flame-memory):
+		// --dry-run (the binaries' verify mode — the knowledge/memory planes):
 		// every boot step through composition has run (credential resolution,
 		// registry validation, the launch inputs and the plane build — the
 		// stream client dials lazily and the spawner is inert until Start), so
@@ -389,8 +389,7 @@ func envOr(name, fallback string) string {
 // processEpoch is this execution process's identity across restarts: its pid
 // and kernel start ticks, the PID-reuse-safe pair the control side's N-4c epoch
 // and the arbiter's owner proof use (the same `pid:<pid>:start:<ticks>` shape).
-// It rides every slot.state report as the old-incarnation guard (review
-// 2026-12-11 blocker 2, CORE_REQUESTS 2026-12-11 L322): the control compares a
+// It rides every slot.state report as the old-incarnation guard (review 2026-12-11 blocker 2): the control compares a
 // report's epoch to the live peer's and ignores one of another process. An
 // unreadable identity is an EMPTY epoch (the guard is then inert — the legacy
 // behavior), never a boot failure: the slot-idle reconcile's departed-attempt
@@ -418,8 +417,8 @@ func processEpoch(pid int) string {
 	return fmt.Sprintf("pid:%d:start:%d", pid, ticks)
 }
 
-// bandWaitText renders the per-band wait windows for the readiness line
-// (docs/QUEUE_PLAN.md A.5): `1:300,2:900,3:1800,4:3600,5:7200`. Band 0 (the
+// bandWaitText renders the per-band wait windows for the readiness line:
+// `1:300,2:900,3:1800,4:3600,5:7200`. Band 0 (the
 // P0 root lane, INV-queue-3 as amended 2026-12-14) is never rendered: P0 never
 // ages and is never due, so its window is not a wait bound the readiness line
 // names (w[0] is skipped; the table's display is bands 1..5).

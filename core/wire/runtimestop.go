@@ -1,7 +1,6 @@
 package wire
 
-// Runtime stop demand (the Device-A lifecycle route family's stop verb —
-// CORE_REQUESTS 2026-12-07 L307).
+// Runtime stop demand (the Device-A lifecycle route family's stop verb —).
 //
 // The stop route (POST /v1/runtime/device-a/stop) is the control-side INGRESS of a
 // device-side graceful stop demand for the named slot's entry; this event is

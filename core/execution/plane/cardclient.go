@@ -17,9 +17,7 @@ import (
 // cardClient is one local card entry's slot.ExecutionClient (INV-execution-
 // 5/9): it serves the card's configured runtime SET — the resident model
 // (config.Card.ResidentModelKey) plus its swappable peers
-// (config.Card.SwappableModelKeys — the retired card_config.py
-// `swappable_peer_units` law: "exactly one of resident_unit / these peers may
-// be loaded at a time") — and materializes the LOADED backend ON DEMAND (the
+// (config.Card.SwappableModelKeys — the retired `swappable_peer_units` law: "exactly one of resident_unit / these peers may be loaded at a time") — and materializes the LOADED backend ON DEMAND (the
 // first offer's admission probe starts the backend child; "started" is never
 // readiness — the fresh positive probe is, INV-execution-5/9). Which runtime
 // of the set is loaded is the swap transaction (lifecycle.Manager.Swap — the
@@ -35,10 +33,7 @@ import (
 // the typed refusal recorded here; they are never papered over with a default.
 //
 // The job boundary's drain (Release) reports the run's positive drain WITHOUT
-// unloading the resident: the model STAYS LOADED across consecutive jobs (the
-// retired `_resident_actor`'s release semantics — `_slot_actor.py`'s
-// `_release_resident`: "The service stays running (resident) — only stopped by
-// Persona-A when it needs the GPU"). A stop is the ARBITER's decision (the flip's
+// unloading the resident: the model STAYS LOADED across consecutive jobs (the retired `_resident_actor`'s release semantics — `_release_resident`: "The service stays running (resident) — only stopped by Persona-A when it needs the GPU"). A stop is the ARBITER's decision (the flip's
 // runtime.grant stop, INV-execution-5) — never the job boundary, and never
 // this process's shutdown for a unit that outlives it (`shutdown` below).
 type cardClient struct {
@@ -290,8 +285,7 @@ func (c *cardClient) deltaFn() func(string) {
 }
 
 // waitReady is the demand-start's bounded readiness wait. The ceiling is
-// the model's declared ready_wait_secs (CORE_REQUESTS 2026-12-12,
-// lifecycle.Manager.ModelReadyWaitSecs → config.Model.ReadyWaitSecs), and
+// the model's declared ready_wait_secs (lifecycle.Manager.ModelReadyWaitSecs → config.Model.ReadyWaitSecs), and
 // the backendReadyWait constant is the fallback for a model that declares
 // none (0). The deadline is anchored at the launch — the readiness-wait
 // start (time.Now() here) — never the grant (the grant may have waited for
@@ -435,8 +429,7 @@ func (c *cardClient) DrainRuntime(ctx context.Context, runtimeKey string) error 
 
 // Restore is the release-side restore (INV-arbiter-5 — the wire's unclaimed
 // on-demand load record): the RESIDENT comes back "however it was stopped" —
-// through its unit, directly (the manager's unit half — the original restore.py's
-// `start_unit`) or, once this process holds a record for it, through the
+// through its unit, directly (the manager's unit half — the original `start_unit`), once this process holds a record for it, through the
 // Start transaction (ensure). A loaded swappable peer makes the restore a
 // SWAP back to the resident (exactly one loaded at a time) — never a parallel
 // unit start beside a live peer.

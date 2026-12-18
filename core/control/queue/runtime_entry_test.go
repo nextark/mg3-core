@@ -293,7 +293,7 @@ func TestRuntimeGroupingHoldsOnTheEntryAJobFallsTo(t *testing.T) {
 	})
 }
 
-// TestFallThroughIsNotDeferredForAHeldBatch (docs/QUEUE_PLAN.md A.2-9, R9):
+// TestFallThroughIsNotDeferredForAHeldBatch (R9):
 // the loaded runtime's batch on a fall-through entry counts only work that
 // could dispatch there this pass. A batch sitting out its refusal cooldown or
 // held by the deploy drain keeps nobody waiting: the faller takes the entry.
@@ -418,7 +418,7 @@ func TestRuntimeGroupingHoldIsNamed(t *testing.T) {
 }
 
 // A batch whose runtime the entry breaker demoted on an entry cannot dispatch
-// there, so it keeps no fall-through job off that entry (QUEUE_PLAN A.2-9,
+// there, so it keeps no fall-through job off that entry (
 // INV-queue-25; 2026-12-01: the job that would have swapped the dead runtime
 // out was runtime_group_deferred off a free card for its band's window).
 func TestADemotedBatchDefersNoFallThroughJob(t *testing.T) {

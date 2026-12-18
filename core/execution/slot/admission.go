@@ -307,7 +307,7 @@ func (a *Actor) admitOffer(st *state, ev *offerEvent) {
 		// follow-up work JOINS the held lease — "Same-priority work shares
 		// the incumbent runtime instead of displacing it. More urgent work
 		// may enter...; lower-priority work waits for this bounded hold to
-		// end" (_slot_actor.py:453-455) — never a per-job
+		// end" — never a per-job
 		// acquire/start/release cycle. A lapsed window releases the quiet
 		// card to elastic work before the fresh acquire below.
 		if a.now().Before(st.parkUntil) {

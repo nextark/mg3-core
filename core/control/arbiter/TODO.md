@@ -25,7 +25,7 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       bounded by the claim's life (D19). Owner: operator. Expiry: his ruling.
 - [ ] AA-2 The more-gap cannot keep an excluded runtime loaded (2026-12-01 audit, test in the audit's notes):
       a `more: true` release of a an excluded runtime profile still ships an actuated stop (`release.go`, and `slot/lease.go`
-      `endLease` drains a RuntimeLease runtime before it releases), so BATCH_RELEASE_PLAN R3's own case
+      `endLease` drains a RuntimeLease runtime before it releases), so the case
       (mv_script on an excluded runtime, 2.5-minute starts) is unserved. The design question: for an excluded runtime
       `more: true` has to keep the lease parked, since its host lock ends with the lease.
       **Acceptance:** an arbiter test: a `more: true` release of an excluded peer keeps it loaded for the gap
@@ -44,7 +44,7 @@ Legend: `[ ]` open · `[~]` in progress · `[!]` blocked · `[?]` operator decis
       run and was reverted (`434511a0`). And the flip's pre-clear needs no engine-activity check of its own:
       execution defers every instructed stop of a backend that serves or is reserved by a job
       (`core/execution/PLAN.md` D15-D17).
-- [ ] AA-4 The rule vocabulary (BATCH_RELEASE_PLAN item 6) mislabels two cases: `holderHandoffRule`
+- [ ] AA-4 The rule vocabulary mislabels two cases: `holderHandoffRule`
       (`batch_more.go`) calls a `more: true` holder whose model still has queued work `interactive_hold` though
       its release will be `batch_gap`; `applyGrant` (`grant.go`) labels every grant `interactive_hold` while the
       flip tracker's hold is open, and `noteRestore` re-arms that hold at every restore.

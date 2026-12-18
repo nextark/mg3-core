@@ -192,7 +192,7 @@ func (s piActorSelector) EntryServedRuntime(string) (string, bool, bool) { retur
 // ACCEPTED (never busy) — the positive readiness observation must see the
 // artifact path. The paired NEG (endpoint serving only the binding key)
 // stays busy. The fixture persona binds the anchor profile, so the
-// served-identity clause (CORE_REQUESTS 2026-11-24 R5) also holds it to that
+// served-identity clause also holds it to that
 // profile: the other registered profile served answers busy, never a run.
 func TestOfferOnProfiledRemoteSlotAcceptsWhenThePinnedModelServed(t *testing.T) {
 	t.Parallel()

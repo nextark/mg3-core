@@ -111,19 +111,19 @@ references personas and capabilities only, never model names or card numbers.
 - INV-config-2: cards.json holds GPU identities (UUID/BDF, operator-pinned),
   per-card VRAM floor, the resident lane per card, the per-card arbiter bounds
   (flip-hold, heartbeat-timeout, refusal-freshness, lease TTL min/max, and —
-  2026-11-26, docs/BATCH_RELEASE_PLAN.md R3 — `batch_gap_secs`, the batch
+  2026-11-26, — `batch_gap_secs`, the batch
   more-gap window: a `more: true` release keeps the model loaded for at most
   this many seconds against a strictly weaker waiter; absent or non-positive
   falls back to the compiled default 540 s, `core/config` `Card.BatchGapSecs`
   / `core/control/arbiter` `cardBatchGap`; the deployed value 540 on both
   cards is the journal's p90 507 s between consecutive same-model grants of a
   backlog persona, rounded), `root_lane_hold_secs` (2026-12-14, the P0 root
-  lane, docs/GRACE.md §3.1 / INV-arbiter-14: the operator's post-turn
+  lane, docs/design/GRACE.md §3.1 / INV-arbiter-14: the operator's post-turn
   keep-warm window — absent or non-positive falls back to the compiled default
   180 s, `core/config` `Card.RootLaneHoldSecs` / `core/control/arbiter`
   `cardRootLaneHold`), and
   the queue's per-band wait windows `queue.band_wait_secs` (2026-11-25,
-  docs/QUEUE_PLAN.md R2: an object with exactly the keys "1".."5", each an
+  : an object with exactly the keys "1".."5", each an
   integer 60..86400 seconds, PLUS the OPTIONAL key "0" — the P0 root lane's
   window, absent = 0 = never due, declared = 0..86400 like the rest; P0 is
   special-cased never due regardless, INV-queue-3 as amended; absent = 300/900/1800/3600/7200; a missing or
@@ -140,7 +140,7 @@ references personas and capabilities only, never model names or card numbers.
   block carries the host-RAM ledger's one reserve, `ram_reserve_bytes`
   (INV-arbiter-13, 2026-11-14; closed key set, positive; absent = no reserve,
   so the ledger admits nothing it must fit); the optional `render` block
-  names the render executors (docs/QUEUE_PLAN.md R8, C.1; INV-queue-26):
+  names the render executors (C.1; INV-queue-26):
   `render.executors.<name>` with a name `^[a-z][a-z0-9-]{0,31}$`, `cards`
   (1..N distinct keys of the card registry, each declaring
   `heartbeat_timeout_secs`, the render lane's beat and stall bound) and
@@ -234,7 +234,7 @@ references personas and capabilities only, never model names or card numbers.
   retired stack's `--api-key-file <cred>` parity: the unit requires the key
   and mg3's own probe/completion clients authenticate with the header the
   retired consumers send (`Authorization: Bearer <key>`,
-  the original `core/utils/backend_auth.py`) from the same file (one key per line, `#`
+  the original) from the same file (one key per line, `#`
   comments, first usable line — config.ReadAPIKey). The file shape is
   validated at load when present (metadata only: a non-regular or
   world-accessible file fails the load naming it; an absent or unreadable
@@ -271,7 +271,7 @@ references personas and capabilities only, never model names or card numbers.
   `max_concurrent_jobs: 3` with a `kv_budget_tokens: 768000` total-context
   budget for the 512K+256K / 3×256K lane split, the budget gate refusing any
   job whose committed total would exceed it — INV-execution-1 as amended).
-  A model may also carry `ready_wait_secs` (CORE_REQUESTS 2026-12-12 row 69):
+  A model may also carry `ready_wait_secs` :
   its declared demand-start readiness ceiling in seconds — the heavier model's
   cold-load budget (the card-2 model-s peer's measured 224.3 s cold load exceeds
   the 180 s `backendReadyWait` constant, so it declares 300). One named reader
@@ -326,10 +326,10 @@ references personas and capabilities only, never model names or card numbers.
   `entry_breaker_consecutive` (INV-queue-25; default 3, range 1..100) and
   `entry_breaker_hold_seconds` (INV-queue-25; default 300, range 1..86400 —
   strictly positive: a demotion always ends) and, since 2026-11-25,
-  `idle_with_work_alarm_secs` (INV-queue-27, docs/QUEUE_PLAN.md R9; default
+  `idle_with_work_alarm_secs` (INV-queue-27; default
   120, range 30..3600 — above every bounded hold that can keep a job off a
   free entry) and, since 2026-11-26, `interactive_personas`
-  (docs/BATCH_RELEASE_PLAN.md item 1, O33: the array of persona names whose
+  (, O33: the array of persona names whose
   requests count as INTERACTIVE — his chat UI; absent = nothing listed, so
   only a native or fork session makes a request interactive, the R2 fail-safe
   direction; an empty-string element or a name with surrounding space fails
@@ -337,7 +337,7 @@ references personas and capabilities only, never model names or card numbers.
   every deployed name is a registered persona is held by
   `tests/contracts/config_persona_test.go`, since a name that matches no
   persona makes no error and leaves that persona batch). And, since
-  2026-12-12, `launch_retry_limit` (INV-queue-30, CORE_REQUESTS row 70: the
+  2026-12-12, `launch_retry_limit` (INV-queue-30, : the
   bounded per-job launch re-queue count — a launch-budget expiry of an admitted
   job re-queues up to this many times before the bounded retry's expiry
   terminalizes; default 3, range 1..100, matching `entry_breaker_consecutive` so
@@ -426,7 +426,7 @@ references personas and capabilities only, never model names or card numbers.
   value is wanted (core/cmd/mg3-control's wiring test reads
   `config.ReservedFileKey`, so the key is known). Changing either is
   a config edit, never a recompile. Mirrored structurally in
-  shared/spec/card.json (`ExecutionBlock`) and shared/py/contract/config.py;
+  shared/spec/card.json (`ExecutionBlock`) and;
   the conformance samples lock the shape. Owner: core/config.
 - INV-config-16: a live config that fails to load never takes a plane down
   when a last-good set exists (operator 2026-11-24, after a duplicate

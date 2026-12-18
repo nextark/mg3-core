@@ -5,10 +5,7 @@ package lifecycle
 // A wake whose readiness probe found the endpoint down runs ONE bounded
 // relaunch attempt here — single-flight per instance, paced by an attempt
 // cooldown, and safe on a live box because the device pack's own launch-
-// authority guard sits inside Start (installer/device-a: ready is a no-op, and a
-// stopped box relaunches only on positively refused + no pending quit + a
-// byte-identical NAMED startup — "a timeout, loading response or unrecognized
-// startup is not permission to launch", the original device_control.py recover()).
+// authority guard sits inside Start (installer/device-a: ready is a no-op, and a stopped box relaunches only on positively refused + no pending quit + a byte-identical NAMED startup — "a timeout, loading response or unrecognized startup is not permission to launch", the original recover()).
 //
 // Pacing divergence (recorded on purpose): the original's recover() enforces a
 // 600s cooldown between device launches; that pacing belongs to the not-yet-

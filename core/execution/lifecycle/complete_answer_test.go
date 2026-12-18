@@ -15,7 +15,7 @@ import (
 // A streamed turn the backend failed after its 200 (2026-11-14,
 // excluded_runtime-deepseek): an excluded runtime's frames for an engine its silence watchdog ended
 // mid-request — the role chunk, keep-alive comments, then the in-band error
-// object and [DONE] (serve/server.py `_openai`, `except EngineDied`). The run
+// object and [DONE] (`_openai`, `except EngineDied`). The run
 // is a failure carrying the backend's own reason, never an empty done turn.
 const profileSEngineSilentStream = `data: {"id":"chatcmpl-77d7c56d01174241a52bd14f","object":"chat.completion.chunk","created":1794677613,"model":"mg3-excluded_runtime-deepseek","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
 
