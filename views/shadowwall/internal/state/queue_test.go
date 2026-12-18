@@ -2,7 +2,7 @@ package state
 
 import "testing"
 
-// The queue domain carries the metrics read with its rows (docs/QUEUE_PLAN.md
+// The queue domain carries the metrics read with its rows (core/control/queue/PLAN.md
 // §7): a publish that kept only the rows drew RELOADS 1H 0 and no idle row.
 func TestSetQueueKeepsTheMetrics(t *testing.T) {
 	t.Parallel()

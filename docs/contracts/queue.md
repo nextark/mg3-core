@@ -394,8 +394,8 @@ config entry is enabled) is a queue dispatch concern.
   prompt exceeds every entry is the typed hard refusal and counts like the execution
   side's. Owner: core/control/queue.
   Decision (2026-11-12, CO-16 / AU-9 item 5): `job_class` stays in the
-  breaker key. It is identity data, not a scheduling axis (DOMAIN_SHAPE §6
-  forbids the axis, not the label): dropping it would put a doomed summarizer
+  breaker key. It is identity data, not a scheduling axis (the no-job-class
+  rule, core/control/queue/PLAN.md): dropping it would put a doomed summarizer
   and a healthy chat of the same subject and persona under one breaker.
 - INV-queue-19: Sub-P1 fallback gate (the INV-queue-15 walk): a sub-P1 job —
   the ADMITTED priority (INV-queue-4), never a client body field — never

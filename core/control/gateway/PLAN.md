@@ -29,7 +29,7 @@ model except through it.
 |---|---|---|
 | D1 | No authentication on :9090; LAN-trusted, WAN-blocked, per-route auth deferred to the trigger "a caller outside the LAN" | operator ruling 2026-10-28, amended R1 2026-11-09 (`docs/contracts/gateway.md` §Purpose) |
 | D2 | A caller-gone stream cancels the run; interrupted work survives only by the INV-gateway-8 successor resume | (operator law): never detach job lifetime from the caller socket |
-| D3 | The declared priority 1-5 is honored as-is; absent it, the persona's `priority.default` | pure priority (DOMAIN_SHAPE, `docs/an internal design note`); never a job class or model label |
+| D3 | The declared priority 1-5 is honored as-is; absent it, the persona's `priority.default` | pure priority (docs/design/SCHEDULING.md); never a job class or model label |
 | D4 | `GET /api/gpu/status` is a real read of the pinned `GpuStatusResponse`, never the lease action decoder; an unreadable store answers 503, never an empty list | |
 | D5 | Only the D15 stream and the optional pprof door bind loopback | R1: the public door is LAN-wide by design |
 | D6 | A `job.quiescent` releases only the job it names; a capability-only frame releases nothing; the empty frame is the release-all | the durable `released` flag is boot recovery's proof a run is over, so it must be true per job |

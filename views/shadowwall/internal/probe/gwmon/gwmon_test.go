@@ -19,7 +19,7 @@ const (
 		"recent_generations":[{"job_id":"j0","model":"model-a-q5","card":"card-GPU-080d","decode_tps":47.6,"generated_tokens":412,"finished_ts":99}]}`
 	statusBody = `{"ok":true,"leases":[
 		{"lease_id":"gpu-worker-0fdce83886e4","card":"card-GPU-080d","role":"","priority":1,"active_job_id":"69669","owner_proven":true,"phase":"active","idle_secs":0},
-		{"lease_id":"opaque-owner","card":"card-GPU-43ae","role":"chat.q4","priority":2,"active_job_id":"","owner_proven":false,"phase":"parked","idle_secs":61.5}],
+		{"lease_id":"opaque-owner","card":"card-GPU-43ae","role":"chat","priority":2,"active_job_id":"","owner_proven":false,"phase":"parked","idle_secs":61.5}],
 		"profiles":{"reported":true,"ready":true,
 		"entries":[{"entry":"remote-slot-c","profile":"model-c"},{"entry":"remote-slot-a","profile":"model-b-q4"}],
 		"models":[{"model_key":"model-b-q4","resident":true},{"model_key":"model-a-q5","resident":false}]}}`
@@ -95,7 +95,7 @@ func TestFetchTheFourRoutes(t *testing.T) {
 	if got := snap.Leases[0].Holder(); got != "worker" {
 		t.Errorf("minted handle holder = %q", got)
 	}
-	if got := snap.Leases[1].Holder(); got != "chat.q4" {
+	if got := snap.Leases[1].Holder(); got != "chat" {
 		t.Errorf("opaque handle must fall back to the role, got %q", got)
 	}
 	if snap.IdleAlarmSecs != 120 || len(snap.Metrics) != 2 || snap.Metrics[0].Switches1h != 2 ||

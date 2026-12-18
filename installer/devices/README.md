@@ -17,7 +17,7 @@ profiled remote entry without a wired channel fails the composition by name.
 | Pack | Device class | What it ships |
 |---|---|---|
 | `remote/` | remote model-profile device (SSH forced-command, "HTTP-over-ssh") | device-side controller (`device/`), host transport (`client.go`), provisioning descriptors, bundle/pin integrity, rollback bookkeeping, transfer/publish integrity, unit render, `remoteruntime` + `remotectl` mains |
-| `console/` | game-console device (FTP + HTTP) | launch-authority guard (`StartDenied` + typed codes), pinned launcher ELF (`assets/launch-console.elf`), quit handshake, profile startup recognition |
+| `console/` | game-console device (FTP + HTTP) | launch-authority guard (`StartDenied` + typed codes), deployment-supplied title launcher (path + sha256 pin, config-driven — no launcher binary ships), quit handshake, profile startup recognition |
 
 Both packs consume the kernel's seam types (`Status`, `TransitionResult`,
 `SaveReceipt`, `RestoreReceipt`, `Lifecycle`, `ErrorBody`, `Request`/`Response`

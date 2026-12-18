@@ -559,13 +559,14 @@ func (a *Arbiter) acquireInner(req Request) (res Result) {
 				if err := a.store.insert(onWinner, req.Card); err != nil {
 					res = Result{State: refusalKindOther, Refusal: refuse(req, sprintf("yield not durable: %v", err))}
 				} else {
-					a.leaseEvent(req.Card, onWinner, "yield", yieldReasonIdleFlip+" (batch_done)", req.Owner, "BATCH_RELEASE_PLAN.md item 3")
+					a.leaseEvent(req.Card, onWinner, "yield", yieldReasonIdleFlip+" (batch_done)", req.Owner, "core/control/arbiter/PLAN.md D20 (batch-leaver mark)")
 					res.YieldReason = yieldReasonIdleFlip
 					if hint := a.cardManagedIdleFlip(req.Card); res.RetryAfter <= 0 || hint < res.RetryAfter {
 						res.RetryAfter = hint
 					}
-					// Item 6: the rule that governs this handoff — the batch's
-					// end is known, so no warm hold stood (release=batch_done).
+					// The rule that governs this handoff (arbiter PLAN D20):
+					// the batch's end is known, so no warm hold stood
+					// (release=batch_done).
 					res.Rule = "release=batch_done"
 				}
 			}

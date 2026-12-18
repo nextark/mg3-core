@@ -9,7 +9,7 @@ import (
 )
 
 // A render row shows its model and, while it runs, its step of steps
-// (docs/QUEUE_PLAN.md C.6); a render job no executor slot waits for says so.
+// (core/control/queue/PLAN.md C.6); a render job no executor slot waits for says so.
 func TestQueueRowShowsRenderSteps(t *testing.T) {
 	t.Parallel()
 	running := MapQueueRow(state.QueueItem{Persona: "worker", Subject: "site-c s3", Card: "card-b", Running: true,

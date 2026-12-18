@@ -86,7 +86,7 @@ type Row struct {
 	StartedTS  float64 `json:"started_ts"`
 	Entry      string  `json:"entry"`
 	Hold       string  `json:"hold"`
-	// A render row (docs/QUEUE_PLAN.md C.6): Kind render, its executor as
+	// A render row (core/control/queue/PLAN.md C.6): Kind render, its executor as
 	// Persona, its model and media, and while it runs its executor's last
 	// progress report (nil otherwise).
 	Kind        string    `json:"kind"`
@@ -192,7 +192,7 @@ func (l Lease) ClientHeld() bool {
 }
 
 func (l Lease) client() (string, bool) {
-	// The render lane's claim (render:<job_id>, docs/QUEUE_PLAN.md C.4) holds
+	// The render lane's claim (render:<job_id>, core/control/queue/PLAN.md C.4) holds
 	// the card for a render executor, an outside client like a minted handle.
 	if strings.HasPrefix(l.LeaseID, renderLeasePrefix) {
 		return "render", true

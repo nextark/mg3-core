@@ -166,7 +166,7 @@ type Generation struct {
 	Tokens int64     `json:"tokens"`
 	TPS    float64   `json:"tps"`
 	At     time.Time `json:"at"` // zero when the plane gave no finish time
-	// A render generation (docs/QUEUE_PLAN.md C.6): Card is the chain entry it
+	// A render generation (core/control/queue/PLAN.md C.6): Card is the chain entry it
 	// ran on, Executor who rendered it, Steps its steps and Rate its rate in
 	// RateUnit (it/s or s/it); Model is render:<model>.
 	Render   bool    `json:"render"`
@@ -488,7 +488,7 @@ type QueueItem struct {
 	// row shows no countdown). Only a running row carries one; the wall never
 	// computes a free instant itself.
 	FreesIn float64 `json:"frees_in"`
-	// A render row (docs/QUEUE_PLAN.md C.6): its model, and while it runs its
+	// A render row (core/control/queue/PLAN.md C.6): its model, and while it runs its
 	// step of steps (HasSteps false before its first progress report).
 	Render      bool   `json:"render"`
 	RenderModel string `json:"render_model"`
@@ -511,7 +511,7 @@ type QueueDrain struct {
 // QueueTable is domain "queue": the ordered job rows the left section
 // bottom shows (empty = the designed quiet state), the runtime reloads of the
 // last hour across every entry, the entries idle with work past the
-// queue's alarm (docs/QUEUE_PLAN.md R9, GET /v1/queue/metrics), the standing
+// queue's alarm (core/control/queue/PLAN.md R9, GET /v1/queue/metrics), the standing
 // deploy drain (nil = none) and the standing card lock's word ("" = none).
 type QueueTable struct {
 	Items        []QueueItem    `json:"items"`
@@ -555,7 +555,7 @@ type HostCard struct {
 	// nothing has answered. AnsweredAt is that answer's finish, unix seconds (0 = none).
 	Answers    string  `json:"answers"`
 	AnsweredAt float64 `json:"answered_at"`
-	// Render is a render job running on the card (docs/QUEUE_PLAN.md C.6):
+	// Render is a render job running on the card (core/control/queue/PLAN.md C.6):
 	// Holder is then its executor, Model its render model, and the pace its
 	// progress rate in RateUnit (it/s or s/it) instead of tokens per second.
 	Render   bool   `json:"render"`

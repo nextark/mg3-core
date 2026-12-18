@@ -2,9 +2,9 @@
 # token-gate.sh — the public kernel's personal-token backstop.
 #
 # Fails (exit 1) on any hit of a personal/private token in a shipped file. The
-# token list below is the release blocker list from the sanitization ledger
-# (docs/plans/PUBLISH_CORE.md in the private repo); a hit is a release blocker,
-# never a style note. This is the CI backstop — the ledger is the work list.
+# token list below is the release blocker list kept in the deployment's private
+# sanitization ledger; a hit is a release blocker, never a style note. This is
+# the CI backstop — the ledger is the work list.
 #
 # Usage: ./scripts/token-gate.sh [root]   (default root = repo root)
 set -euo pipefail
@@ -73,8 +73,9 @@ TOKENS=(
 
 # Directories that ship. Everything else (.git, build caches) is ignored.
 # scripts/ is scanned EXCEPT this gate itself, whose TOKENS list necessarily
-# names the tokens it blocks.
-SCAN_DIRS=(core shared docs example-registry installer scripts)
+# names the tokens it blocks. views/ ships too (the wall and any future
+# dashboard), so it is scanned as well.
+SCAN_DIRS=(core shared docs example-registry installer scripts views)
 
 # Exclude the gate's own token list from the scan (it names what it blocks).
 #
@@ -110,6 +111,39 @@ if [ -n "$(scan_hits x2)" ]; then
   scan_hits x2 | sed 's/^/    /'
   fail=1
 fi
+
+# Binary-asset audit. The text scan above skips binaries (-I), so a private
+# identity or a third-party proprietary blob shipped as a binary asset would be
+# invisible to it. This audit lists every binary asset that ships and refuses a
+# known private/proprietary marker inside one (strings-level), so a launcher,
+# firmware or model blob carrying a device identity or a vendor's proprietary
+# symbol is a release blocker even though grep -I cannot see it.
+#
+# "Binary" means `file` magic says so: shell scripts (even ones that carry a
+# binary blob) report as "shell script" and images as image types — only true
+# binary assets (executables, ELF, archives, blobs) are audited. A file that is
+# BOTH text and binary (polyglot, e.g. a compressed bundle with a header script)
+# is reported as both and caught by both scans; this audit is the strings-level
+# backstop, not a replacement for the text scan.
+BINARY_MARKERS=(PPSA libSce sceKernel /data/PS5LM PS5LM)
+while IFS= read -r asset; do
+  [ -z "$asset" ] && continue
+  for marker in "${BINARY_MARKERS[@]}"; do
+    if strings "$asset" 2>/dev/null | grep -qF "$marker"; then
+      echo "TOKEN GATE: binary asset '$asset' carries the proprietary/private marker '$marker':"
+      echo "    a shipped binary must not carry a device identity or a vendor's proprietary symbol."
+      echo "    Supply it as deployment config (path + sha256 pin), never embed it."
+      fail=1
+    fi
+  done
+done < <(find "${SCAN_DIRS[@]}" -type f 2>/dev/null | while IFS= read -r f; do
+           [ -z "$f" ] && continue
+           kind=$(file -b "$f" 2>/dev/null) || continue
+           case "$kind" in
+             *"shell script"*|*"text"*|*"image"*|*"empty"*) continue ;;
+           esac
+           echo "$f"
+         done)
 
 if [ "$fail" -ne 0 ]; then
   echo ""

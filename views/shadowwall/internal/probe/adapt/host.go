@@ -11,7 +11,7 @@ import (
 const remotePrefix = "remote-"
 
 // renderRuntimePrefix prefixes a render model to name its runtime (the queue's
-// render:<model>, docs/QUEUE_PLAN.md C.3).
+// render:<model>, core/control/queue/PLAN.md C.3).
 const renderRuntimePrefix = "render:"
 
 // FromBackends maps the gateway's facts onto one row per serving backend: every
@@ -104,7 +104,7 @@ func decodeSpanOverlaps(a, b gwmon.Generation) bool {
 	return aStart <= b.FinishedTS && bStart <= a.FinishedTS
 }
 
-// renderRow lets a render job running on the card speak for it (docs/QUEUE_PLAN.md
+// renderRow lets a render job running on the card speak for it (core/control/queue/PLAN.md
 // C.6): its executor holds the card, its render model is what the card runs, and
 // its last progress rate, in its own unit, is the card's pace. The render lane's
 // lease names no client, so the lease alone cannot say who holds the card.

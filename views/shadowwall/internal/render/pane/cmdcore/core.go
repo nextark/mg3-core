@@ -239,8 +239,7 @@ func holdWords(hold, on string) string {
 		// forbids swapping it under a running generation.
 		return "MODEL BUSY"
 	case "entry_breaker_held":
-		// The entry breaker's demotion (docs/contracts/queue.md, CORE_REQUESTS
-		// L140): every eligible entry of the job's chain is demoted, so the
+		// The entry breaker's demotion (docs/contracts/queue.md): every eligible entry of the job's chain is demoted, so the
 		// job waits for the breaker to half-open or lapse. The words say the
 		// entry is held, or the row reads as raw ENTRY_BREAKER_HELD.
 		return "ENTRY HELD"
@@ -275,7 +274,7 @@ func MapQueueRow(it state.QueueItem, now float64) QueueRow {
 		row.Who = it.Subject
 	}
 	if it.Render {
-		// A render row (docs/QUEUE_PLAN.md C.6): its model and, while it
+		// A render row (core/control/queue/PLAN.md C.6): its model and, while it
 		// runs, its step of steps.
 		row.Who = strings.ToUpper(it.RenderModel)
 		if it.HasSteps {

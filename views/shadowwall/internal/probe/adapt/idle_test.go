@@ -9,7 +9,7 @@ import (
 	"github.com/nextark/mg3-core/views/shadowwall/internal/state"
 )
 
-// The queue's metrics on the wall (docs/QUEUE_PLAN.md §7 Packet E): the
+// The queue's metrics on the wall (core/control/queue/PLAN.md §7 Packet E): the
 // reloads of the last hour summed over every entry for the QUEUE title row,
 // and one standing EVENTS row per entry idle with work past the queue's own
 // alarm, named as the wall names the card, with the waiting job's persona,

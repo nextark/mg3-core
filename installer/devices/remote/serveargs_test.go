@@ -78,7 +78,7 @@ func TestRenderedServeArgvParses(t *testing.T) {
 // NEG: the parser refuses the shapes the render cannot produce but a human
 // might type. Every refusal carries the serve usage line and is a usage
 // error (exit 2 at the dispatch — bound at process level in
-// x2runtime/main_test.go).
+// remoteruntime/main_test.go).
 func TestParseServeArgsRefusals(t *testing.T) {
 	sha := strings.Repeat("a", 64)
 	cases := map[string][]string{

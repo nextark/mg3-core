@@ -252,7 +252,7 @@ func composeThirds(view state.View, cardA, cardB string, out *[3]headerThird) {
 		t.ringN = len(appendPct(t.ring[:0], g.UtilPct))
 		t.tagN = len(appendUpper(t.tag[:0], host.Model))
 		if host.Render {
-			// A render job runs the card (docs/QUEUE_PLAN.md C.6): the executor's
+			// A render job runs the card (core/control/queue/PLAN.md C.6): the executor's
 			// name is the tag (worker, on top, in the theme's text) and the model
 			// it runs stands where the rate would be (operator 2026-12-10: "worker
 			// on top, the model where tok/s is").

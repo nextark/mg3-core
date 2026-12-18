@@ -3,7 +3,6 @@ package console
 import (
 	"context"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -11,14 +10,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
 	seam "github.com/nextark/mg3-core/core/execution/device" // the kernel S2 seam (typed bodies)
 )
-
-//go:embed assets/launch-console.elf
-var launcherELFPayload []byte
 
 // The pack's reviewed-transport constants: the cooloff between close and the
 // startup swap, the bounded readiness wait, and the quit-consumption poll.
@@ -39,9 +36,14 @@ func startupFilePath(appDir string) string { return appDir + "/app-args.txt" }
 func quitFilePath(appDir string) string    { return appDir + "/quit" }
 func stagingDirPath(appDir string) string  { return appDir + "/staging/" }
 
-// launcherSHA256 pins the console title launcher (the reviewed transport's
-// pinned hash — a differing hash refuses the channel).
-var launcherSHA256 = "51576044297d1ff4f41936ce0a4d2cc1fb09d32f5b6ca921be6431fb214b46c2"
+// The title launcher is a DEPLOYMENT-SUPPLIED input, never shipped in this
+// repository: a deployment points launcherPath at its own console launcher
+// binary and pins its whole-file sha256 with launcherSHA256. The pack refuses
+// a launcher whose hash differs from the pin, so the deployment's artifact is
+// verified byte-for-byte before it is ever streamed to the box — the same
+// integrity contract the reviewed transport held, with the artifact supplied by
+// the deployment instead of embedded here. This repo ships NO console launcher
+// binary.
 
 // The typed launch-guard denial codes (Start's authority gate): the exact
 // reason a launch was refused. "A timeout, loading response or unrecognized
@@ -103,7 +105,7 @@ type Control struct {
 	httpBase   string
 	ftpPort    int
 	loaderPort int
-	launcher   []byte // the pinned title launcher ELF (the 9021 payload)
+	launcher   []byte // the deployment-supplied title launcher payload (loaded at New)
 
 	// startupFor renders one profile's app-args.txt bytes (one argv token per
 	// line — the AppArgs line form). Composition binds it to the
@@ -124,19 +126,31 @@ type Control struct {
 
 // New builds the control channel. appDir is the box's app-data directory (the
 // deployment's config input): a non-empty absolute path holding app-args.txt,
-// quit and staging/ — validated here, never defaulted. The launcher payload is
-// hash-pinned at construction (the reviewed transport's contract) and shipped
-// embedded in the binary. profiles lists the registered profile names (the
+// quit and staging/ — validated here, never defaulted. launcherPath is the
+// deployment's console title launcher binary and launcherSHA256 its pinned
+// whole-file hash: New reads the launcher, verifies its hash against the pin,
+// and refuses a differing or unreadable artifact (the reviewed transport's
+// integrity contract, with the artifact supplied by the deployment — this repo
+// ships no launcher binary). profiles lists the registered profile names (the
 // slot's Profiles() map keys) — the launch guard's named-startup recognition
 // set.
-func New(host, appDir string, startupFor func(string) ([]byte, error), profileFor func(string) (string, bool), profiles func() []string) (*Control, error) {
+func New(host, appDir, launcherPath, launcherSHA256 string, startupFor func(string) ([]byte, error), profileFor func(string) (string, bool), profiles func() []string) (*Control, error) {
 	if appDir == "" || !strings.HasPrefix(appDir, "/") || strings.ContainsAny(appDir, "\r\n") {
 		return nil, errors.New("console: app directory must be a non-empty absolute path")
 	}
-	payload := launcherELFPayload
+	if launcherPath == "" || !strings.HasPrefix(launcherPath, "/") || strings.ContainsAny(launcherPath, "\r\n") {
+		return nil, errors.New("console: launcher path must be a non-empty absolute path")
+	}
+	if launcherSHA256 == "" {
+		return nil, errors.New("console: launcher sha256 pin must be set")
+	}
+	payload, err := os.ReadFile(launcherPath)
+	if err != nil {
+		return nil, fmt.Errorf("console: read launcher: %w", err)
+	}
 	sum := sha256.Sum256(payload)
 	if hex.EncodeToString(sum[:]) != launcherSHA256 {
-		return nil, errors.New("console: fixed console title launcher hash differs")
+		return nil, errors.New("console: console title launcher hash differs")
 	}
 	return &Control{
 		host:       host,
@@ -221,7 +235,7 @@ func (c *Control) Status(ctx context.Context) (seam.Status, error) {
 //     BUSY is denied by name (a serving box even less deserves a relaunch);
 //   - Status() positively STOPPED (the refused inference port), NO pending
 //     quit, and app-args.txt byte-identical to exactly ONE registered
-//     profile's startup -> the pinned title loader is streamed to the box's
+//     profile's startup -> the deployment-supplied title loader is streamed to the box's
 //     app loader and the server is waited positively ready on that startup's
 //     named identity;
 //   - anything else (status unproven, unrecognized state, pending quit,
@@ -318,7 +332,7 @@ func (c *Control) Stop(ctx context.Context) (seam.TransitionResult, error) {
 // select-profile transaction): a positively idle server is required; the
 // target startup replaces app-args.txt under backup + digest verification;
 // the app is gracefully closed through the quit handshake (consumed or
-// refused), cooled off, and relaunched through the pinned title loader —
+// refused), cooled off, and relaunched through the deployment-supplied title loader —
 // then the server is waited ready on the target identity.
 func (c *Control) Select(ctx context.Context, profile string) (seam.TransitionResult, error) {
 	target, err := c.startupFor(profile)
@@ -511,7 +525,7 @@ func (c *Control) lifecycleClose() error {
 	return errors.New("console: existing app helper did not acknowledge consumed quit request")
 }
 
-// lifecycleLaunch is the ported lifecycle("launch"): stream the pinned title
+// lifecycleLaunch is the ported lifecycle("launch"): stream the deployment-supplied title
 // launcher to the box's loader (TCP 9021) and shut the write side down (the
 // loader reads to EOF).
 func (c *Control) lifecycleLaunch() error {

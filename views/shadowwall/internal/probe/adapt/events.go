@@ -88,7 +88,7 @@ func standingDesk(m state.Desk, now time.Time) []state.Event {
 }
 
 // StandingIdle names every entry the queue reports idle with work past its
-// alarm (docs/QUEUE_PLAN.md R9): an entry free while a job that could run on it
+// alarm (core/control/queue/PLAN.md R9): an entry free while a job that could run on it
 // waits is wrong now, so it stands warn-toned until the entry takes work, dated
 // from the spell's start so the row's age is how long it has sat idle. The
 // text is the entry, the waiting job's persona and band, and the hold that
@@ -371,7 +371,7 @@ func closureProject(g state.Generation) string {
 
 // generationLine is a generation's row: an LLM generation's generationText, a
 // render generation's card, executor, model, steps and rate:
-// card-b · WORKER · RENDER-MODEL · 30 STEPS · 1.8 IT/S (docs/QUEUE_PLAN.md C.6).
+// card-b · WORKER · RENDER-MODEL · 30 STEPS · 1.8 IT/S (core/control/queue/PLAN.md C.6).
 func generationLine(g state.Generation, cards []state.GPUCard) string {
 	if !g.Render {
 		return generationText(g)

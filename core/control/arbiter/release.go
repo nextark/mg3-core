@@ -177,7 +177,7 @@ func (a *Arbiter) release(req Request) Result {
 	if moreGap {
 		rule = "release=batch_gap"
 	}
-	a.leaseEvent(req.Card, h, "release", rule, req.Owner, "BATCH_RELEASE_PLAN.md item 6")
+	a.leaseEvent(req.Card, h, "release", rule, req.Owner, "core/control/arbiter/PLAN.md D19(5) (batch_gap naming) / D20 (batch-leaver mark)")
 
 	// INV-arbiter-5/8: a release whose holder is provably dead restores
 	// immediately, reaping the dead row and skipping the flip hold.

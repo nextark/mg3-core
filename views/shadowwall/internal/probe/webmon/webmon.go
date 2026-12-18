@@ -1,7 +1,7 @@
 // Package webmon is a read-only HTTP client for the public no-auth CMS
 // web-analytics endpoints the old shadow wall's WORLD scene consumed
 // (PLAN.md probe table): per-site summaries, top countries,
-// SITE-A music/media totals and the crypto-donations feed across the three
+// SITE-A media totals and the crypto-donations feed across the three
 // public hosts (cms-a.example, cms-b.example, cms-c.example).
 //
 // GET only, bounded per request and per body; Fetch runs the ten endpoints

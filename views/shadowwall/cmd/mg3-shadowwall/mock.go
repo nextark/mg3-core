@@ -63,7 +63,7 @@ func publishMock(store *state.Store, variant string, tick int) {
 	// others wait, three of them in a hold the queue names (a render job no
 	// executor slot waits for among them); the priority band reads P1..P5. The metrics
 	// read counts the hour's reloads; in the alert variant host-b sits idle with
-	// work past the queue's alarm (docs/QUEUE_PLAN.md R9).
+	// work past the queue's alarm (core/control/queue/PLAN.md R9).
 	// The grace (operator 2026-12-15: "Count from when it is finished, while it
 	// is running do the colored vibrating, after you do the fade away"): a running
 	// row reads colored and vibrating; the card-a's job FINISHES partway through the
@@ -79,7 +79,7 @@ func publishMock(store *state.Store, variant string, tick int) {
 			Render: true, RenderModel: "render-model", Step: int64(12 + tick%18), Steps: 30, HasSteps: true},
 		{JobID: "run-card-c", Persona: "guard", Priority: 5, Running: true, Card: "card-c", StartedAt: now - 300, QueuedAt: now - 400},
 		{Subject: "root", Capability: "chat", Priority: 1, QueuedAt: now - 240, StartsIn: 185},
-		{Subject: "root", Capability: "pivot", Priority: 1, QueuedAt: now - 180, Hold: "residency_deferred", StartsIn: 240},
+		{Subject: "root", Capability: "batch", Priority: 1, QueuedAt: now - 180, Hold: "residency_deferred", StartsIn: 240},
 		{Subject: "root", Capability: "research", Priority: 3, QueuedAt: now - 120},
 		{Persona: "drift", Priority: 5, QueuedAt: now - 2000, Hold: "unreachable", HoldOn: "host-b"},
 		{Subject: "coder", NamedModel: "model-c", Priority: 1, QueuedAt: now - 40, StartsIn: 60},
@@ -191,7 +191,7 @@ func publishMock(store *state.Store, variant string, tick int) {
 		Recent: []state.Generation{
 			{JobID: "demo-3", Model: "model-a", Tokens: 312, TPS: 47.6 + 9*drift(t, 12), At: time.Now().Add(-9 * time.Second)},
 			{JobID: "demo-2", Model: "model-a", Tokens: 1180, TPS: 44.2, At: time.Now().Add(-70 * time.Second)},
-			{JobID: "demo-r1", Model: "render-model", Render: true, Card: "card-GPU-mock-b", Executor: "worker",
+			{JobID: "demo-r1", Model: "render-model", Render: true, Card: "card-b", Executor: "worker",
 				Steps: 30, Rate: 1.8, RateUnit: "it/s", At: time.Now().Add(-2 * time.Minute)},
 			{JobID: "demo-1", Model: "model-c", Tokens: 96, TPS: 11.2, At: time.Now().Add(-4 * time.Minute)},
 		},
@@ -302,7 +302,7 @@ func publishMock(store *state.Store, variant string, tick int) {
 	}
 	store.SetWeb(state.Web{
 		Sites: []state.WebSite{
-			mkSite("shop", "SITE-A", 32, "/music"),
+			mkSite("shop", "SITE-A", 32, "/media"),
 			mkSite("site-b-tours", "SITE-TOURS", 9, "/tours"),
 			{ID: "site-c", Name: "SITE-C", NoFeed: true},
 			mkSite("site-d", "SITE-D", 31, "/gallery"),
@@ -464,7 +464,7 @@ func mockEvents(tick int) state.Events {
 		{Key: "m", Text: "Desk REGIME HARVEST", Count: 1},
 	}
 	rest := []state.Event{
-		// A finished render generation (docs/QUEUE_PLAN.md C.6, adapt.generationLine).
+		// A finished render generation (core/control/queue/PLAN.md C.6, adapt.generationLine).
 		{Key: "gr", Text: "card-b \u00b7 WORKER \u00b7 RENDER-MODEL \u00b7 30\u00a0STEPS \u00b7 1.8\u00a0IT/S", Count: 1},
 		{Key: "g3", Text: "MODEL-A-Q5 \u00b7 312\u00a0TOK \u00b7 48\u00a0T/S", Count: 1},
 		{Key: "p", Severity: state.SeverityNotable, Text: "PAYMENT 25 USDT \u00b7 US", Count: 1},

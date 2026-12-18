@@ -7,7 +7,7 @@ import (
 	"github.com/nextark/mg3-core/views/shadowwall/internal/state"
 )
 
-// A render job running a card speaks for it on the rail (docs/QUEUE_PLAN.md C.6,
+// A render job running a card speaks for it on the rail (core/control/queue/PLAN.md C.6,
 // operator 2026-12-10): the tag is the executor's name, WORKER (top, in the theme's
 // text), and the measure's place carries the model it runs — RENDER-MODEL-2, RENDER-MODEL — in the
 // rate's face with the job's own unit, IT/S or S/IT, beside it. No number: the steps

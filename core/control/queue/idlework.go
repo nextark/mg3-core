@@ -266,7 +266,7 @@ func (q *Queue) observeIdle(seam CardAdmit, pass passView) {
 			}
 			if j.IsRender() {
 				// A render job's offer channel is the render lane's
-				// (QUEUE_PLAN §7: RenderEntryFree).
+				// (core/control/queue/PLAN.md §7: RenderEntryFree).
 				if !rs.free(e, j.Executor, j.Priority) || q.order.entryDemoted(j, e) {
 					continue
 				}

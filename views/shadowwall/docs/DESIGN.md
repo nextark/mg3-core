@@ -101,7 +101,7 @@ the newest finished generation and the rates of the generations whose decode spa
 overlap it. A generation of a model since unloaded says nothing
 about the card today. Or the host's load. A card held with nothing loaded
 names its holder where the rate would be and the lease phase (ACTIVE, PARKED) beside the label.
-A render job running a card (a queue row of kind render, docs/QUEUE_PLAN.md C.6) speaks for it: the
+A render job running a card (a queue row of kind render, core/control/queue/PLAN.md C.6) speaks for it: the
 tag beside the label names its executor and its model, `WORKER · RENDER-MODEL`, and the measure is its
 last progress rate, one decimal, in its own unit, `1.8 IT/S` or `3.4 S/IT`, at the LLM rate's sizes
 and colours (an em dash until its first progress report). Everything on the rail he reads stands at the detail tier or above, except the units at the floor,
@@ -218,13 +218,13 @@ begin and do not stand); under it an entry the queue reports free past its idle-
 while a job that could run on it waits holds a standing warn row, `card-b IDLE WITH WORK · GUARD P3 ·
 NONE` (the entry as the wall names it, the waiting job's persona and band, the queue's word for its
 hold; `NONE`: nothing explains the wait), aged from the spell's start, until the entry takes work
-(docs/QUEUE_PLAN.md R9; only while the queue's own read is fresh); under those a source that is not
+(core/control/queue/PLAN.md R9; only while the queue's own read is fresh); under those a source that is not
 fresh holds a standing warn row naming its feed, `Desk FEED STALE`, aged from its last good read,
 until it reads again (§5). Below it newest first, a relative age on every row, repeats folded into a
 count, a long name broken onto a second line (never after a separator, never between a number
 and its unit). Every measured generation is a row (what answered, tokens, speed, at its real
 time; a render generation its card, executor, model, steps and rate,
-`card-b · WORKER · RENDER-MODEL · 30 STEPS · 1.8 IT/S`, docs/QUEUE_PLAN.md C.6). The newest rows that fit whole are shown, a new one slides in at the top; what no longer
+`card-b · WORKER · RENDER-MODEL · 30 STEPS · 1.8 IT/S`, core/control/queue/PLAN.md C.6). The newest rows that fit whole are shown, a new one slides in at the top; what no longer
 fits is counted at the foot (`+5 EARLIER`). It never crawls.
 
 **The alert pane.** Top of the middle column, one line that gives way to the next in two beats,
