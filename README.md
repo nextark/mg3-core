@@ -1,17 +1,21 @@
 # mg3-core
 
-**mg3 — an AI Management system.** Coding, chat, image generation (Comfy and
-more) on limited hardware.
+**Smart GPU scheduler and queue: one machine runs coders, chat, image generation
+(Comfy), LoRA adapters and more — and switching between them never flip-flops,
+and no GPU sits idle.**
 
-mg3-core is the scheduling and lease kernel at the heart of it: the part that
-runs a small pool of exclusive, switchable physical GPUs so many kinds of AI
-work can share a few cards without any of it falling over. Every request enters
-through one frontend — the gateway — and mg3-core decides, for every request,
-one of three things: **run now** (the request takes the card's lease and
-executes), **hold** (a bounded grace ends the hold), or **refuse** (a named
-refusal, never a silent drop). It ships the gateway, queue, arbiter, execution
-plane, control-wire protocol, contracts, and conformance tests — and nothing
-deployment-specific.
+I built this for my own rig: limited hardware, a lot of AI workloads, and no
+interest in babysitting which model sits where. It works well for me. I am not
+a coder, and I don't know how to use git — so I built this, kept it working, and
+open-sourced it. If you have more scheduling experience than I do, I invite you
+to check it out, poke holes in it, and make it better for everyone.
+
+Every request enters through one frontend — the gateway — and mg3-core decides,
+for every request, one of three things: **run now** (the request takes the
+card's lease and executes), **hold** (a bounded grace ends the hold), or
+**refuse** (a named refusal, never a silent drop). It ships the gateway, queue,
+arbiter, execution plane, control-wire protocol, contracts, and conformance
+tests — and nothing deployment-specific.
 
 **At a glance:** point your AI workloads at one port; mg3-core works out which
 model runs on which GPU, when to start or stop it, what waits, what is held for
@@ -24,10 +28,13 @@ A small number of physical GPUs cannot serve an arbitrary load, so the kernel's
 whole job is deciding *who gets the scarce card, when, and what happens to
 everything else* — without ever dropping a request silently.
 
-- **Priorities.** Scheduling is a pure priority ladder (1 highest … 5 lowest)
-  with bounded aging and one owner's table of per-band wait windows, so a low
-  band still drains instead of starving. A request's priority is declared, not
-  guessed; there is no hidden job-class axis.
+- **Priorities — adaptive, no flip-flopping, no idle time.** Scheduling is a
+  pure priority ladder (1 highest … 5 lowest) with bounded aging and one
+  owner's table of per-band wait windows, so a low band still drains instead of
+  starving. A request's priority is declared, not guessed; there is no hidden
+  job-class axis. The scheduler adapts rather than thrashes: a card is never
+  torn out from under live work, a release is never silent, and the grace hold
+  below means a busy pool still keeps moving instead of idling between jobs.
 - **Intelligent start/stop of backend models.** Models are not all resident. The
   arbiter leases each card exclusively and the execution plane starts and stops
   the backend model a request needs **on demand**, switching the card's resident
@@ -240,10 +247,25 @@ contract.
 
 ## Contributing
 
-Public issues and pull requests are welcome. Review stays on the kernel's own
-contracts; no private-deployment context is ever required to accept a
-contribution. A change that alters behavior, a contract, or the tree shape
-updates the owning contract and the changelog in the same change.
+**I built this for myself, not as a product — I am not a coder and I don't know
+how to use git.** I wrote it because I needed it to run my own machine well, it
+does, and I think others can benefit. If you have more experience with schedulers,
+GPU pools, or systemd, I genuinely invite you: check it out, tell me what's wrong,
+and help make it better. You don't need to know my deployment to contribute —
+everything deployment-specific enters through the seams below.
+
+The practical bits:
+
+- **Good place to start:** `docs/contracts/` (what each plane promises),
+  `docs/design/` (the scheduling design), and `example-registry/` (a complete
+  runnable registry with placeholder identities). `go build ./... && go test ./...`
+  passes against it with no deployment config.
+- **Ground rules:** public issues and pull requests are welcome. Review stays on
+  the kernel's own contracts; no private-deployment context is ever required to
+  accept a contribution. A change that alters behavior, a contract, or the tree
+  shape updates the owning contract and the changelog in the same change.
+- **Where the help is most wanted:** scheduling edge cases, the installer surface,
+  the example registry, and documentation a newcomer can actually follow.
 
 ## License
 
