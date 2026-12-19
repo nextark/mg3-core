@@ -21,7 +21,11 @@ func TestLayoutIntegrity(t *testing.T) {
 	}
 	sans, mono, display, value, err := loadFonts(cfg)
 	if err != nil {
-		t.Fatal(err)
+		// Fonts are runtime-loaded system assets (no font files live in the
+		// repo); a host without them cannot run the integrity check. Skip
+		// rather than fail — the same convention as the other font-dependent
+		// tests in this package (density/hero/lock/hierarchy).
+		t.Skipf("no system fonts: %v", err)
 	}
 	sc, err := buildScene(cfg, sans, mono, display, value, "ANALYZE", true)
 	if err != nil {
@@ -53,7 +57,10 @@ func TestIntegrityNonVacuous(t *testing.T) {
 
 	font, _, _, _, err := loadFonts(cfg)
 	if err != nil {
-		t.Fatal(err)
+		// Same convention as TestLayoutIntegrity and the package's other
+		// font-dependent tests: a host without system fonts cannot run the
+		// mutation check; skip rather than fail.
+		t.Skipf("no system fonts: %v", err)
 	}
 	atlas := font.Atlas(24)
 	if atlas == nil {
