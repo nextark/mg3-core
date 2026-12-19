@@ -18,6 +18,16 @@ jobs:
       - name: Token gate (personal/private token backstop)
         run: ./scripts/token-gate.sh
 
+      # The wall view (views/shadowwall) is cgo: the freetype glyph atlas and
+      # the EGL/GLES/GBM/DRM GPU backend need these dev packages to compile.
+      # The kernel itself (core/, installer/) needs none of them.
+      - name: Install wall build dependencies (cgo)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfreetype-dev libegl1-mesa-dev libgles2-mesa-dev \
+            libgbm-dev libdrm-dev
+
       - name: Build
         run: go build ./...
 
